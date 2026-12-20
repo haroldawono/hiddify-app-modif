@@ -24,4 +24,4 @@ Le test demandé avec `adb shell am start -a android.intent.action.VIEW -d "hidd
 
 Branche de travail `feature/p2-coque` publiée au commit `9314d1db`. Les changements sont fusionnés dans `dev` et poussés au commit de merge `b909811d`.
 
-Le tag `zephyr-p2-ok` existe déjà et pointe sur l’intégration P2 antérieure `844b3db4`, pas sur le nouveau commit de merge. Il n’a pas été déplacé. Toute mise à jour de ce tag publié nécessite une confirmation explicite.
+Après confirmation explicite, le tag publié `zephyr-p2-ok` a été déplacé sur `104029ed` (`dev` au moment de l’étiquetage). La référence distante a été vérifiée.
