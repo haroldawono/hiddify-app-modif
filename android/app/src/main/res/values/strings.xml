@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="zephyr_app_name">Zéphyr</string>
     <string name="stop">Stop</string>
     <string name="quick_toggle">Toggle</string>
     <string name="shortcut_connect">Connect</string>

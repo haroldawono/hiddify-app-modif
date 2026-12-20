@@ -98,7 +98,7 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
             .setShowWhen(false)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setSmallIcon(R.drawable.ic_stat_logo)
+            .setSmallIcon(R.drawable.ic_zephyr_notification)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setContentIntent(
                 PendingIntent.getActivity(
@@ -149,7 +149,12 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
         synchronized(lock) {
             if (!active) return
             // the kill switch can change while connected: the Stop button follows it
-            val next = Shown(profile.ifBlank { "Zéphyr" }, text, header, KillSwitch.holdToStop)
+            val next = Shown(
+                service.getString(R.string.zephyr_app_name),
+                if (profile.isBlank()) text else "$profile — $text",
+                header,
+                KillSwitch.holdToStop,
+            )
             if (!foreground && next == shown) return
             shown = next
             val built = notificationBuilder

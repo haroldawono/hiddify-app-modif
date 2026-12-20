@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
@@ -35,32 +36,32 @@ class _ActivationPageState extends ConsumerState<ActivationPage> {
                 const SizedBox(height: 32),
                 Text(
                   t.pages.activation.title,
-                  style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                        color: ZColors.text,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.displayMedium?.copyWith(color: ZColors.text, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 16),
                 Text(
                   t.pages.activation.subtitle,
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: ZColors.textSecondary,
-                      ),
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ZColors.textSecondary),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 40),
-                FilledButton(
-                  onPressed: () async {
-                    await ref.read(zephyrSessionRepositoryProvider).setActive(
-                          userId: 'debug_user',
-                          sessionId: 'debug_session',
-                          ticket: 'debug_ticket',
-                          ticketExpiresAt: DateTime.now().add(const Duration(days: 30)),
-                        );
-                    if (mounted) context.go('/home');
-                  },
-                  child: Text(t.pages.activation.activateButton),
-                ),
+                if (kDebugMode)
+                  FilledButton(
+                    onPressed: () async {
+                      await ref
+                          .read(zephyrSessionRepositoryProvider)
+                          .setActive(
+                            userId: 'debug_user',
+                            sessionId: 'debug_session',
+                            ticket: 'debug_ticket',
+                            ticketExpiresAt: DateTime.now().add(const Duration(days: 30)),
+                          );
+                      if (mounted) context.go('/home');
+                    },
+                    child: Text(t.pages.activation.activateButton),
+                  ),
               ],
             ),
           ),

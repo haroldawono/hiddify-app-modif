@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
@@ -19,15 +17,6 @@ class SplashPage extends ConsumerStatefulWidget {
 }
 
 class _SplashPageState extends ConsumerState<SplashPage> {
-  Timer? _redirectTimer;
-
-  @override
-  void initState() {
-    super.initState();
-    // Attend la fin de l'animation du logo (600 ms) puis redirige selon la session
-    _redirectTimer = Timer(const Duration(milliseconds: 600), _redirectAccordingToSession);
-  }
-
   void _redirectAccordingToSession() {
     if (!mounted) return;
     final session = ref.read(zephyrSessionProvider).maybeWhen(data: (s) => s, orElse: () => null);
@@ -49,12 +38,6 @@ class _SplashPageState extends ConsumerState<SplashPage> {
   }
 
   @override
-  void dispose() {
-    _redirectTimer?.cancel();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final t = ref.watch(translationsProvider).requireValue;
     return Scaffold(
@@ -63,7 +46,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const ZLogoMark(size: 100),
+              ZLogoMark(size: 100, onAnimationComplete: _redirectAccordingToSession),
               const SizedBox(height: 24),
               Text(
                 t.common.appTitle,
