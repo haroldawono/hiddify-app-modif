@@ -1,8 +1,10 @@
 # Rapport de fin de phase P3 — Activation
 
-**Branche :** `feature/p3-activation`
-**Commits P3 poussés :** `712ca9c1` et `30feca77`
-**Tag de phase prévu :** `zephyr-p3-ok` (à créer après la fusion dans `dev`)
+**Branche de travail :** `feature/p3-activation`
+**Branche d’intégration :** `dev`
+**Commits P3 poussés :** `712ca9c1`, `30feca77` et `a9a01fbd`
+**Fusion non fast-forward :** `e9709fa7` (`p3 : fusionner l’activation dans dev`)
+**Tag créé et poussé :** `zephyr-p3-ok`, pointant sur `e9709fa7`.
 
 ## Fichiers créés
 
@@ -14,6 +16,7 @@
 - `lib/zephyr/features/activation/license_key_formatter.dart`.
 - `lib/zephyr/widgets/z_key_field.dart` et `lib/zephyr/widgets/z_primary_button.dart`.
 - `test/zephyr/data/mock_activation_services_test.dart` et `test/zephyr/features/activation/license_key_formatter_test.dart`.
+- `docs/zephyr/RAPPORT-P3.md`.
 
 ## Fichiers modifiés
 
@@ -32,11 +35,13 @@
 - `dart run slang` : génération terminée; avertissement non bloquant du builder Slang.
 - `dart run build_runner build` : génération terminée; avertissements non bloquants liés aux options héritées.
 - `python3 -m json.tool` sur les traductions FR et EN : réussi.
-- `git diff --check` : réussi après normalisation des espaces de fin dans les licences OFL.
+- `git diff --check` : réussi après normalisation des espaces de fin dans les licences OFL et le rapport.
 - `flutter analyze --no-fatal-infos --no-fatal-warnings` : code de sortie 0, aucune erreur ni aucun avertissement; 95 informations de lint signalées dans le dépôt.
 - `flutter test test/zephyr` : réussi, 22 tests.
 - `flutter test` : échec, code de sortie 1, avec 8 échecs. Sept cas de `test/features/app_update/update_digest_test.dart` pour `InstallKind.linuxAppImage` attendent `AppUpdaterFailed` mais obtiennent `AppUpdaterIdle`. `test/features/home/home_title_test.dart` attend un titre « Hiddify » absent depuis le démarrage Zéphyr. Ces tests ne couvrent pas l’implémentation P3.
 - Test sur le téléphone A302ZT : non exécuté. `adb` n’est pas installé et aucun SDK Android n’est configuré dans l’environnement.
+- `git merge --no-ff feature/p3-activation` : réussi, merge commit `e9709fa7`.
+- `git tag -a zephyr-p3-ok` et push de `dev` et du tag : réussis; la référence distante du tag pointe sur `e9709fa7`.
 
 ## Critères de la phase
 
@@ -49,7 +54,7 @@
 - **OK — Analyse statique :** aucune erreur ni aucun avertissement; 95 informations non bloquantes.
 - **NON OK — Suite complète :** 8 échecs décrits plus haut; les 22 tests `test/zephyr` passent.
 - **NON OK — Validation sur appareil :** pas de téléphone accessible via ADB dans cet environnement.
-- **OK — Git :** commits `712ca9c1` et `30feca77` poussés sur `origin/feature/p3-activation`; fusion et tag à effectuer après ajout du rapport.
+- **OK — Git :** commits poussés sur `origin/feature/p3-activation`; fusion `e9709fa7` dans `dev`; tag `zephyr-p3-ok` créé et vérifié sur `origin`.
 
 ## Étapes de test sur le téléphone
 
