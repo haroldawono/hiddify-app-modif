@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hiddify/zephyr/domain/activation_models.dart';
 import 'package:hiddify/zephyr/domain/zephyr_session.dart';
 
 /// Repository simulée de session Zéphyr.
@@ -26,18 +27,32 @@ class ZephyrSessionRepository {
   }
 
   Future<void> setActive({
-    required String userId,
-    required String sessionId,
-    required String ticket,
-    required DateTime ticketExpiresAt,
+    LicenseSession? licenseSession,
+    String? userId,
+    String? sessionId,
+    String? ticket,
+    DateTime? ticketExpiresAt,
   }) async {
-    _session = ZephyrSession(
-      status: ZephyrSessionStatus.active,
-      userId: userId,
-      sessionId: sessionId,
-      ticket: ticket,
-      ticketExpiresAt: ticketExpiresAt,
-    );
+    if (licenseSession != null) {
+      _session = ZephyrSession(
+        status: ZephyrSessionStatus.active,
+        userId: licenseSession.userId,
+        sessionId: licenseSession.sessionId,
+        ticket: licenseSession.ticket,
+        ticketExpiresAt: licenseSession.ticketExpiresAt,
+        licenseSession: licenseSession,
+      );
+    } else if (userId != null && sessionId != null && ticket != null && ticketExpiresAt != null) {
+      _session = ZephyrSession(
+        status: ZephyrSessionStatus.active,
+        userId: userId,
+        sessionId: sessionId,
+        ticket: ticket,
+        ticketExpiresAt: ticketExpiresAt,
+      );
+    } else {
+      throw ArgumentError('A LicenseSession or complete session fields are required.');
+    }
     _controller.add(_session);
   }
 

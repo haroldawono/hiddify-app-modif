@@ -7,4 +7,7 @@ class ZephyrFlags {
 
   /// Whether Zéphyr branding is active.
   static const bool zephyrBranding = true;
+
+  /// Use local simulated services until the remote backend is available.
+  static const bool useMockServices = true;
 }

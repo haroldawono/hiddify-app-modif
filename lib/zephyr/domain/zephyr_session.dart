@@ -1,20 +1,9 @@
+import 'package:hiddify/zephyr/domain/activation_models.dart';
+
 enum ZephyrSessionStatus { unknown, signedOut, active, blocked }
 
 typedef ZephyrSessionState = ZephyrSession;
-
-enum ZephyrBlockReason {
-  sessionRequired,
-  sessionChanged,
-  accessCancelled,
-  quotaExhausted,
-  sessionRevoked,
-  vpnPermissionRequired,
-  consentRequired,
-  expired,
-  suspended,
-  deviceMismatch,
-  networkUnavailable,
-}
+typedef ZephyrBlockReason = BlockReason;
 
 class ZephyrSession {
   const ZephyrSession({
@@ -24,6 +13,7 @@ class ZephyrSession {
     this.sessionId,
     this.ticket,
     this.ticketExpiresAt,
+    this.licenseSession,
   });
 
   final ZephyrSessionStatus status;
@@ -32,6 +22,7 @@ class ZephyrSession {
   final String? sessionId;
   final String? ticket;
   final DateTime? ticketExpiresAt;
+  final LicenseSession? licenseSession;
 
   bool get isActive => status == ZephyrSessionStatus.active;
   bool get isBlocked => status == ZephyrSessionStatus.blocked;
@@ -45,6 +36,7 @@ class ZephyrSession {
     String? sessionId,
     String? ticket,
     DateTime? ticketExpiresAt,
+    LicenseSession? licenseSession,
   }) {
     return ZephyrSession(
       status: status ?? this.status,
@@ -53,6 +45,7 @@ class ZephyrSession {
       sessionId: sessionId ?? this.sessionId,
       ticket: ticket ?? this.ticket,
       ticketExpiresAt: ticketExpiresAt ?? this.ticketExpiresAt,
+      licenseSession: licenseSession ?? this.licenseSession,
     );
   }
 
