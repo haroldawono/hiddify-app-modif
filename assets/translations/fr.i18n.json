@@ -103,10 +103,12 @@
   "pages": {
     "home": {
       "title": "Accueil",
-      "quickSettings": "Réglages rapides"
+      "quickSettings": "Réglages rapides",
+      "comingSoon": "À venir"
     },
     "blocked": {
-      "title": "Bloqué"
+      "title": "Bloqué",
+      "comingSoon": "À venir"
     },
     "activation": {
       "title": "Activation",
@@ -421,7 +423,9 @@
       "termsAndConditions": "Conditions d'utilisation",
       "privacyPolicy": "Politique de confidentialité",
       "reportProblem": "Signaler un problème",
-      "reportProblemMsg": "Envoyez les journaux et l’état de l’appli aux développeurs"
+      "reportProblemMsg": "Envoyez les journaux et l’état de l’appli aux développeurs",
+      "comingSoon": "À venir",
+      "createdBy": "créé par Spectre"
     },
     "settings": {
       "title": "Paramètres",
@@ -897,7 +901,8 @@
           "selectProfile": "Sélectionner le profil",
           "conduitPairingId": "ID d'appariement Conduit"
         }
-      }
+      },
+      "comingSoon": "À venir"
     }
   },
   "components": {

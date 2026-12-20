@@ -21,17 +21,14 @@ class BlockedPage extends ConsumerWidget {
               const SizedBox(height: 24),
               Text(
                 t.pages.blocked.title,
-                style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                      color: ZColors.error,
-                      fontWeight: FontWeight.w600,
-                    ),
+                style: Theme.of(
+                  context,
+                ).textTheme.displayMedium?.copyWith(color: ZColors.error, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 16),
               Text(
-                'À venir',
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: ZColors.textSecondary,
-                    ),
+                t.pages.blocked.comingSoon,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ZColors.textSecondary),
               ),
             ],
           ),

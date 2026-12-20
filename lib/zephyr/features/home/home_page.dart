@@ -32,17 +32,14 @@ class _HomePageState extends ConsumerState<HomePage> {
                 const SizedBox(height: 24),
                 Text(
                   t.pages.home.title,
-                  style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                        color: ZColors.text,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.displayMedium?.copyWith(color: ZColors.text, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'À venir',
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: ZColors.textSecondary,
-                      ),
+                  t.pages.home.comingSoon,
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ZColors.textSecondary),
                 ),
               ],
             ),
