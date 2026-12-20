@@ -14,3 +14,6 @@
 - 2026-12-20 — Les motifs bloquants sont exposés après l’arrêt asynchrone du contrôleur de connexion Zephyr — garantir que la route `/blocked` ne s’affiche jamais avant la coupure simulée du tunnel.
 - 2026-12-20 — Le simulateur d’activation retourne des snapshots avec leur statut pour EXPR, QUOT et SUSP — permettre de tester le même flux d’écran bloqué que celui appliqué par un statut de licence serveur.
 - 2026-12-20 — Les actions de debug P5 sont ajoutées à l’accueil protégé par `kDebugMode` — couvrir les cas P5 sans créer de navigation ou d’outil visible en version de production.
+- 2026-12-20 — Un widget réutilisable `ZGlassCard` est créé car aucun composant équivalent n’existait dans Zephyr — aligner l’écran `/blocked` sur la maquette et partager le traitement vitreux.
+- 2026-12-20 — Activation, accueil et blocage attendent les valeurs initiales asynchrones avant de lire les traductions ou la session — éviter une exception au premier rendu d’une route.
+- 2026-12-20 — Les tests d’intégration activent les trois clés EXPR/QUOT/SUSP avec le service simulé réel — vérifier les libellés finaux, la navigation et la conservation de l’identifiant appareil.
