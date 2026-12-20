@@ -22,4 +22,6 @@ Le test demandé avec `adb shell am start -a android.intent.action.VIEW -d "hidd
 
 ## Intégration Git
 
-Branche de travail : `feature/p2-coque`. L’intégration P2 antérieure est déjà présente dans `origin/dev` au commit `844b3db4`, et le tag `zephyr-p2-ok` pointe déjà sur cette intégration. Ce tag préexistant ne sera pas déplacé silencieusement pour référencer les corrections de cette passe.
+Branche de travail `feature/p2-coque` publiée au commit `9314d1db`. Les changements sont fusionnés dans `dev` et poussés au commit de merge `b909811d`.
+
+Le tag `zephyr-p2-ok` existe déjà et pointe sur l’intégration P2 antérieure `844b3db4`, pas sur le nouveau commit de merge. Il n’a pas été déplacé. Toute mise à jour de ce tag publié nécessite une confirmation explicite.
