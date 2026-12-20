@@ -111,9 +111,27 @@
       "comingSoon": "À venir"
     },
     "activation": {
-      "title": "Activation",
-      "subtitle": "Activez votre clé de licence pour commencer.",
-      "activateButton": "Activer"
+      "title": "Bienvenue sur Zéphyr",
+      "subtitle": "Entre ta clé pour activer ton accès.",
+      "fieldLabel": "Ta clé de licence",
+      "formatHint": "Format : XXXX-XXXX-XXXX",
+      "placeholder": "XXXX-XXXX-XXXX",
+      "paste": "Coller",
+      "clear": "Effacer",
+      "activateButton": "Activer",
+      "needKey": "Besoin d'une clé ?",
+      "contactUs": "Contacte-nous",
+      "loading": "Activation en cours",
+      "success": "Activation réussie",
+      "errors": {
+        "invalidKey": "Cette clé n'existe pas. Vérifie-la et réessaie.",
+        "expiredKey": "Cette clé est expirée.",
+        "alreadyBoundToAnotherDevice": "Cette clé est déjà utilisée sur un autre téléphone.",
+        "suspendedKey": "Cette clé est suspendue. Contacte le support.",
+        "quotaExhausted": "Cette clé a atteint son quota.",
+        "network": "Pas de connexion internet. Réessaie.",
+        "server": "Le service ne répond pas. Réessaie dans un instant."
+      }
     },
     "proxies": {
       "title": "Proxys",

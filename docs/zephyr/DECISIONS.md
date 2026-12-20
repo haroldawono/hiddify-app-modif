@@ -9,3 +9,4 @@
 - 2026-12-20 — La clé est normalisée par un formateur unique et les représentations textuelles des sessions la masquent — éviter toute divulgation dans l’interface ou les journaux.
 - 2026-12-20 — Le cas simulé QUOT est représenté par `ActivationError.quotaExhausted` et un message localisé — conserver son sens de test sans le confondre avec une clé invalide.
 - 2026-12-20 — Les fichiers variables Sora et Plus Jakarta Sans sont intégrés sous leurs licences OFL officielles — appliquer la maquette sans ajouter de dépendance.
+- 2026-12-20 — `ZLogoMark` réutilise l’image de griffe exportée dans `maquetes-zehpir/assets` — remplacer le placeholder par le symbole exact de la maquette tout en gardant l’animation existante.
