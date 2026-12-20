@@ -56,15 +56,12 @@ class RoutingConfigNotifier extends _$RoutingConfigNotifier {
 
     return RoutingConfig(
       redirect: (context, state) {
-        final session = ref.watch(zephyrSessionProvider).maybeWhen(
-          data: (s) => s,
-          orElse: () => null,
-        ) ?? const ZephyrSession(status: ZephyrSessionStatus.unknown);
+        final session =
+            ref.watch(zephyrSessionProvider).maybeWhen(data: (s) => s, orElse: () => null) ??
+            const ZephyrSession(status: ZephyrSessionStatus.unknown);
         return ZephyrRedirect.redirect(context, state, session);
       },
-      routes: <RouteBase>[
-        ...ZephyrRouter.zephyrRoutes,
-      ],
+      routes: <RouteBase>[...ZephyrRouter.zephyrRoutes],
     );
   }
 
@@ -349,8 +346,9 @@ class RoutingConfigNotifier extends _$RoutingConfigNotifier {
                       ),
                     ],
                   ],
-                ],
-              ),
+                ),
+              ],
+            ),
             if (!isMobileBreakpoint) ...[
               StatefulShellBranch(
                 routes: <GoRoute>[
