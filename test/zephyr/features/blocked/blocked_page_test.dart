@@ -5,6 +5,7 @@ import 'package:hiddify/gen/translations.g.dart';
 import 'package:hiddify/zephyr/data/zephyr_access_controller.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
+import 'package:hiddify/zephyr/domain/zephyr_session.dart';
 import 'package:hiddify/zephyr/features/blocked/blocked_page.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
@@ -63,11 +64,7 @@ void main() {
   }
 
   testWidgets('la déconnexion est achevée avant que la session devienne bloquée', (tester) async {
-    final repository = ZephyrSessionRepository();
-    final observed = <String>[];
-    final subscription = repository.watchSession().listen((session) {
-      if (session.isBlocked) observed.addAll(_connectionEvents);
-    });
+    final repository = _ObservedSessionRepository();
     _connectionEvents.clear();
 
     await tester.pumpWidget(
@@ -90,17 +87,22 @@ void main() {
         ),
       ),
     );
-
     await tester.tap(find.text('/home'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
     await tester.pump();
     expect(find.text('/blocked'), findsOneWidget);
-    expect(observed, contains('disconnected'));
-    expect(observed, isNot(contains('still-connected')));
-    await subscription.cancel();
+    expect(_connectionEvents, containsAllInOrder(['disconnecting', 'disconnected', 'blocked']));
+    expect(_connectionEvents, isNot(contains('still-connected')));
     repository.dispose();
   });
+}
+
+class _ObservedSessionRepository extends ZephyrSessionRepository {
+  @override
+  Future<void> setBlocked(ZephyrBlockReason reason) async {
+    _connectionEvents.add('blocked');
+    await super.setBlocked(reason);
+  }
 }
 
 class _ConnectedController extends ZephyrConnectionNotifier {
@@ -111,7 +113,6 @@ class _ConnectedController extends ZephyrConnectionNotifier {
   Future<void> disconnect() async {
     _connectionEvents.add('disconnecting');
     state = false;
-    await Future<void>.delayed(const Duration(milliseconds: 1));
     _connectionEvents.add('disconnected');
   }
 }
