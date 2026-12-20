@@ -18,15 +18,26 @@ import 'package:hiddify/zephyr/features/gallery/zephyr_gallery_page.dart';
 /// - blocked → /blocked
 class ZephyrRedirect {
   static String? redirect(BuildContext context, GoRouterState state, ZephyrSession session) {
-    final location = state.uri.toString();
+    return redirectForLocation(state.uri.path, session);
+  }
+
+  static String? redirectForLocation(String location, ZephyrSession session) {
     final target = _targetForSession(session);
     if (location == target) return null;
     // Laisse le splash s'afficher jusqu'au bout : le SplashPage redirige après son animation de 600 ms.
     if (location == '/splash') return null;
-    if (location == '/home' && session.status != ZephyrSessionStatus.active) {
-      return target;
+    switch (session.status) {
+      case ZephyrSessionStatus.unknown:
+      case ZephyrSessionStatus.signedOut:
+      case ZephyrSessionStatus.blocked:
+        return target;
+      case ZephyrSessionStatus.active:
+        // Les pages Zéphyr secondaires sont disponibles une fois la session active.
+        if (location == '/home' || location == '/settings' || location == '/about' || location == '/zephyr-gallery') {
+          return null;
+        }
+        return target;
     }
-    return target;
   }
 
   static String _targetForSession(ZephyrSession session) {

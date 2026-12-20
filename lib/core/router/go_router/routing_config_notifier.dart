@@ -82,16 +82,11 @@ class RoutingConfigNotifier extends _$RoutingConfigNotifier {
   }
 
   RoutingConfig _zephyrRoutingConfig() {
-    final isMobileBreakpoint = ref.watch(isMobileBreakpointProvider);
-    if (isMobileBreakpoint == null) return loadingConfig;
-
+    final session =
+        ref.watch(zephyrSessionStateProvider).maybeWhen(data: (value) => value, orElse: () => null) ??
+        const ZephyrSession(status: ZephyrSessionStatus.unknown);
     return RoutingConfig(
-      redirect: (context, state) {
-        final session =
-            ref.watch(zephyrSessionStateProvider).maybeWhen(data: (s) => s, orElse: () => null) ??
-            const ZephyrSession(status: ZephyrSessionStatus.unknown);
-        return ZephyrRedirect.redirect(context, state, session);
-      },
+      redirect: (context, state) => ZephyrRedirect.redirect(context, state, session),
       routes: <RouteBase>[...ZephyrRouter.zephyrRoutes],
     );
   }
