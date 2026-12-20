@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ffi' show Abi;
 
 import 'package:dio/dio.dart';
 import 'package:fixnum/fixnum.dart';
@@ -22,8 +23,9 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 const _payload = 'trusted update';
 const _sha256 = '3e815a6f9d8c44b0c2fc5d26f77545bb0d4378f1693d3dc425e654261f8780fc';
 
-String _assetName(InstallKind kind) =>
-    kind == InstallKind.androidApk ? 'Hiddify-Android-arm64.apk' : 'Hiddify-Linux-x64.AppImage';
+String _assetName(InstallKind kind) => kind == InstallKind.androidApk
+    ? 'Hiddify-Android-arm64.apk'
+    : 'Hiddify-Linux-${Abi.current() == Abi.linuxArm64 ? 'arm64' : 'x64'}.AppImage';
 
 RemoteVersionEntity _release(InstallKind kind, Object? digest, {int size = 14}) => GithubReleaseParser.parse({
   'tag_name': 'v9.9.9',
