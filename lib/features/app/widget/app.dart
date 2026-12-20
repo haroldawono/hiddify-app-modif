@@ -36,6 +36,7 @@ import 'package:hiddify/features/window/widget/window_wrapper.dart';
 import 'package:hiddify/hiddifycore/hiddify_core_service_provider.dart';
 import 'package:hiddify/utils/utils.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
+import 'package:hiddify/zephyr/domain/zephyr_flags.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:upgrader/upgrader.dart';
@@ -88,7 +89,9 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
 
     ref.listen(foregroundProfilesUpdateNotifierProvider, (_, _) {});
     // a .ovpn or .conf file opened with the app from a file manager, a chat or Explorer
-    if (PlatformUtils.isAndroid || PlatformUtils.isWindows) ref.listen(openedProfileFilesProvider, (_, _) {});
+    if (ZephyrFlags.expertMode && (PlatformUtils.isAndroid || PlatformUtils.isWindows)) {
+      ref.listen(openedProfileFilesProvider, (_, _) {});
+    }
     // detailed logging from Report a problem ends on time, also when the app was closed meanwhile
     ref.listen(traceSessionProvider, (_, _) {});
     if (PlatformUtils.isAndroid) ref.listen(appBasedRoutingProvider, (_, _) {});
@@ -231,9 +234,7 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
                     // (#2532).
                     value: SystemUiOverlayStyle(
                       systemNavigationBarColor: theme.scaffoldBackgroundColor,
-                      statusBarIconBrightness: theme.brightness == Brightness.dark
-                          ? Brightness.light
-                          : Brightness.dark,
+                      statusBarIconBrightness: theme.brightness == Brightness.dark ? Brightness.light : Brightness.dark,
                       systemNavigationBarIconBrightness: theme.brightness == Brightness.dark
                           ? Brightness.light
                           : Brightness.dark,

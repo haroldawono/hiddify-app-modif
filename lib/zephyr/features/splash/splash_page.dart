@@ -20,33 +20,19 @@ class SplashPage extends ConsumerStatefulWidget {
 
 class _SplashPageState extends ConsumerState<SplashPage> {
   Timer? _redirectTimer;
-  StreamSubscription<ZephyrSession>? _sessionSubscription;
 
   @override
   void initState() {
     super.initState();
     // Attend la fin de l'animation du logo (600 ms) puis redirige selon la session
     _redirectTimer = Timer(const Duration(milliseconds: 600), _redirectAccordingToSession);
-    // Si la session change après l'animation, redirige immédiatement.
-    _sessionSubscription = ref.listen(zephyrSessionProvider, (_, next) {
-      if (next case AsyncData(:final value)) {
-        if (value.status != ZephyrSessionStatus.unknown) {
-          _redirectAccordingToSession();
-        }
-      }
-    });
   }
 
   void _redirectAccordingToSession() {
     if (!mounted) return;
-    final session = ref.read(zephyrSessionProvider).maybeWhen(
-      data: (s) => s,
-      orElse: () => null,
-    );
+    final session = ref.read(zephyrSessionProvider).maybeWhen(data: (s) => s, orElse: () => null);
     final target = _targetForSession(session ?? const ZephyrSession(status: ZephyrSessionStatus.unknown));
-    if (GoRouter.of(context).location != target) {
-      context.go(target);
-    }
+    context.go(target);
   }
 
   String _targetForSession(ZephyrSession session) {
@@ -65,7 +51,6 @@ class _SplashPageState extends ConsumerState<SplashPage> {
   @override
   void dispose() {
     _redirectTimer?.cancel();
-    _sessionSubscription?.cancel();
     super.dispose();
   }
 
@@ -82,10 +67,9 @@ class _SplashPageState extends ConsumerState<SplashPage> {
               const SizedBox(height: 24),
               Text(
                 t.common.appTitle,
-                style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                      color: ZColors.text,
-                      fontWeight: FontWeight.w600,
-                    ),
+                style: Theme.of(
+                  context,
+                ).textTheme.displayMedium?.copyWith(color: ZColors.text, fontWeight: FontWeight.w600),
               ),
             ],
           ),

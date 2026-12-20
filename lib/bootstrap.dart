@@ -189,7 +189,7 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
   // Initialisation de la session Zéphyr : démarre à unknown, puis signéOut
   // (la persistance arrive en P7).
   await _init("zephyr session", () async {
-    await container.read(zephyrSessionRepositoryProvider.notifier).setSignedOut();
+    await container.read(zephyrSessionRepositoryProvider).setSignedOut();
   });
 
   Logger.bootstrap.info("bootstrap took [${stopWatch.elapsedMilliseconds}ms]");

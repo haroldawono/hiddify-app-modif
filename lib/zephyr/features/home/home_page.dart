@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
@@ -22,7 +20,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     return PopScope(
       canPop: false,
       onPopInvoked: (didPop) {
-        if (!didPop && Platform.isAndroid) SystemNavigator.pop();
+        if (!didPop) SystemNavigator.pop();
       },
       child: Scaffold(
         body: ZGradientBackground(
@@ -34,17 +32,14 @@ class _HomePageState extends ConsumerState<HomePage> {
                 const SizedBox(height: 24),
                 Text(
                   t.pages.home.title,
-                  style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                        color: ZColors.text,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.displayMedium?.copyWith(color: ZColors.text, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'À venir',
-                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: ZColors.textSecondary,
-                      ),
+                  t.pages.home.comingSoon,
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ZColors.textSecondary),
                 ),
               ],
             ),

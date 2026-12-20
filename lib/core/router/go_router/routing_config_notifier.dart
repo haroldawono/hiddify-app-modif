@@ -7,11 +7,42 @@ import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
 import 'package:hiddify/core/router/go_router/helper/active_breakpoint_notifier.dart';
 import 'package:hiddify/core/router/go_router/helper/custom_transition.dart';
 import 'package:hiddify/core/router/go_router/refresh_listenable.dart';
-import 'package:hiddify/zephyr/core/zephyr_flags.dart';
+import 'package:hiddify/features/home_widget/home_widget_links.dart';
+import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
+import 'package:hiddify/features/route_rules/notifier/rule_notifier.dart';
+import 'package:hiddify/utils/utils.dart';
+import 'package:hiddify/features/about/widget/about_page.dart';
+import 'package:hiddify/features/app_based_routing/overview/app_list_page.dart';
+import 'package:hiddify/features/filternet/widget/filternet_report_page.dart';
+import 'package:hiddify/features/home/widget/home_page.dart';
+import 'package:hiddify/features/intro/widget/intro_page.dart';
+import 'package:hiddify/features/kill_switch/widget/kill_switch_page.dart';
+import 'package:hiddify/features/leak_test/widget/leak_test_page.dart';
+import 'package:hiddify/features/log/overview/logs_page.dart';
+import 'package:hiddify/features/profile/details/profile_details_page.dart';
+import 'package:hiddify/features/profile/overview/profiles_page.dart';
+import 'package:hiddify/features/route_rules/overview/generic_list_page.dart';
+import 'package:hiddify/features/route_rules/overview/package_names_page.dart';
+import 'package:hiddify/features/route_rules/overview/rule_page.dart';
+import 'package:hiddify/features/settings/overview/sections/advanced_page.dart';
+import 'package:hiddify/features/settings/overview/sections/auto_select_page.dart';
+import 'package:hiddify/features/settings/overview/sections/chain_options_page.dart';
+import 'package:hiddify/features/settings/overview/sections/dns_options_page.dart';
+import 'package:hiddify/features/settings/overview/sections/general_page.dart';
+import 'package:hiddify/features/settings/overview/sections/inbound_options_page.dart';
+import 'package:hiddify/features/settings/overview/sections/routing_options_page.dart';
+import 'package:hiddify/features/settings/overview/sections/subscription_page.dart';
+import 'package:hiddify/features/settings/overview/sections/tls_tricks_page.dart';
+import 'package:hiddify/features/settings/overview/settings_page.dart';
+import 'package:hiddify/features/connections/widget/connections_page.dart';
+import 'package:hiddify/features/network_check/widget/network_check_page.dart';
+import 'package:hiddify/features/proxy/overview/proxies_overview_page.dart';
+import 'package:hiddify/zephyr/domain/zephyr_flags.dart';
 import 'package:hiddify/zephyr/core/zephyr_router.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
 import 'package:hiddify/zephyr/domain/zephyr_session.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:material_ui/material_ui.dart';
 
 part 'routing_config_notifier.g.dart';
@@ -56,15 +87,12 @@ class RoutingConfigNotifier extends _$RoutingConfigNotifier {
 
     return RoutingConfig(
       redirect: (context, state) {
-        final session = ref.watch(zephyrSessionProvider).maybeWhen(
-          data: (s) => s,
-          orElse: () => null,
-        ) ?? const ZephyrSession(status: ZephyrSessionStatus.unknown);
+        final session =
+            ref.watch(zephyrSessionStateProvider).maybeWhen(data: (s) => s, orElse: () => null) ??
+            const ZephyrSession(status: ZephyrSessionStatus.unknown);
         return ZephyrRedirect.redirect(context, state, session);
       },
-      routes: <RouteBase>[
-        ...ZephyrRouter.zephyrRoutes,
-      ],
+      routes: <RouteBase>[...ZephyrRouter.zephyrRoutes],
     );
   }
 
@@ -349,8 +377,9 @@ class RoutingConfigNotifier extends _$RoutingConfigNotifier {
                       ),
                     ],
                   ],
-                ],
-              ),
+                ),
+              ],
+            ),
             if (!isMobileBreakpoint) ...[
               StatefulShellBranch(
                 routes: <GoRoute>[

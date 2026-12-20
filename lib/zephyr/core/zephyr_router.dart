@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/zephyr/domain/zephyr_flags.dart';
 import 'package:hiddify/zephyr/domain/zephyr_session.dart';
@@ -46,35 +47,14 @@ class ZephyrRedirect {
 /// Quand ZephyrFlags.expertMode est false, les routes Hiddify sont masquées.
 class ZephyrRouter {
   static final List<GoRoute> zephyrRoutes = <GoRoute>[
-    GoRoute(
-      path: '/splash',
-      builder: (context, state) => const SplashPage(),
-    ),
-    GoRoute(
-      path: '/activation',
-      builder: (context, state) => const ActivationPage(),
-    ),
-    GoRoute(
-      path: '/home',
-      builder: (context, state) => const HomePage(),
-    ),
-    GoRoute(
-      path: '/blocked',
-      builder: (context, state) => const BlockedPage(),
-    ),
-    GoRoute(
-      path: '/settings',
-      builder: (context, state) => const SettingsPage(),
-    ),
-    GoRoute(
-      path: '/about',
-      builder: (context, state) => const AboutPage(),
-    ),
+    GoRoute(path: '/splash', builder: (context, state) => const SplashPage()),
+    GoRoute(path: '/activation', builder: (context, state) => const ActivationPage()),
+    GoRoute(path: '/home', builder: (context, state) => const HomePage()),
+    GoRoute(path: '/blocked', builder: (context, state) => const BlockedPage()),
+    GoRoute(path: '/settings', builder: (context, state) => const SettingsPage()),
+    GoRoute(path: '/about', builder: (context, state) => const AboutPage()),
     if (ZephyrFlags.expertMode || kDebugMode)
-      GoRoute(
-        path: '/zephyr-gallery',
-        builder: (context, state) => const ZephyrGalleryPage(),
-      ),
+      GoRoute(path: '/zephyr-gallery', builder: (context, state) => const ZephyrGalleryPage()),
   ];
 
   static String get initialLocation => '/splash';

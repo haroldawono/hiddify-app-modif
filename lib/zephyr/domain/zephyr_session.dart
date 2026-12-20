@@ -1,5 +1,7 @@
 enum ZephyrSessionStatus { unknown, signedOut, active, blocked }
 
+typedef ZephyrSessionState = ZephyrSession;
+
 enum ZephyrBlockReason {
   sessionRequired,
   sessionChanged,

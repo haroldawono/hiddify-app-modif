@@ -66,9 +66,12 @@ final zephyrSessionRepositoryProvider = Provider<ZephyrSessionRepository>((ref) 
   return ZephyrSessionRepository();
 });
 
-/// Provider qui expose la session courante comme un flux.
-final zephyrSessionProvider = StreamProvider<ZephyrSession>((ref) {
+/// Provider qui expose l'état courant de session comme un flux.
+final zephyrSessionStateProvider = StreamProvider<ZephyrSessionState>((ref) {
   final repo = ref.watch(zephyrSessionRepositoryProvider);
   ref.onDispose(repo.dispose);
   return repo.watchSession();
 });
+
+/// Alias conservé pour les consommateurs déjà intégrés pendant P2.
+final zephyrSessionProvider = zephyrSessionStateProvider;
