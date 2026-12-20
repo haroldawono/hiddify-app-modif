@@ -7,7 +7,6 @@ import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
 import 'package:hiddify/core/router/go_router/helper/active_breakpoint_notifier.dart';
 import 'package:hiddify/core/router/go_router/helper/custom_transition.dart';
 import 'package:hiddify/core/router/go_router/refresh_listenable.dart';
-import 'package:hiddify/core/router/deep_linking/my_app_links.dart';
 import 'package:hiddify/features/home_widget/home_widget_links.dart';
 import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
 import 'package:hiddify/features/route_rules/notifier/rule_notifier.dart';
@@ -89,7 +88,7 @@ class RoutingConfigNotifier extends _$RoutingConfigNotifier {
     return RoutingConfig(
       redirect: (context, state) {
         final session =
-            ref.watch(zephyrSessionProvider).maybeWhen(data: (s) => s, orElse: () => null) ??
+            ref.watch(zephyrSessionStateProvider).maybeWhen(data: (s) => s, orElse: () => null) ??
             const ZephyrSession(status: ZephyrSessionStatus.unknown);
         return ZephyrRedirect.redirect(context, state, session);
       },
