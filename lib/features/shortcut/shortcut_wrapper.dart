@@ -7,6 +7,7 @@ import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
 import 'package:hiddify/core/router/go_router/go_router_notifier.dart';
 import 'package:hiddify/core/widget/arrow_keys_leave_text_field.dart';
 import 'package:hiddify/features/window/notifier/window_notifier.dart';
+import 'package:hiddify/zephyr/domain/zephyr_flags.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,8 +36,10 @@ class ShortcutWrapper extends HookConsumerWidget {
           },
         },
         // try adding profile using Command+V and Control+V
-        const SingleActivator(LogicalKeyboardKey.keyV, meta: true): PasteIntent(),
-        const SingleActivator(LogicalKeyboardKey.keyV, control: true): PasteIntent(),
+        if (ZephyrFlags.expertMode) ...{
+          const SingleActivator(LogicalKeyboardKey.keyV, meta: true): PasteIntent(),
+          const SingleActivator(LogicalKeyboardKey.keyV, control: true): PasteIntent(),
+        },
       },
       child: Actions(
         actions: {
@@ -64,7 +67,7 @@ class ShortcutWrapper extends HookConsumerWidget {
             onInvoke: (_) async {
               // the sheet reads the clipboard as its clipboard button does: the text, else on desktop the
               // image of a QR code
-              if (rootNavKey.currentContext != null) {
+              if (ZephyrFlags.expertMode && rootNavKey.currentContext != null) {
                 unawaited(ref.read(bottomSheetsNotifierProvider.notifier).showAddProfile(paste: true));
               }
               return null;
