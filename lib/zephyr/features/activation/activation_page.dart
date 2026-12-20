@@ -147,7 +147,9 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
 
   @override
   Widget build(BuildContext context) {
-    final t = ref.watch(translationsProvider).requireValue;
+    final translations = ref.watch(translationsProvider);
+    if (!translations.hasValue) return const Scaffold(body: SizedBox.shrink());
+    final t = translations.requireValue;
     final isLoading = _state == _ActivationState.loading;
     final isSuccess = _state == _ActivationState.success;
     final hasError = _state == _ActivationState.error && _activationError != null;
