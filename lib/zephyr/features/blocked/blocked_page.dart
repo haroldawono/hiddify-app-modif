@@ -5,6 +5,7 @@ import 'package:hiddify/zephyr/core/zephyr_config.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
+import 'package:hiddify/zephyr/widgets/z_glass_card.dart';
 import 'package:hiddify/zephyr/widgets/z_logo_mark.dart';
 import 'package:hiddify/zephyr/widgets/z_primary_button.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -41,15 +42,9 @@ class BlockedPage extends ConsumerWidget {
             child: Column(
               children: [
                 const Spacer(),
-                Container(
-                  width: double.infinity,
+                ZGlassCard(
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-                    boxShadow: [BoxShadow(color: tone.withValues(alpha: 0.14), blurRadius: 60)],
-                  ),
+                  glowColor: tone,
                   child: Column(
                     children: [
                       Container(
