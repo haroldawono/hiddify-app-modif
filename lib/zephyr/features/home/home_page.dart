@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
@@ -22,7 +20,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     return PopScope(
       canPop: false,
       onPopInvoked: (didPop) {
-        if (!didPop && Platform.isAndroid) SystemNavigator.pop();
+        if (!didPop) SystemNavigator.pop();
       },
       child: Scaffold(
         body: ZGradientBackground(

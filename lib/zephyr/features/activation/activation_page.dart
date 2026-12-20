@@ -1,11 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
-import 'package:hiddify/zephyr/domain/zephyr_session.dart';
 import 'package:hiddify/zephyr/widgets/z_logo_mark.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';

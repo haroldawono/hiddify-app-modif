@@ -20,21 +20,12 @@ class SplashPage extends ConsumerStatefulWidget {
 
 class _SplashPageState extends ConsumerState<SplashPage> {
   Timer? _redirectTimer;
-  StreamSubscription<ZephyrSession>? _sessionSubscription;
 
   @override
   void initState() {
     super.initState();
     // Attend la fin de l'animation du logo (600 ms) puis redirige selon la session
     _redirectTimer = Timer(const Duration(milliseconds: 600), _redirectAccordingToSession);
-    // Si la session change après l'animation, redirige immédiatement.
-    _sessionSubscription = ref.listen(zephyrSessionProvider, (_, next) {
-      if (next case AsyncData(:final value)) {
-        if (value.status != ZephyrSessionStatus.unknown) {
-          _redirectAccordingToSession();
-        }
-      }
-    });
   }
 
   void _redirectAccordingToSession() {
@@ -65,7 +56,6 @@ class _SplashPageState extends ConsumerState<SplashPage> {
   @override
   void dispose() {
     _redirectTimer?.cancel();
-    _sessionSubscription?.cancel();
     super.dispose();
   }
 

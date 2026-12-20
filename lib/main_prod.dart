@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_driver/driver_extension.dart';
 import 'package:hiddify/bootstrap.dart';
 import 'package:hiddify/core/model/environment.dart';
-import 'package:hiddify/zephyr/domain/zephyr_flags.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> main() async {

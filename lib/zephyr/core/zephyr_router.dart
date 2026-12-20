@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hiddify/zephyr/domain/zephyr_flags.dart';
+import 'package:hiddify/zephyr/core/zephyr_flags.dart';
 import 'package:hiddify/zephyr/domain/zephyr_session.dart';
 import 'package:hiddify/zephyr/features/activation/activation_page.dart';
 import 'package:hiddify/zephyr/features/blocked/blocked_page.dart';
