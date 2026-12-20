@@ -115,9 +115,27 @@
       "comingSoon": "Coming soon"
     },
     "activation": {
-      "title": "Activation",
-      "subtitle": "Activez votre clé de licence pour commencer.",
-      "activateButton": "Activer"
+      "title": "Welcome to Zéphyr",
+      "subtitle": "Enter your key to activate your access.",
+      "fieldLabel": "Your license key",
+      "formatHint": "Format: XXXX-XXXX-XXXX",
+      "placeholder": "XXXX-XXXX-XXXX",
+      "paste": "Paste",
+      "clear": "Clear",
+      "activateButton": "Activate",
+      "needKey": "Need a key?",
+      "contactUs": "Contact us",
+      "loading": "Activating",
+      "success": "Activation successful",
+      "errors": {
+        "invalidKey": "This key doesn't exist. Check it and try again.",
+        "expiredKey": "This key has expired.",
+        "alreadyBoundToAnotherDevice": "This key is already in use on another phone.",
+        "suspendedKey": "This key is suspended. Contact support.",
+        "quotaExhausted": "This key has used up its quota.",
+        "network": "No internet connection. Try again.",
+        "server": "The service isn't responding. Try again in a moment."
+      }
     },
     "homeWidget": {
       "openApp": "Open Hiddify",
