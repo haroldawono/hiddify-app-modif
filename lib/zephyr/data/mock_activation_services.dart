@@ -74,11 +74,41 @@ class MockLicenseService implements LicenseService {
           expiresIn: const Duration(days: 7),
         );
       case 'EXPRTEST0002':
-        throw const ActivationException(ActivationError.expiredKey);
+        return _session(
+          licenseKey,
+          deviceId,
+          now,
+          planName: 'Forfait terminé',
+          networkName: 'MTN',
+          quotaTotalBytes: 10_000_000_000,
+          quotaUsedBytes: 2_300_000_000,
+          expiresIn: Duration.zero,
+          planStatus: PlanStatus.expired,
+        );
       case 'QUOTTEST0003':
-        throw const ActivationException(ActivationError.quotaExhausted);
+        return _session(
+          licenseKey,
+          deviceId,
+          now,
+          planName: 'Données épuisées',
+          networkName: 'MTN',
+          quotaTotalBytes: 10_000_000_000,
+          quotaUsedBytes: 10_000_000_000,
+          expiresIn: const Duration(days: 30),
+          planStatus: PlanStatus.quotaExhausted,
+        );
       case 'SUSPTEST0004':
-        throw const ActivationException(ActivationError.suspendedKey);
+        return _session(
+          licenseKey,
+          deviceId,
+          now,
+          planName: 'Accès suspendu',
+          networkName: 'MTN',
+          quotaTotalBytes: 10_000_000_000,
+          quotaUsedBytes: 0,
+          expiresIn: const Duration(days: 30),
+          planStatus: PlanStatus.suspended,
+        );
       case 'USEDTEST0007':
         throw const ActivationException(ActivationError.alreadyBoundToAnotherDevice);
       case 'NETWTEST0006':
@@ -97,6 +127,7 @@ class MockLicenseService implements LicenseService {
     required int? quotaTotalBytes,
     required int quotaUsedBytes,
     required Duration expiresIn,
+    PlanStatus planStatus = PlanStatus.active,
   }) {
     final expiry = now.add(expiresIn);
     return LicenseSession(
@@ -110,7 +141,7 @@ class MockLicenseService implements LicenseService {
           subscriptionKey: licenseKey,
           planName: planName,
           networkName: networkName,
-          status: PlanStatus.active,
+          status: planStatus,
           quotaTotalBytes: quotaTotalBytes,
           quotaUsedBytes: quotaUsedBytes,
           expiresAt: expiry,
