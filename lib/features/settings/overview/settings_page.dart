@@ -11,6 +11,7 @@ import 'package:hiddify/features/settings/notifier/config_option/config_option_n
 import 'package:hiddify/features/settings/notifier/reset_tunnel/reset_tunnel_notifier.dart';
 import 'package:hiddify/hiddifycore/hiddify_core_service_provider.dart';
 import 'package:hiddify/utils/utils.dart';
+import 'package:hiddify/zephyr/domain/zephyr_flags.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -67,20 +68,21 @@ class SettingsPage extends HookConsumerWidget {
             menuChildren: <Widget>[
               SubmenuButton(
                 menuChildren: <Widget>[
-                  MenuItemButton(
-                    onPressed: () async => await ref
-                        .read(dialogNotifierProvider.notifier)
-                        .showConfirmation(
-                          title: t.common.msg.import.confirm,
-                          message: t.dialogs.confirmation.settings.import.msg,
-                        )
-                        .then((shouldImport) async {
-                          if (shouldImport) {
-                            await ref.read(configOptionNotifierProvider.notifier).importFromClipboard();
-                          }
-                        }),
-                    child: Text(t.pages.settings.options.import.clipboard),
-                  ),
+                  if (ZephyrFlags.expertMode)
+                    MenuItemButton(
+                      onPressed: () async => await ref
+                          .read(dialogNotifierProvider.notifier)
+                          .showConfirmation(
+                            title: t.common.msg.import.confirm,
+                            message: t.dialogs.confirmation.settings.import.msg,
+                          )
+                          .then((shouldImport) async {
+                            if (shouldImport) {
+                              await ref.read(configOptionNotifierProvider.notifier).importFromClipboard();
+                            }
+                          }),
+                      child: Text(t.pages.settings.options.import.clipboard),
+                    ),
                   MenuItemButton(
                     onPressed: () async => await ref
                         .read(dialogNotifierProvider.notifier)

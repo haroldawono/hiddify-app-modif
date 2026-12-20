@@ -1,0 +1,279 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Blocage : quota épuisé"
+    },
+    {
+      "file": "Settings.dc.html",
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 1130,
+      "title": "Réglages"
+    },
+    {
+      "file": "About.dc.html",
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "À propos"
+    },
+    {
+      "file": "VpnSheet.dc.html",
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Feuille : autorisation VPN"
+    },
+    {
+      "file": "ActivationError.dc.html",
+      "x": 1880,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Activation : clé refusée"
+    },
+    {
+      "file": "HomeError.dc.html",
+      "x": 470,
+      "y": 1130,
+      "w": 390,
+      "h": 844,
+      "title": "Accueil : échec de connexion"
+    },
+    {
+      "file": "HomeOffline.dc.html",
+      "x": 940,
+      "y": 1130,
+      "w": 390,
+      "h": 844,
+      "title": "Accueil : hors ligne"
+    },
+    {
+      "file": "Home.dc.html",
+      "x": 0,
+      "y": 1130,
+      "w": 390,
+      "h": 844,
+      "title": "Accueil : connecté"
+    },
+    {
+      "file": "Icon.dc.html",
+      "x": 0,
+      "y": 2374,
+      "w": 390,
+      "h": 844,
+      "title": "1 · Icône de lancement"
+    },
+    {
+      "file": "Splash.dc.html",
+      "x": 470,
+      "y": 2374,
+      "w": 390,
+      "h": 844,
+      "title": "2 · Écran de démarrage"
+    },
+    {
+      "file": "Consent.dc.html",
+      "x": 940,
+      "y": 2374,
+      "w": 390,
+      "h": 844,
+      "title": "3 · Confidentialité (1re connexion)"
+    },
+    {
+      "file": "Connecting.dc.html",
+      "x": 0,
+      "y": 3638,
+      "w": 390,
+      "h": 844,
+      "title": "Accueil : connexion en cours"
+    },
+    {
+      "file": "Disconnecting.dc.html",
+      "x": 470,
+      "y": 3638,
+      "w": 390,
+      "h": 844,
+      "title": "Accueil : déconnexion en cours"
+    },
+    {
+      "file": "AlertData.dc.html",
+      "x": 940,
+      "y": 3638,
+      "w": 390,
+      "h": 844,
+      "title": "Alerte : moins de 20 % de données"
+    },
+    {
+      "file": "AlertTime.dc.html",
+      "x": 1410,
+      "y": 3638,
+      "w": 390,
+      "h": 844,
+      "title": "Alerte : forfait bientôt expiré"
+    },
+    {
+      "file": "Expired.dc.html",
+      "x": 0,
+      "y": 4902,
+      "w": 390,
+      "h": 844,
+      "title": "Blocage : forfait terminé"
+    },
+    {
+      "file": "Suspended.dc.html",
+      "x": 470,
+      "y": 4902,
+      "w": 390,
+      "h": 844,
+      "title": "Blocage : accès suspendu"
+    },
+    {
+      "file": "Revoked.dc.html",
+      "x": 940,
+      "y": 4902,
+      "w": 390,
+      "h": 844,
+      "title": "Blocage : licence retirée"
+    },
+    {
+      "file": "OtherPhone.dc.html",
+      "x": 1410,
+      "y": 4902,
+      "w": 390,
+      "h": 844,
+      "title": "Blocage : autre téléphone"
+    },
+    {
+      "file": "Activation.dc.html",
+      "x": 0,
+      "y": 6166,
+      "w": 390,
+      "h": 844,
+      "title": "Activation : champ vide"
+    },
+    {
+      "file": "ActivationLoading.dc.html",
+      "x": 470,
+      "y": 6166,
+      "w": 390,
+      "h": 844,
+      "title": "Activation : en cours"
+    },
+    {
+      "file": "ActivationSuccess.dc.html",
+      "x": 940,
+      "y": 6166,
+      "w": 390,
+      "h": 844,
+      "title": "Activation : réussie"
+    },
+    {
+      "file": "ConfirmSignOut.dc.html",
+      "x": 0,
+      "y": 7430,
+      "w": 390,
+      "h": 844,
+      "title": "Confirmation : déconnexion"
+    },
+    {
+      "file": "ConfirmErase.dc.html",
+      "x": 470,
+      "y": 7430,
+      "w": 390,
+      "h": 844,
+      "title": "Confirmation : effacement"
+    },
+    {
+      "file": "HomeLight.dc.html",
+      "x": 0,
+      "y": 8694,
+      "w": 390,
+      "h": 844,
+      "title": "Thème clair : accueil"
+    },
+    {
+      "file": "ActivationLight.dc.html",
+      "x": 470,
+      "y": 8694,
+      "w": 390,
+      "h": 844,
+      "title": "Thème clair : activation"
+    },
+    {
+      "file": "SettingsLight.dc.html",
+      "x": 940,
+      "y": 8694,
+      "w": 390,
+      "h": 1130,
+      "title": "Thème clair : réglages"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "seq",
+      "x": 0,
+      "y": 2114,
+      "w": 240,
+      "maxW": 2340,
+      "text": "Premier lancement : icône, démarrage, confidentialité",
+      "kind": "title1"
+    },
+    {
+      "id": "row0",
+      "x": 0,
+      "y": 3378,
+      "w": 240,
+      "maxW": 1840,
+      "text": "Accueil : autres états",
+      "kind": "title1"
+    },
+    {
+      "id": "row1",
+      "x": 0,
+      "y": 4642,
+      "w": 240,
+      "maxW": 1840,
+      "text": "Blocages",
+      "kind": "title1"
+    },
+    {
+      "id": "row2",
+      "x": 0,
+      "y": 5906,
+      "w": 240,
+      "maxW": 1840,
+      "text": "Activation",
+      "kind": "title1"
+    },
+    {
+      "id": "row3",
+      "x": 0,
+      "y": 7170,
+      "w": 240,
+      "maxW": 1840,
+      "text": "Confirmations",
+      "kind": "title1"
+    },
+    {
+      "id": "row4",
+      "x": 0,
+      "y": 8434,
+      "w": 240,
+      "maxW": 1840,
+      "text": "Thème clair",
+      "kind": "title1"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}

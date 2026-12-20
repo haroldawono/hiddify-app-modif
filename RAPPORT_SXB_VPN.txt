@@ -1,0 +1,295 @@
+================================================================================
+RAPPORT TECHNIQUE COMPLET - ANALYSE DE L'APK SXB VPN (version 1.2.4)
+================================================================================
+Date d'analyse: 18/12/2026
+Fichier analyse: SXB VPN_1.2.4.apks (com.sxbvpn.mobile)
+Version: 1.2.4 (versionCode 218281060)
+Analyseur: Kilo (ingenieur logiciel)
+
+================================================================================
+1. INFORMATIONS GENERALES
+================================================================================
+
+Package:         com.sxbvpn.mobile
+Nom:             SXB VPN
+Version:         1.2.4
+Build number:    218281060
+Framework:       React Native / Expo SDK 54
+Langage natif:   Kotlin
+Cœur VPN:        sing-box (bibliothèque native libbox)
+Taille APK:      ~42 Mo
+Plateforme:      Android uniquement (ce build)
+Site/API:        https://vpnsxb.afrihall.com/api
+Developpeur:     Fredy MBV (MBOVING TEGUETIO Levan Fredy)
+Contact:         vpnsxb@gmail.com, +237 653 00 27 34
+
+================================================================================
+2. ARCHITECTURE TECHNIQUE
+================================================================================
+
+2.1 Couche UI (React Native)
+---------------------------
+- index.android.bundle : bundle JavaScript principal (3,6 Mo)
+- app.config          : configuration Expo (scheme sxbvpn, package com.sxbvpn.mobile)
+- Ecran d'activation  : ActivationScreen (saisie de clé/coupon)
+- Ecran de statut     : Provisioning (affichage forfait, quota, expiration)
+
+2.2 Couche native (Kotlin)
+--------------------------
+- SxbVpnModule        : module React Native natif (SxbVpnNative)
+- SxbVpnService       : service VPN Android (VpnService, TUN)
+- SxbAccessControl    : contrôle d'accès, tickets, quotas, session
+- SxbBackendTls       : client API backend (OkHttp, TLS pinning)
+- KeystoreManager     : chiffrement stockage (AndroidKeyStore, AES-256-GCM)
+- SxbDeviceProof      : empreinte appareil (attestation device, EC P-256)
+- SxbSecurityMonitor  : surveillance sécurité (root, Frida, Xposed, émulateur)
+- SxbEngineSchema     : schéma et modernisation config sing-box
+
+================================================================================
+3. API BACKEND
+================================================================================
+
+3.1 URL de base
+---------------
+https://vpnsxb.afrihall.com/api
+(Configurable via métadonnée Android com.sxbvpn.api_base_url)
+
+3.2 Endpoint d'activation
+-------------------------
+POST /api/public/provision/activatePlan
+
+Corps de la requête:
+- Clé d'activation (coupon)
+- device_id (empreinte appareil)
+- Preuve d'attestation (challenge signé, clé EC P-256)
+
+Reponse du serveur:
+- ticket          : jeton d'accès chiffré
+- expiresAt       : date d'expiration du forfait
+- session         : identifiant de session
+- userId          : identifiant utilisateur
+- authority       : configuration d'autorité (snapshot abonnements, quotas)
+
+3.3 Autres endpoints identifies
+-------------------------------
+- signBackendRequest : signature de requêtes backend (méthode, URL, body, credential)
+- applySnapshot      : application d'un snapshot d'autorité
+- applyIssue         : application d'un problème d'accès (quota épuisé, etc.)
+- bind               : liaison userId + deviceId + session
+
+================================================================================
+4. FLUX D'ACTIVATION (clé -> connexion)
+================================================================================
+
+1. L'utilisateur saisit une clé/coupon (format XXXX-XXXX-XXXX)
+2. L'app génère un device_id (empreinte via SxbDeviceProof, stocké sous alias
+   sxb_device_proof_v1 dans AndroidKeyStore)
+3. Requête POST vers /api/public/provision/activatePlan avec:
+   - La clé d'activation
+   - Le device_id
+   - Une preuve d'attestation device (challenge signé EC P-256)
+4. Le serveur repond avec:
+   - ticket        : jeton d'accès (chiffre, stocke dans SharedPreferences
+                     sxb_access_control_v1, cle 'ticket', chiffre AES-256-GCM)
+   - expiresAt     : date d'expiration
+   - session       : identifiant de session
+   - userId        : identifiant utilisateur
+   - authority     : configuration d'autorité chiffree (snapshot abonnements,
+                     quotas par abonnement avec quotaTotalBytes et quotaUsedBytes)
+5. La configuration sing-box est generee COTE SERVEUR, pas cote client.
+   L'APK ne contient aucun endpoint pour generer une config vless:// ou
+   hysteria2:// localement.
+6. La config est reçue via le ticket, stockee chiffree dans sxb_creds.enc
+   (dossier files de l'app), puis injectee dans sing-box via gRPC.
+
+================================================================================
+5. PROTOCOLES VPN SUPPORTS
+================================================================================
+
+Protocoles detects dans SxbVpnService.java:
+- outbound/vless
+- outbound/vmess
+- outbound/trojan
+- outbound/shadowsocks
+- outbound/hysteria (Hysteria2)
+- outbound/tuic
+- outbound/wireguard
+- outbound/ssh
+- reality (pour VLESS Reality)
+
+Hysteria2 est specifiquement gere (lignes 1537, 1564, 3694, 3716 de
+SxbVpnService.java).
+
+Le sing-box est lance via startLibboxService (ligne 2433) avec un configJson
+genere par SxbEngineSchema.INSTANCE.moderniser().
+
+Fichier de configuration sing-box: stocke sous externalFilesDir/sing-box
+(ligne 2417 de SxbVpnService.java).
+
+================================================================================
+6. STOCKAGE CHIFRE
+================================================================================
+
+6.1 KeystoreManager (AndroidKeyStore)
+-------------------------------------
+Alias:          SXB_VPN_CFG_KEY_v1
+Algorithme:     AES/GCM/NoPadding
+Taille cle:     256 bits
+IV:             12 octets
+Tag:            128 bits
+Format:         prefixe "v1:" + IV(12) + ciphertext, encodé Base64
+Auth utilisateur: non requise (setUserAuthenticationRequired(false))
+
+6.2 Fichiers chiffres
+---------------------
+- sxb_creds.enc        : configuration VPN chiffree
+- Tickets              : stockees dans SharedPreferences (cle 'ticket')
+- Autorité             : stockee dans SharedPreferences (cle 'authority')
+- Quotas               : stocke dans SharedPreferences (cle 'quotas')
+- Tentative d'accès    : stocke dans SharedPreferences (cle 'attempt')
+- Preuve appareil      : sxb_device_key_attestation_v1.enc (cle EC P-256)
+
+6.3 SharedPreferences chiffrees
+--------------------------------
+Nom: sxb_access_control_v1
+Cles: signedOut, authority, ticket, attempt, quotas
+
+================================================================================
+7. CONTROLE D'ACCES ET QUOTAS
+================================================================================
+
+SxbAccessControl gere:
+
+7.1 Statut du ticket
+--------------------
+- missing : aucun ticket valide
+- ready   : ticket valide et pret a l'emploi
+
+7.2 Ledger de quotas
+--------------------
+Structure: { version: 1, entries: { <cle_abonnement>: { quotaTotalBytes, quotaUsedBytes } }, activeKey: <cle_active ou null> }
+
+7.3 Verifications
+-----------------
+- checkStart() : verifie session, autorisation, session securitaire, tentative d'accès, quota epuise
+- checkUsage(up, down) : met a jour les compteurs pendant la connexion, arrete si quota epuise (CONFIG_EXHAUSTED)
+- enforce() : verifie si le profil est révoqué/supprime, supprime sxb_creds.enc si necessaire
+
+7.4 Blocages detects
+--------------------
+- PRIVACY_CONSENT_REQUIRED
+- ACCESS_SESSION_REQUIRED
+- ACCESS_SESSION_CHANGED
+- ACCESS_ATTEMPT_CANCELLED
+- CONFIG_EXHAUSTED
+- SECURITY_SESSION_REVOKED
+- VPN_PERMISSION_REQUIRED
+
+================================================================================
+8. SECURITE
+================================================================================
+
+SxbSecurityMonitor et SxbDeviceRiskAccess:
+
+8.1 Detectations
+----------------
+- Appareil rooté
+- Frida présent
+- Xposed présent
+- Emulateur
+- Appareil hooké (hooked)
+- Débogueur connecte
+
+8.2 Preuve d'appareil
+---------------------
+- Cle EC P-256 generee dans AndroidKeyStore (alias sxb_device_proof_v1)
+- Attestation stockee dans sxb_device_key_attestation_v1.enc
+- Headers signes avec cle privee pour chaque requête backend (signBackendRequest)
+- Verification de signature de l'application
+
+================================================================================
+9. CE QU'IL FAUT IMPLÉMENTER POUR VOTRE PROJET
+================================================================================
+
+Basé sur l'analyse réelle de SXB VPN, voici l'architecture à reproduire
+dans votre fork de Hiddify-app:
+
+9.1 Côté application Flutter (Hiddify modifiée)
+-----------------------------------------------
+
+Écran d'activation:
+- Saisie de clé XXXX-XXXX-XXXX
+- Génération d'un device_id (empreinte appareil)
+- Appel API POST /api/public/provision/activatePlan avec clé + device_id + preuve d'attestation
+- Réception de ticket, expiresAt, session, userId, authority
+
+Stockage local:
+- Chiffrement AES-256-GCM de la config VPN (clé stockée dans flutter_secure_storage ou Keystore équivalent)
+- Fichier équivalent à sxb_creds.enc pour la config sing-box
+- Stockage des quotas (Go restants, total) et date d'expiration
+
+Écran de statut:
+- Affichage du forfait (nom), jours restants, Go restants/total, statut (Actif/Expiré)
+- Bouton Connecter / Déconnecter (masque totalement la config technique)
+- Compteur de déconnexions
+
+Injection sing-box:
+- La config JSON reçue du serveur est injectée dans sing-box via gRPC (mécanisme déjà présent dans Hiddify)
+- Jamais affichée à l'utilisateur (pas de vless://, hysteria2://, IP, port, mot de passe)
+
+9.2 Côté serveur (à créer)
+---------------------------
+
+API:
+- POST /api/public/provision/activatePlan : valide la clé, génère ticket + config, retourne infos forfait
+- Vérification du device_id (anti-partage de clé)
+- Gestion des quotas en temps réel (upload/download par utilisateur)
+- Expiration automatique des tickets
+
+Panel admin:
+- Création de clés/coupons avec forfait (jours, Go, protocole, serveur)
+- Suivi de la consommation par utilisateur
+- Révoquer / prolonger / suspendre des clés
+- Statut des serveurs VPN (en ligne / panne)
+
+Serveurs VPN:
+- sing-box sur VPS, Hysteria2 UDP (priorité), VLESS TCP (fallback)
+- Télémétrie de consommation par utilisateur vers l'API
+
+================================================================================
+10. DIFFÉRENCES AVEC VOTRE DEMANDE INITIALE
+================================================================================
+
+| Votre demande                          | Ce que fait SXB VPN                        |
+|----------------------------------------|--------------------------------------------|
+| Clé XXXX-XXXX-XXXX                     | Coupon d'activation similaire              |
+| Pas de config affichée                 | Config chiffrée, jamais affichée           |
+| Forfait / jours / Go                   | Affiché dans l'app                         |
+| Hysteria2 priorité, VLESS complément   | Les deux supportés, sélection côté serveur |
+| Masquage total                         | Respecté (config injectée directement)     |
+| Multiplateforme (Android, iOS, Windows)| Android uniquement dans cet APK            |
+
+================================================================================
+11. CONCLUSION
+================================================================================
+
+SXB VPN confirme que votre modèle est viable et déjà en production au Cameroun.
+L'analyse de l'APK montre une architecture solide:
+
+- Backend API centralisé qui décide de la config selon la clé
+- Chiffrement de bout en bout (AndroidKeyStore + AES-256-GCM) pour stocker la config et les tickets
+- Preuve d'appareil pour lier une clé à un terminal spécifique
+- Quota temps réel avec coupure automatique à l'épuisement
+- Masquage total de la config technique à l'utilisateur
+
+Pour votre projet, vous pouvez reprendre cette architecture exacte en l'adaptant
+à Flutter + Hiddify-app (qui a déjà l'intégration sing-box via gRPC). Le principal
+travail restant est le côté serveur (API d'activation, gestion des quotas, panel
+admin) qui n'existe pas dans l'APK analysé.
+
+Temps estimé pour une V1 Android: 2 à 3 mois à temps plein.
+C'est réaliste.
+
+================================================================================
+FIN DU RAPPORT
+================================================================================

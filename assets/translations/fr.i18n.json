@@ -1,6 +1,6 @@
 {
   "common": {
-    "appTitle": "Hiddify",
+    "appTitle": "Zéphyr",
     "start": "Commencer",
     "version": "Version",
     "ok": "OK",
@@ -104,6 +104,14 @@
     "home": {
       "title": "Accueil",
       "quickSettings": "Réglages rapides"
+    },
+    "blocked": {
+      "title": "Bloqué"
+    },
+    "activation": {
+      "title": "Activation",
+      "subtitle": "Activez votre clé de licence pour commencer.",
+      "activateButton": "Activer"
     },
     "proxies": {
       "title": "Proxys",

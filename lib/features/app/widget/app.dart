@@ -15,7 +15,6 @@ import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:hiddify/core/router/dialog/dialog_notifier.dart';
 import 'package:hiddify/core/router/go_router/go_router_notifier.dart';
 import 'package:hiddify/core/router/go_router/helper/active_breakpoint_notifier.dart';
-import 'package:hiddify/core/theme/app_theme.dart';
 import 'package:hiddify/core/theme/system_color_schemes.dart';
 import 'package:hiddify/core/theme/theme_preferences.dart';
 import 'package:hiddify/core/utils/low_battery.dart';
@@ -36,6 +35,7 @@ import 'package:hiddify/features/system_tray/notifier/system_tray_notifier.dart'
 import 'package:hiddify/features/window/widget/window_wrapper.dart';
 import 'package:hiddify/hiddifycore/hiddify_core_service_provider.dart';
 import 'package:hiddify/utils/utils.dart';
+import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:upgrader/upgrader.dart';
@@ -72,9 +72,7 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
     final router = ref.watch(goRouterNotiferProvider);
     final locale = ref.watch(localePreferencesProvider);
     final themeMode = ref.watch(themePreferencesProvider);
-    final theme = AppTheme(themeMode, locale.preferredFontFamily);
     // read by bootstrap before the first frame, so the app does not start in the default blue (#2862)
-    final systemColors = ref.watch(systemColorSchemesProvider).value;
     final upgrader = ref.watch(upgraderProvider);
     // A window moved to a display of its own (DeX, an external monitor) or back changes what
     // the device is without a restart, so the form factor read at startup goes stale: ask again
@@ -192,9 +190,9 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
                 localizationsDelegates: appLocalizationsDelegates,
                 debugShowCheckedModeBanner: false,
                 themeMode: themeMode.flutterThemeMode,
-                theme: theme.lightTheme(systemColors?.light),
-                darkTheme: theme.darkTheme(systemColors?.dark),
-                title: Constants.appName,
+                theme: ZephyrTheme.lightTheme(),
+                darkTheme: ZephyrTheme.darkTheme(),
+                title: 'Zéphyr',
                 builder: (context, child) {
                   final theme = Theme.of(context);
                   // flutter_markdown_plus and window_manager still read the theme of

@@ -1,0 +1,81 @@
+import 'package:flutter/foundation.dart';
+import 'package:go_router/go_router.dart';
+import 'package:hiddify/zephyr/domain/zephyr_flags.dart';
+import 'package:hiddify/zephyr/domain/zephyr_session.dart';
+import 'package:hiddify/zephyr/features/activation/activation_page.dart';
+import 'package:hiddify/zephyr/features/blocked/blocked_page.dart';
+import 'package:hiddify/zephyr/features/about/about_page.dart';
+import 'package:hiddify/zephyr/features/home/home_page.dart';
+import 'package:hiddify/zephyr/features/settings/settings_page.dart';
+import 'package:hiddify/zephyr/features/splash/splash_page.dart';
+import 'package:hiddify/zephyr/features/gallery/zephyr_gallery_page.dart';
+
+/// Redirection basée sur l'état de session Zéphyr.
+/// - unknown → /splash
+/// - signedOut → /activation (sauf si déjà sur /splash : le SplashPage gère la redirection après l'animation)
+/// - active → /home
+/// - blocked → /blocked
+class ZephyrRedirect {
+  static String? redirect(BuildContext context, GoRouterState state, ZephyrSession session) {
+    final location = state.uri.toString();
+    final target = _targetForSession(session);
+    if (location == target) return null;
+    // Laisse le splash s'afficher jusqu'au bout : le SplashPage redirige après son animation de 600 ms.
+    if (location == '/splash') return null;
+    if (location == '/home' && session.status != ZephyrSessionStatus.active) {
+      return target;
+    }
+    return target;
+  }
+
+  static String _targetForSession(ZephyrSession session) {
+    switch (session.status) {
+      case ZephyrSessionStatus.unknown:
+        return '/splash';
+      case ZephyrSessionStatus.signedOut:
+        return '/activation';
+      case ZephyrSessionStatus.active:
+        return '/home';
+      case ZephyrSessionStatus.blocked:
+        return '/blocked';
+    }
+  }
+}
+
+/// Configuration des routes Zéphyr.
+/// Quand ZephyrFlags.expertMode est false, les routes Hiddify sont masquées.
+class ZephyrRouter {
+  static final List<GoRoute> zephyrRoutes = <GoRoute>[
+    GoRoute(
+      path: '/splash',
+      builder: (context, state) => const SplashPage(),
+    ),
+    GoRoute(
+      path: '/activation',
+      builder: (context, state) => const ActivationPage(),
+    ),
+    GoRoute(
+      path: '/home',
+      builder: (context, state) => const HomePage(),
+    ),
+    GoRoute(
+      path: '/blocked',
+      builder: (context, state) => const BlockedPage(),
+    ),
+    GoRoute(
+      path: '/settings',
+      builder: (context, state) => const SettingsPage(),
+    ),
+    GoRoute(
+      path: '/about',
+      builder: (context, state) => const AboutPage(),
+    ),
+    if (ZephyrFlags.expertMode || kDebugMode)
+      GoRoute(
+        path: '/zephyr-gallery',
+        builder: (context, state) => const ZephyrGalleryPage(),
+      ),
+  ];
+
+  static String get initialLocation => '/splash';
+}

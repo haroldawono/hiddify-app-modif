@@ -1,0 +1,74 @@
+import 'dart:async';
+
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hiddify/zephyr/domain/zephyr_session.dart';
+
+/// Repository simulée de session Zéphyr.
+/// En P2, aucune persistance : la session démarre à `unknown` puis passe à `signedOut`.
+/// La persistance réelle arrive en P7.
+class ZephyrSessionRepository {
+  ZephyrSessionRepository();
+
+  final _controller = StreamController<ZephyrSession>.broadcast();
+
+  ZephyrSession _session = const ZephyrSession(status: ZephyrSessionStatus.unknown);
+
+  ZephyrSession get session => _session;
+
+  Stream<ZephyrSession> watchSession() async* {
+    yield _session;
+    yield* _controller.stream;
+  }
+
+  Future<void> setSignedOut() async {
+    _session = const ZephyrSession(status: ZephyrSessionStatus.signedOut);
+    _controller.add(_session);
+  }
+
+  Future<void> setActive({
+    required String userId,
+    required String sessionId,
+    required String ticket,
+    required DateTime ticketExpiresAt,
+  }) async {
+    _session = ZephyrSession(
+      status: ZephyrSessionStatus.active,
+      userId: userId,
+      sessionId: sessionId,
+      ticket: ticket,
+      ticketExpiresAt: ticketExpiresAt,
+    );
+    _controller.add(_session);
+  }
+
+  Future<void> setBlocked(ZephyrBlockReason reason) async {
+    _session = ZephyrSession(status: ZephyrSessionStatus.blocked, reason: reason);
+    _controller.add(_session);
+  }
+
+  Future<void> setUnknown() async {
+    _session = const ZephyrSession(status: ZephyrSessionStatus.unknown);
+    _controller.add(_session);
+  }
+
+  Future<void> signOut() async {
+    _session = const ZephyrSession(status: ZephyrSessionStatus.signedOut);
+    _controller.add(_session);
+  }
+
+  void dispose() {
+    _controller.close();
+  }
+}
+
+/// Provider de la session Zéphyr.
+final zephyrSessionRepositoryProvider = Provider<ZephyrSessionRepository>((ref) {
+  return ZephyrSessionRepository();
+});
+
+/// Provider qui expose la session courante comme un flux.
+final zephyrSessionProvider = StreamProvider<ZephyrSession>((ref) {
+  final repo = ref.watch(zephyrSessionRepositoryProvider);
+  ref.onDispose(repo.dispose);
+  return repo.watchSession();
+});

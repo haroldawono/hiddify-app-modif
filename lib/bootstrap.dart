@@ -34,6 +34,7 @@ import 'package:hiddify/features/proxy/active/active_proxy_notifier.dart';
 import 'package:hiddify/features/system_tray/notifier/system_tray_notifier.dart';
 import 'package:hiddify/features/window/notifier/window_notifier.dart';
 import 'package:hiddify/hiddifycore/hiddify_core_service_provider.dart';
+import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
 import 'package:hiddify/riverpod_observer.dart';
 import 'package:hiddify/utils/utils.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -184,6 +185,12 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
   // fails or is slow (on the web the asset is a network request) the logo only appears a moment later, as
   // before, so it never stops the app and holds it for a second at most
   await _safeInit("logo", NativeSplash.precacheLogo, timeout: 1000);
+
+  // Initialisation de la session Zéphyr : démarre à unknown, puis signéOut
+  // (la persistance arrive en P7).
+  await _init("zephyr session", () async {
+    await container.read(zephyrSessionRepositoryProvider.notifier).setSignedOut();
+  });
 
   Logger.bootstrap.info("bootstrap took [${stopWatch.elapsedMilliseconds}ms]");
   stopWatch.stop();

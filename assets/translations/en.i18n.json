@@ -1,6 +1,6 @@
 {
   "common": {
-    "appTitle": "Hiddify",
+    "appTitle": "Zéphyr",
     "start": "Start",
     "version": "Version",
     "ok": "OK",
@@ -108,6 +108,14 @@
       "quickSettingsEdit": "Choose the settings this sheet shows",
       "quickSettingsCustomize": "Customize",
       "quickSettingsEditDone": "Done"
+    },
+    "blocked": {
+      "title": "Blocked"
+    },
+    "activation": {
+      "title": "Activation",
+      "subtitle": "Activez votre clé de licence pour commencer.",
+      "activateButton": "Activer"
     },
     "homeWidget": {
       "openApp": "Open Hiddify",
