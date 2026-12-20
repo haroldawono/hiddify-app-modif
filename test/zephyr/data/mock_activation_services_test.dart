@@ -46,10 +46,20 @@ void main() {
       expect(plan.expiresAt, DateTime.utc(2026, 1, 8));
     });
 
+    final expectedBlocks = <String, PlanStatus>{
+      'EXPR-TEST-0002': PlanStatus.expired,
+      'QUOT-TEST-0003': PlanStatus.quotaExhausted,
+      'SUSP-TEST-0004': PlanStatus.suspended,
+    };
+
+    for (final entry in expectedBlocks.entries) {
+      test('${entry.key} renvoie le statut ${entry.value.name}', () async {
+        final session = await _service().activate(entry.key);
+        expect(session.plans.single.status, entry.value);
+      });
+    }
+
     final expectedErrors = <String, ActivationError>{
-      'EXPR-TEST-0002': ActivationError.expiredKey,
-      'QUOT-TEST-0003': ActivationError.quotaExhausted,
-      'SUSP-TEST-0004': ActivationError.suspendedKey,
       'USED-TEST-0007': ActivationError.alreadyBoundToAnotherDevice,
       'NETW-TEST-0006': ActivationError.network,
       'ABCD-TEST-0009': ActivationError.invalidKey,

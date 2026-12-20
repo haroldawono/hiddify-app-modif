@@ -6,6 +6,7 @@ import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/zephyr/core/zephyr_config.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/data/activation_service_providers.dart';
+import 'package:hiddify/zephyr/data/zephyr_access_controller.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
 import 'package:hiddify/zephyr/features/activation/license_key_formatter.dart';
@@ -92,6 +93,20 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
       final service = await ref.read(licenseServiceProvider.future);
       final licenseSession = await service.activate(_keyController.text);
       if (!mounted) return;
+      final status = licenseSession.plans.firstOrNull?.status ?? PlanStatus.active;
+      if (status != PlanStatus.active) {
+        final reason = switch (status) {
+          PlanStatus.expired => BlockReason.expired,
+          PlanStatus.quotaExhausted => BlockReason.quotaExhausted,
+          PlanStatus.suspended => BlockReason.suspended,
+          PlanStatus.revoked => BlockReason.sessionRevoked,
+          PlanStatus.active => BlockReason.sessionRequired,
+        };
+        await ref.read(zephyrSessionRepositoryProvider).setActive(licenseSession: licenseSession);
+        await blockAccess(ref, reason);
+        if (mounted) context.go('/blocked');
+        return;
+      }
       setState(() => _state = _ActivationState.success);
       await _successController.forward(from: 0);
       if (!mounted) return;
@@ -132,7 +147,9 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
 
   @override
   Widget build(BuildContext context) {
-    final t = ref.watch(translationsProvider).requireValue;
+    final translations = ref.watch(translationsProvider);
+    if (!translations.hasValue) return const Scaffold(body: SizedBox.shrink());
+    final t = translations.requireValue;
     final isLoading = _state == _ActivationState.loading;
     final isSuccess = _state == _ActivationState.success;
     final hasError = _state == _ActivationState.error && _activationError != null;
