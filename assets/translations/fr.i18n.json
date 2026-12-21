@@ -102,7 +102,7 @@
   },
   "pages": {
     "home": {
-      "title": "Accueil",
+      "title": "Zéphyr",
       "quickSettings": "Réglages rapides",
       "comingSoon": "À venir",
       "vpnTitle": "Autorisation VPN requise",
@@ -134,7 +134,23 @@
       "debugConsent": "Simuler consentement",
       "debugCancelled": "Simuler annulation",
       "debugDataWarning": "Simuler données sous 20 %",
-      "debugExpiryWarning": "Simuler expiration sous 3 jours"
+      "debugExpiryWarning": "Simuler expiration sous 3 jours",
+      "settings": "Réglages",
+      "connecting": "Connexion en cours",
+      "disconnecting": "Déconnexion en cours",
+      "error": "Échec de la connexion.",
+      "errorRetry": "Touche pour réessayer.",
+      "cardFormule": "Formule",
+      "cardReseau": "Réseau",
+      "cardDonnees": "Données",
+      "cardTempsRestant": "Temps restant",
+      "donneesSur": "sur {total} Go",
+      "donneesIllimite": "Illimité",
+      "coupuresInvolontaires": "Coupures involontaires : {n}",
+      "debugCoupureInvolontaire": "Simuler une coupure involontaire",
+      "debugChangerCle": "Changer de clé de test",
+      "infoCoupuresTitle": "Coupures involontaires",
+      "infoCoupuresMessage": "Ce chiffre augmente quand la connexion tombe inopinément (de connecté à déconnecté ou en erreur) sans que tu aies appuyé sur Déconnecter. Il revient à 0 à chaque nouvel appui sur Connecter. Il n'est pas mémorisé."
     },
     "blocked": {
       "title": "Bloqué",

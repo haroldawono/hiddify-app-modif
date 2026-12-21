@@ -1,389 +1,449 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show SystemNavigator;
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+
 import 'package:hiddify/core/localization/translations.dart';
-import 'package:hiddify/core/preferences/preferences_provider.dart';
-import 'package:hiddify/zephyr/core/zephyr_config.dart';
+import 'package:hiddify/zephyr/core/connection_controller.dart';
+import 'package:hiddify/zephyr/core/format.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
-import 'package:hiddify/zephyr/data/zephyr_access_controller.dart';
+import 'package:hiddify/zephyr/data/activation_service_providers.dart';
+import 'package:hiddify/zephyr/data/connection_controller_providers.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
+import 'package:hiddify/zephyr/features/home/widgets/home_bottom_bar.dart';
+import 'package:hiddify/zephyr/features/home/widgets/home_donnees_card.dart';
+import 'package:hiddify/zephyr/features/home/widgets/home_formule_card.dart';
+import 'package:hiddify/zephyr/features/home/widgets/home_reseau_card.dart';
+import 'package:hiddify/zephyr/features/home/widgets/home_temps_restant_card.dart';
+import 'package:hiddify/zephyr/features/home/widgets/z_connection_button.dart';
+import 'package:hiddify/zephyr/features/home/widgets/z_status_chip.dart';
 import 'package:hiddify/zephyr/widgets/z_logo_mark.dart';
-import 'package:hiddify/zephyr/widgets/z_primary_button.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-const zephyrPrivacyConsentKey = 'zephyr_privacy_consent';
+/// Tick toutes les secondes pour rafraîchir l'affichage du temps de connexion.
+final _homeTickProvider = StreamProvider<int>((ref) {
+  return Stream.periodic(const Duration(seconds: 1));
+});
 
-/// Gabarit provisoire de l'écran d'accueil Zéphyr.
-class HomePage extends ConsumerStatefulWidget {
+/// Plan actif : celui de LicenseSession.plans dont la clé est activeKey.
+final activePlanProvider = Provider<PlanSnapshot?>((ref) {
+  final session = ref.watch(zephyrSessionStateProvider);
+  if (!session.hasValue) return null;
+  final licenseSession = session.value?.licenseSession;
+  if (licenseSession == null) return null;
+  return licenseSession.plans.firstWhere(
+    (p) => p.subscriptionKey == licenseSession.activeKey,
+    orElse: () => licenseSession.plans.first,
+  );
+});
+
+class HomePage extends HookConsumerWidget {
   const HomePage({super.key});
 
   @override
-  ConsumerState<HomePage> createState() => _HomePageState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = ref.watch(translationsProvider);
+    if (!t.hasValue) return const Scaffold(body: SizedBox.shrink());
+    final tr = t.requireValue;
 
-class _HomePageState extends ConsumerState<HomePage> {
-  bool _offline = false;
-  bool _showDataAlert = true;
-  bool _showExpiryAlert = true;
-  bool _forceDataWarning = false;
-  bool _forceExpiryWarning = false;
+    final visible = useState(true);
 
-  Future<void> _connect() async {
-    final prefs = await ref.read(sharedPreferencesProvider.future);
-    if (!mounted) return;
-    if (prefs.getBool(zephyrPrivacyConsentKey) != true) {
-      final accepted = await _showSheet(
-        ref.read(translationsProvider).requireValue.pages.home.consentTitle,
-        ref.read(translationsProvider).requireValue.pages.home.consentMessage,
-        ref.read(translationsProvider).requireValue.pages.home.accept,
-      );
-      if (!accepted || !mounted) return;
-      await prefs.setBool(zephyrPrivacyConsentKey, true);
+    // Actualise le plan à la reprise de l'application et toutes les 30 s
+    // tant que l'écran est visible.
+    useEffect(() {
+      void handle(AppLifecycleState state) {
+        final wasVisible = visible.value;
+        visible.value = state == AppLifecycleState.resumed || state == AppLifecycleState.inactive;
+        if (!wasVisible && visible.value) _refreshPlan(ref);
+      }
+      final listener = AppLifecycleListener(onStateChange: handle);
+      final timer = Timer.periodic(const Duration(seconds: 30), (_) {
+        if (visible.value) _refreshPlan(ref);
+      });
+      return () {
+        listener.dispose();
+        timer.cancel();
+      };
+    }, const []);
+
+    final sessionState = ref.watch(zephyrSessionStateProvider);
+    if (!sessionState.hasValue) return const Scaffold(body: SizedBox.shrink());
+    final session = sessionState.requireValue;
+    final licenseSession = session.licenseSession;
+
+    final plan = licenseSession != null
+        ? licenseSession.plans.firstWhere(
+            (p) => p.subscriptionKey == licenseSession.activeKey,
+            orElse: () => licenseSession.plans.first,
+          )
+        : null;
+
+    final controller = ref.watch(connectionControllerProvider);
+    final statusAsync = ref.watch(connectionStatusProvider);
+    final disconnectsAsync = ref.watch(unintentionalDisconnectsProvider);
+    final usageAsync = ref.watch(simulatedUsageProvider);
+    ref.watch(_homeTickProvider); // force rebuild every second
+
+    final status = statusAsync.value ?? ConnectionStatus.disconnected;
+    final disconnectCount = disconnectsAsync.value ?? 0;
+    final simulatedUsageBytes = usageAsync.value ?? 0;
+
+    final isNarrow = MediaQuery.of(context).size.width < 360;
+    final buttonSize = isNarrow ? 176.0 : 220.0;
+
+    Duration? connectionDuration;
+    if (status == ConnectionStatus.connected && controller.connectedAt != null) {
+      connectionDuration = DateTime.now().difference(controller.connectedAt!);
     }
-    if (!mounted) return;
-    final t = ref.read(translationsProvider).requireValue;
-    final authorized = await _showSheet(
-      t.pages.home.vpnTitle,
-      t.pages.home.vpnMessage,
-      t.pages.home.authorize,
-      secondary: t.pages.home.later,
-    );
-    if (!authorized || !mounted) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.pages.home.accessCancelled)));
-      return;
-    }
-    await ref.read(zephyrConnectionControllerProvider.notifier).connect();
-  }
 
-  Future<bool> _showSheet(String title, String message, String primary, {String? secondary}) async =>
-      await showModalBottomSheet<bool>(
-        context: context,
-        backgroundColor: ZColors.bg1,
-        isScrollControlled: true,
-        builder: (context) => _ZephyrSheet(
-          title: title,
-          message: message,
-          primary: primary,
-          secondary: secondary,
-          onPrimary: () => Navigator.pop(context, true),
-          onSecondary: () => Navigator.pop(context, false),
+    String buttonText;
+    String buttonSubtext;
+    switch (status) {
+      case ConnectionStatus.connected:
+        buttonText = tr.pages.home.connected;
+        buttonSubtext = _formatDuration(connectionDuration);
+        break;
+      case ConnectionStatus.connecting:
+        buttonText = tr.pages.home.connecting;
+        buttonSubtext = tr.pages.home.connecting;
+        break;
+      case ConnectionStatus.disconnecting:
+        buttonText = tr.pages.home.disconnecting;
+        buttonSubtext = tr.pages.home.disconnecting;
+        break;
+      case ConnectionStatus.error:
+        buttonText = tr.pages.home.error;
+        buttonSubtext = '${tr.pages.home.error}\n${tr.pages.home.errorRetry}';
+        break;
+      case ConnectionStatus.disconnected:
+        buttonText = tr.pages.home.tapToConnect;
+        buttonSubtext = tr.pages.home.tapToConnect;
+        break;
+    }
+
+    final planName = plan?.planName ?? '—';
+    final networkName = plan?.networkName ?? '—';
+    final planStatus = plan?.status ?? PlanStatus.active;
+    final isActive = planStatus == PlanStatus.active;
+    final quotaTotal = plan?.quotaTotalBytes;
+    final quotaUsed = plan?.quotaUsedBytes ?? 0;
+    final totalUsed = quotaUsed + simulatedUsageBytes;
+    final expiresAt = plan?.expiresAt;
+
+    final isUnlimited = quotaTotal == null;
+    String remainingText;
+    double progress;
+    if (isUnlimited) {
+      remainingText = tr.pages.home.donneesIllimite;
+      progress = 0;
+    } else {
+      final remainingBytes = (quotaTotal - totalUsed).clamp(0, quotaTotal);
+      remainingText = formatBytes(remainingBytes);
+      progress = quotaTotal > 0 ? totalUsed / quotaTotal : 0;
+    }
+
+    final remainingTimeText = formatRemaining(expiresAt);
+    final expiryText = formatExpiry(expiresAt);
+    final timeWarning = expiresAt != null &&
+        expiresAt.isAfter(DateTime.now()) &&
+        expiresAt.difference(DateTime.now()) < const Duration(days: 3);
+
+    return Scaffold(
+      body: ZGradientBackground(
+        child: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(context, ref, tr),
+              const SizedBox(height: 20),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () => _refreshPlan(ref),
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    child: Column(
+                      children: [
+                        ZConnectionButton(
+                          status: status,
+                          size: buttonSize,
+                          onPressed: () => _onConnectTap(controller),
+                          connectedDuration: connectionDuration,
+                          text: buttonText,
+                          subtext: buttonSubtext,
+                        ),
+                        const SizedBox(height: 16),
+                        ZStatusChip(
+                          label:
+                              status == ConnectionStatus.connected ? tr.pages.home.tunnelActive : tr.pages.home.tunnelInactive,
+                          active: status == ConnectionStatus.connected,
+                        ),
+                        const SizedBox(height: 24),
+                        _buildCards(
+                          context: context,
+                          tr: tr,
+                          planName: planName,
+                          networkName: networkName,
+                          isActive: isActive,
+                          remainingText: remainingText,
+                              totalText: isUnlimited ? '' : formatBytes(quotaTotal),
+                          progress: progress,
+                          isUnlimited: isUnlimited,
+                          remainingTimeText: remainingTimeText,
+                          expiryText: expiryText,
+                          timeWarning: timeWarning,
+                        ),
+                        const SizedBox(height: 24),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              HomeBottomBar(
+                count: disconnectCount,
+                onInfoPressed: () => _showCoupuresInfoSheet(context, tr),
+              ),
+            ],
+          ),
         ),
-      ) ??
-      false;
-
-  Future<void> _simulateBlock(BlockReason reason) async {
-    await blockAccess(ref, reason);
-    if (mounted) context.go('/blocked');
+      ),
+    );
   }
 
-  Future<void> _showDebugMenu() async {
-    final t = ref.read(translationsProvider).requireValue;
-    final choice = await showModalBottomSheet<String>(
+  Widget _buildHeader(BuildContext context, WidgetRef ref, Translations tr) {
+    return Row(
+      children: [
+        GestureDetector(
+          onLongPress: kDebugMode ? () => _showDebugMenu(context, ref, tr) : null,
+          child: const ZLogoMark(size: 36),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            tr.pages.home.title,
+            style: const TextStyle(fontFamily: 'Sora', fontSize: 20, fontWeight: FontWeight.w700, color: ZColors.text),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        IconButton(
+          onPressed: () => context.go('/settings'),
+          icon: const Icon(Icons.settings, color: ZColors.textSecondary),
+          tooltip: tr.pages.home.settings,
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCards({
+    required BuildContext context,
+    required Translations tr,
+    required String planName,
+    required String networkName,
+    required bool isActive,
+    required String remainingText,
+    required String totalText,
+    required double progress,
+    required bool isUnlimited,
+    required String remainingTimeText,
+    required String expiryText,
+    required bool timeWarning,
+  }) {
+    final isNarrow = MediaQuery.of(context).size.width < 360;
+    final chips = <Widget>[
+      HomeFormuleCard(
+        planName: planName,
+        statusLabel: isActive ? tr.pages.home.tunnelActive : tr.pages.home.tunnelInactive,
+        isActive: isActive,
+      ),
+      HomeReseauCard(
+        networkName: networkName,
+        subtitle: 'Connexion stable',
+      ),
+      HomeDonneesCard(
+        remainingText: remainingText,
+        totalText: totalText.isEmpty ? '' : tr.pages.home.donneesSur.replaceAll('{total}', totalText),
+        progress: progress,
+        isUnlimited: isUnlimited,
+      ),
+      HomeTempsRestantCard(
+        remainingText: remainingTimeText,
+        expiryText: expiryText,
+        warning: timeWarning,
+      ),
+    ];
+
+    if (isNarrow) {
+      return Column(
+        children: chips.map((c) => Padding(padding: const EdgeInsets.only(bottom: 12), child: c)).toList(),
+      );
+    }
+    return GridView.count(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      crossAxisCount: 2,
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 12,
+      childAspectRatio: 1.15,
+      children: chips,
+    );
+  }
+
+  String _formatDuration(Duration? d) {
+    if (d == null) return '00:00:00';
+    return '${d.inHours.toString().padLeft(2, '0')}:${d.inMinutes.remainder(60).toString().padLeft(2, '0')}:${d.inSeconds.remainder(60).toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _refreshPlan(WidgetRef ref) async {
+    try {
+      final service = await ref.read(licenseServiceProvider.future);
+      await service.refresh();
+    } catch (_) {
+      // Hors ligne d'abord : on garde le dernier état connu.
+    }
+  }
+
+  void _onConnectTap(ConnectionController controller) {
+    if (controller.status == ConnectionStatus.connected) {
+      controller.disconnect();
+    } else {
+      controller.connect();
+    }
+  }
+
+  void _showDebugMenu(BuildContext context, WidgetRef ref, Translations tr) {
+    showModalBottomSheet(
       context: context,
       backgroundColor: ZColors.bg1,
       builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            _debugTile(t.pages.home.debugQuota, 'quota'),
-            _debugTile(t.pages.home.debugExpired, 'expired'),
-            _debugTile(t.pages.home.debugSuspended, 'suspended'),
-            _debugTile(t.pages.home.debugRevoked, 'revoked'),
-            _debugTile(t.pages.home.debugDevice, 'device'),
-            _debugTile(t.pages.home.debugOffline, 'offline'),
-            _debugTile(t.pages.home.debugVpn, 'vpn'),
-            _debugTile(t.pages.home.debugConsent, 'consent'),
-            _debugTile(t.pages.home.debugCancelled, 'cancelled'),
-            _debugTile(t.pages.home.debugDataWarning, 'data-warning'),
-            _debugTile(t.pages.home.debugExpiryWarning, 'expiry-warning'),
+            _debugTile(tr.pages.home.debugCoupureInvolontaire, () {
+              Navigator.pop(context);
+              ref.read(connectionControllerProvider).simulateUnintentionalDisconnect();
+            }),
+            _debugTile(tr.pages.home.debugQuota, () {
+              Navigator.pop(context);
+              _simulateQuotaExhausted(ref);
+            }),
+            _debugTile(tr.pages.home.debugExpired, () {
+              Navigator.pop(context);
+              _simulateExpiration(ref);
+            }),
+            _debugTile(tr.pages.home.debugChangerCle, () {
+              Navigator.pop(context);
+              _showChangeKeyDialog(context, ref);
+            }),
           ],
         ),
       ),
     );
-    if (!mounted || choice == null) return;
-    switch (choice) {
-      case 'quota':
-        await _simulateBlock(BlockReason.quotaExhausted);
-        return;
-      case 'expired':
-        await _simulateBlock(BlockReason.expired);
-        return;
-      case 'suspended':
-        await _simulateBlock(BlockReason.suspended);
-        return;
-      case 'revoked':
-        await _simulateBlock(BlockReason.sessionRevoked);
-        return;
-      case 'device':
-        await _simulateBlock(BlockReason.deviceMismatch);
-        return;
-      case 'offline':
-        setState(() => _offline = !_offline);
-        return;
-      case 'vpn':
-        await _showSheet(
-          t.pages.home.vpnTitle,
-          t.pages.home.vpnMessage,
-          t.pages.home.authorize,
-          secondary: t.pages.home.later,
-        );
-        return;
-      case 'consent':
-        await _showSheet(t.pages.home.consentTitle, t.pages.home.consentMessage, t.pages.home.accept);
-        return;
-      case 'cancelled':
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.pages.home.accessCancelled)));
-        return;
-      case 'data-warning':
-        setState(() {
-          _forceDataWarning = true;
-          _showDataAlert = true;
-        });
-        return;
-      case 'expiry-warning':
-        setState(() {
-          _forceExpiryWarning = true;
-          _showExpiryAlert = true;
-        });
-        return;
+  }
+
+  Widget _debugTile(String title, VoidCallback onTap) {
+    return ListTile(
+      minTileHeight: 48,
+      title: Text(title, style: const TextStyle(color: ZColors.text)),
+      onTap: onTap,
+    );
+  }
+
+  void _simulateQuotaExhausted(WidgetRef ref) {
+    final session = ref.read(zephyrSessionStateProvider);
+    if (!session.hasValue || session.value?.licenseSession == null) return;
+    final current = session.value!.licenseSession!;
+    final first = current.plans.first;
+    final modifiedPlan = first.copyWith(
+      status: PlanStatus.quotaExhausted,
+      quotaUsedBytes: first.quotaTotalBytes ?? 0,
+    );
+    ref.read(zephyrSessionRepositoryProvider).setActive(licenseSession: current.copyWith(plans: [modifiedPlan]));
+  }
+
+  void _simulateExpiration(WidgetRef ref) {
+    final session = ref.read(zephyrSessionStateProvider);
+    if (!session.hasValue || session.value?.licenseSession == null) return;
+    final current = session.value!.licenseSession!;
+    final first = current.plans.first;
+    final modifiedPlan = first.copyWith(
+      status: PlanStatus.expired,
+      expiresAt: DateTime.now().subtract(const Duration(days: 1)),
+    );
+    ref.read(zephyrSessionRepositoryProvider).setActive(licenseSession: current.copyWith(plans: [modifiedPlan]));
+  }
+
+  void _showChangeKeyDialog(BuildContext context, WidgetRef ref) {
+    showDialog(
+      context: context,
+      builder: (context) => _ChangeKeyDialog(onKeySelected: (key) => _activateKey(ref, key)),
+    );
+  }
+
+  Future<void> _activateKey(WidgetRef ref, String licenseKey) async {
+    try {
+      final service = await ref.read(licenseServiceProvider.future);
+      final session = await service.activate(licenseKey);
+      ref.read(zephyrSessionRepositoryProvider).setActive(licenseSession: session);
+    } catch (_) {
+      // Erreur d'activation : ignorée en mode debug.
     }
   }
 
-  Widget _debugTile(String title, String value) => ListTile(
-    minTileHeight: 48,
-    title: Text(title, style: const TextStyle(color: ZColors.text)),
-    onTap: () => Navigator.pop(context, value),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final translations = ref.watch(translationsProvider);
-    final sessionState = ref.watch(zephyrSessionStateProvider);
-    if (!translations.hasValue || !sessionState.hasValue) return const Scaffold(body: SizedBox.shrink());
-    final t = translations.requireValue;
-    final connected = ref.watch(zephyrConnectionControllerProvider);
-    final session = sessionState.requireValue;
-    final plan = session.licenseSession?.plans.firstOrNull;
-    final dataWarning = plan?.quotaTotalBytes != null && plan!.quotaUsedBytes / plan.quotaTotalBytes! >= 0.8;
-    final expiryWarning =
-        plan?.expiresAt != null &&
-        plan!.expiresAt!.difference(DateTime.now()) < const Duration(days: 3) &&
-        plan.expiresAt!.isAfter(DateTime.now());
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) SystemNavigator.pop();
-      },
-      child: Scaffold(
-        body: ZGradientBackground(
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      const ZLogoMark(size: 36),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          t.pages.home.title,
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: ZColors.text,
-                            fontFamily: 'Sora',
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      if (kDebugMode)
-                        IconButton(
-                          tooltip: t.pages.home.debugMenu,
-                          onPressed: _showDebugMenu,
-                          icon: const Icon(Icons.bug_report_outlined, color: ZColors.textSecondary),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  if (_offline)
-                    _Banner(text: t.pages.home.networkUnavailable, onClose: () => setState(() => _offline = false)),
-                  if (_showDataAlert && (dataWarning || _forceDataWarning))
-                    _Banner(text: t.pages.home.dataWarning, onClose: () => setState(() => _showDataAlert = false)),
-                  if (_showExpiryAlert && (expiryWarning || _forceExpiryWarning))
-                    _Banner(text: t.pages.home.expiryWarning, onClose: () => setState(() => _showExpiryAlert = false)),
-                  const Spacer(),
-                  Container(
-                    width: 200,
-                    height: 200,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: ZColors.bg1,
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
-                      boxShadow: [BoxShadow(color: ZColors.accent.withValues(alpha: 0.22), blurRadius: 48)],
-                    ),
-                    child: Center(
-                      child: Semantics(
-                        button: true,
-                        label: connected ? t.pages.home.disconnect : t.pages.home.connect,
-                        child: IconButton(
-                          iconSize: 96,
-                          onPressed: connected
-                              ? ref.read(zephyrConnectionControllerProvider.notifier).disconnect
-                              : _connect,
-                          icon: const ZLogoMark(size: 90),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    connected ? t.pages.home.connected : t.pages.home.tapToConnect,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(color: ZColors.text),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    connected ? t.pages.home.tunnelActive : t.pages.home.tunnelInactive,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ZColors.textSecondary),
-                  ),
-                  const Spacer(),
-                  if (plan != null)
-                    _PlanCard(
-                      plan: plan,
-                      connected: connected,
-                      activeLabel: t.pages.home.tunnelActive,
-                      inactiveLabel: t.pages.home.tunnelInactive,
-                    ),
-                  const SizedBox(height: 16),
-                  if (ZephyrConfig.supportWhatsApp.isNotEmpty)
-                    TextButton(
-                      onPressed: () =>
-                          launchUrl(Uri.parse(ZephyrConfig.supportWhatsApp), mode: LaunchMode.externalApplication),
-                      child: Text(t.pages.home.contactSupport),
-                    ),
-                ],
+  void _showCoupuresInfoSheet(BuildContext context, Translations tr) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: ZColors.bg1,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 20),
+            Text(
+              tr.pages.home.infoCoupuresTitle,
+              style: const TextStyle(fontFamily: 'Sora', fontSize: 20, fontWeight: FontWeight.w700, color: ZColors.text),
+            ),
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Text(
+                tr.pages.home.infoCoupuresMessage,
+                style: TextStyle(fontSize: 15, color: ZColors.textSecondary, height: 1.5),
               ),
             ),
-          ),
+            const SizedBox(height: 24),
+          ],
         ),
       ),
     );
   }
 }
 
-class _Banner extends StatelessWidget {
-  const _Banner({required this.text, required this.onClose});
-  final String text;
-  final VoidCallback onClose;
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-    decoration: BoxDecoration(
-      color: ZColors.warning.withValues(alpha: 0.12),
-      border: Border.all(color: ZColors.warning.withValues(alpha: 0.4)),
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(text, style: const TextStyle(color: ZColors.warning)),
-        ),
-        IconButton(
-          onPressed: onClose,
-          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          icon: const Icon(Icons.close, color: ZColors.warning),
-        ),
-      ],
-    ),
-  );
-}
+class _ChangeKeyDialog extends ConsumerWidget {
+  const _ChangeKeyDialog({required this.onKeySelected});
+  final ValueChanged<String> onKeySelected;
 
-class _PlanCard extends StatelessWidget {
-  const _PlanCard({
-    required this.plan,
-    required this.connected,
-    required this.activeLabel,
-    required this.inactiveLabel,
-  });
-  final PlanSnapshot plan;
-  final bool connected;
-  final String activeLabel;
-  final String inactiveLabel;
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(plan.planName, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: ZColors.text)),
-        const SizedBox(height: 8),
-        Text(plan.networkName, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ZColors.textSecondary)),
-        const SizedBox(height: 8),
-        Text(
-          connected ? activeLabel : inactiveLabel,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: ZColors.textSecondary),
-        ),
-      ],
-    ),
-  );
-}
+  static const _testKeys = <String>['ACTV-TEST-0001', 'UNLM-TEST-0005', 'EXPR-TEST-0002'];
 
-class _ZephyrSheet extends StatelessWidget {
-  const _ZephyrSheet({
-    required this.title,
-    required this.message,
-    required this.primary,
-    required this.onPrimary,
-    this.secondary,
-    this.onSecondary,
-  });
-  final String title, message, primary;
-  final VoidCallback onPrimary;
-  final String? secondary;
-  final VoidCallback? onSecondary;
   @override
-  Widget build(BuildContext context) => SafeArea(
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-      child: Column(
+  Widget build(BuildContext context, WidgetRef ref) {
+    return AlertDialog(
+      title: const Text('Changer de clé de test'),
+      content: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: ZColors.text)),
-          const SizedBox(height: 12),
-          Text(
-            message,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ZColors.textSecondary, height: 1.5),
-          ),
-          const SizedBox(height: 20),
-          ZPrimaryButton(label: primary, onPressed: onPrimary),
-          if (secondary != null) ...[
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: onSecondary,
-              style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-              child: Text(secondary!),
-            ),
-          ],
-        ],
+        children: _testKeys
+            .map(
+              (k) => ListTile(
+                title: Text(k),
+                onTap: () {
+                  Navigator.pop(context);
+                  onKeySelected(k);
+                },
+              ),
+            )
+            .toList(),
       ),
-    ),
-  );
+    );
+  }
 }

@@ -20,6 +20,7 @@ import 'package:hiddify/core/preferences/preferences_migration.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
 import 'package:hiddify/core/theme/system_color_schemes.dart';
 import 'package:hiddify/core/widget/native_splash.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:hiddify/features/app/widget/app.dart';
 import 'package:hiddify/features/auto_start/notifier/auto_start_notifier.dart';
 import 'package:hiddify/features/chain/model/chain_enum.dart';
@@ -191,6 +192,9 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
   await _init("zephyr session", () async {
     await container.read(zephyrSessionRepositoryProvider).setSignedOut();
   });
+
+  // Données de symbole de date pour le français (utilisées par formatExpiry).
+  await initializeDateFormatting('fr');
 
   Logger.bootstrap.info("bootstrap took [${stopWatch.elapsedMilliseconds}ms]");
   stopWatch.stop();
