@@ -103,7 +103,7 @@
   },
   "pages": {
     "home": {
-      "title": "Home",
+      "title": "Zéphyr",
       "quickSettings": "Quick settings",
       "quickSettingsEdit": "Choose the settings this sheet shows",
       "quickSettingsCustomize": "Customize",
@@ -138,7 +138,23 @@
       "debugConsent": "Simulate consent",
       "debugCancelled": "Simulate cancellation",
       "debugDataWarning": "Simulate data below 20%",
-      "debugExpiryWarning": "Simulate expiry within 3 days"
+      "debugExpiryWarning": "Simulate expiry within 3 days",
+      "settings": "Settings",
+      "connecting": "Connecting",
+      "disconnecting": "Disconnecting",
+      "error": "Connection failed.",
+      "errorRetry": "Tap to retry.",
+      "cardFormule": "Plan",
+      "cardReseau": "Network",
+      "cardDonnees": "Data",
+      "cardTempsRestant": "Time remaining",
+      "donneesSur": "of {total} GB",
+      "donneesIllimite": "Unlimited",
+      "coupuresInvolontaires": "Unintentional drops: {n}",
+      "debugCoupureInvolontaire": "Simulate unintentional drop",
+      "debugChangerCle": "Change test key",
+      "infoCoupuresTitle": "Unintentional drops",
+      "infoCoupuresMessage": "This counter increases when the connection drops unexpectedly (from connected to disconnected or error) without you tapping Disconnect. It resets to zero each time you tap Connect. It is not saved."
     },
     "blocked": {
       "title": "Blocked",
