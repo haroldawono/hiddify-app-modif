@@ -7,8 +7,8 @@ import 'package:hiddify/zephyr/widgets/z_logo_mark.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Écran de splash Zéphyr : logo en rotation continue, puis redirection
-/// selon la session dès qu'elle est déterminée.
+/// Écran de splash Zéphyr : le logo tourne au démarrage, le nom apparaît
+/// en fondu fluide dès qu'il est prêt, puis redirection selon la session.
 class SplashPage extends ConsumerStatefulWidget {
   const SplashPage({super.key});
 
@@ -67,11 +67,18 @@ class _SplashPageState extends ConsumerState<SplashPage> {
             children: [
               const ZLogoMark(size: 100),
               const SizedBox(height: 24),
-              Text(
-                t?.common.appTitle ?? 'Zéphyr',
-                style: Theme.of(
-                  context,
-                ).textTheme.displayMedium?.copyWith(color: ZColors.text, fontWeight: FontWeight.w600),
+              AnimatedOpacity(
+                opacity: 1.0,
+                duration: const Duration(milliseconds: 400),
+                child: Text(
+                  t?.common.appTitle ?? 'Zéphyr',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.displayMedium?.copyWith(
+                    color: ZColors.text,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ],
           ),

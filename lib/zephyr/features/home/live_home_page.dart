@@ -115,7 +115,7 @@ class _LiveHomePageState extends ConsumerState<LiveHomePage> {
     return SupportScaffold(showBar: false, title: 'Zéphyr', children: [
       Row(children: [
         Builder(builder: (context) => IconButton(tooltip: 'Ouvrir le menu', onPressed: () => Scaffold.of(context).openDrawer(), icon: const Icon(Icons.menu_rounded))),
-        const ZLogoMark(size: 34),
+        const ZLogoMark(size: 34, isSpinning: false),
         const SizedBox(width: 10),
         const Expanded(child: Text('Zéphyr', style: TextStyle(fontFamily: 'Sora', fontSize: 21, fontWeight: FontWeight.w700))),
         IconButton(tooltip: 'Actualiser le forfait', onPressed: _refreshPlan, icon: const Icon(Icons.refresh_rounded)),

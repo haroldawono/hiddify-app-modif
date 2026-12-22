@@ -7,7 +7,7 @@
 | Branche `feature/zephyr-business-app` | fait | git | Branche correcte, 1 dossier non suivi `android/.kotlin/` |
 | Démarrage < 3 s | partiel | lib/bootstrap.dart | runApp avant les opérations lentes, mais hiddify-core attend 2200ms, translations/DB/profils en série. Aucune mesure réelle faite. |
 | Aucun appel réseau avant premier écran | fait | lib/bootstrap.dart | Restauration session cache bornée 800ms, rafraîchissement serveur après premier frame (`unawaited`) |
-| Écran de démarrage logo rotation | cassé | lib/zephyr/features/splash/splash_page.dart | Logo tourne, mais **rectangle visible autour** (bug connu §0.2-2) |
+| Écran de démarrage logo rotation | corrigé | lib/zephyr/features/splash/splash_page.dart, lib/zephyr/widgets/z_logo_mark.dart | Logo tourne au démarrage (isSpinning=true), nom en fondu fluide (AnimatedOpacity 400ms). Logo fixe sur l'accueil (isSpinning:false) |
 | Activation clé (fenêtre) | fait | lib/zephyr/features/activation/activation_page.dart | Page existe, format clé OK, collage OK |
 | Activation clé (messages erreurs) | partiel | activation_page.dart | Messages invalidKey, expiredKey, alreadyBound, suspended, quotaExhausted, network, server. Manquent : "trop d'essais" (rate limiting absent) |
 | Activation : bouton tourne sans résultat | simulé | activation_page.dart | Avec mock, succès simulé 1,5s. Avec live : `liveConnectionControllerProvider` lance `UnimplementedError` |
