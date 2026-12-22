@@ -15,6 +15,9 @@ import 'package:hiddify/zephyr/features/sharing/sharing_page.dart';
 import 'package:hiddify/zephyr/features/home/live_home_page.dart';
 import 'package:hiddify/zephyr/features/splash/splash_page.dart';
 import 'package:hiddify/zephyr/features/gallery/zephyr_gallery_page.dart';
+import 'package:hiddify/zephyr/features/onboarding/welcome_page.dart';
+import 'package:hiddify/zephyr/features/onboarding/iphone_portal_page.dart';
+import 'package:hiddify/zephyr/features/business/business_portal_page.dart';
 
 /// Redirection basée sur l'état de session Zéphyr.
 /// - unknown → /splash
@@ -31,6 +34,7 @@ class ZephyrRedirect {
     if (location == target) return null;
     // Laisse le splash s'afficher jusqu'au bout : le SplashPage redirige après son animation de 600 ms.
     if (location == '/splash') return null;
+    if (location == '/business' || location == '/iphone') return null;
     if (RegExp(r'^/(account|support|sharing)').hasMatch(location) &&
         (session.status == ZephyrSessionStatus.active || session.status == ZephyrSessionStatus.blocked)) {
       return null;
@@ -38,6 +42,7 @@ class ZephyrRedirect {
     switch (session.status) {
       case ZephyrSessionStatus.unknown:
       case ZephyrSessionStatus.signedOut:
+        return '/welcome';
       case ZephyrSessionStatus.blocked:
         return target;
       case ZephyrSessionStatus.active:
@@ -54,7 +59,7 @@ class ZephyrRedirect {
       case ZephyrSessionStatus.unknown:
         return '/splash';
       case ZephyrSessionStatus.signedOut:
-        return '/activation';
+        return '/welcome';
       case ZephyrSessionStatus.active:
         return '/home';
       case ZephyrSessionStatus.blocked:
@@ -68,7 +73,10 @@ class ZephyrRedirect {
 class ZephyrRouter {
   static final List<GoRoute> zephyrRoutes = <GoRoute>[
     GoRoute(path: '/splash', builder: (context, state) => const SplashPage()),
+    GoRoute(path: '/welcome', builder: (context, state) => const WelcomePage()),
     GoRoute(path: '/activation', builder: (context, state) => const ActivationPage()),
+    GoRoute(path: '/iphone', builder: (context, state) => const IphonePortalPage()),
+    GoRoute(path: '/business', builder: (context, state) => const BusinessPortalPage()),
     GoRoute(path: '/home', builder: (context, state) => const LiveHomePage()),
     GoRoute(path: '/blocked', builder: (context, state) => const BlockedPage()),
     GoRoute(path: '/settings', builder: (context, state) => const SettingsPage()),

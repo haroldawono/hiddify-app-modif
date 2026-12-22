@@ -4,34 +4,39 @@ import 'package:material_ui/material_ui.dart';
 class ZColors {
   ZColors._();
 
-  // Fonds sombre (par défaut)
-  static const Color bg0 = Color(0xFF050A18);
-  static const Color bg1 = Color(0xFF0A1330);
-  static const Color bg2 = Color(0xFF10204A);
+  // Fonds Zéphyr : bleu nuit, ardoise et profondeur violette très discrète.
+  static const Color bg0 = Color(0xFF070B16);
+  static const Color bg1 = Color(0xFF0D1426);
+  static const Color bg2 = Color(0xFF151D38);
 
   // Surface verre
   static const Color surfaceGlass = Color(0x0F000000); // blanc 6 % avec bordure blanche 10 %
 
   // Accents
-  static const Color accent = Color(0xFF3E8BFF);
-  static const Color accent2 = Color(0xFF5DE0FF);
+  static const Color accent = Color(0xFF4A8DFF);
+  static const Color accent2 = Color(0xFF79D7FF);
+  static const Color accentBlue = Color(0xFF4A8DFF);
+  static const Color champagne = Color(0xFFD7C18A);
+  static const Color surface = Color(0xFF111A30);
+  static const Color surfaceRaised = Color(0xFF182541);
+  static const Color border = Color(0x24FFFFFF);
 
   // Texte
   static const Color text = Color(0xFFEAF2FF);
-  static const Color textSecondary = Color(0xFF9FB2D6);
+  static const Color textSecondary = Color(0xFFAAB9D8);
 
   // États
-  static const Color connected = Color(0xFF5DE0FF);
+  static const Color connected = Color(0xFF79D7FF);
   static const Color warning = Color(0xFFFFC261);
   static const Color error = Color(0xFFFF7A7A);
 
   // Thème clair « givré »
-  static const Color lightBg0 = Color(0xFFF2F7FF);
-  static const Color lightBg2 = Color(0xFFE3EEFF);
+  static const Color lightBg0 = Color(0xFFF4F7FF);
+  static const Color lightBg2 = Color(0xFFE7EEFF);
   static const Color lightSurface = Color(0xB3FFFFFF); // blanc 70 %
-  static const Color lightBorder = Color(0xFFC9DBFF);
-  static const Color lightText = Color(0xFF0B1530);
-  static const Color lightTextSecondary = Color(0xFF4A5F86);
+  static const Color lightBorder = Color(0xFFC8D7F4);
+  static const Color lightText = Color(0xFF0C1630);
+  static const Color lightTextSecondary = Color(0xFF53678F);
 }
 
 /// Dégradé de fond vertical bg0 vers bg2 (thème sombre).

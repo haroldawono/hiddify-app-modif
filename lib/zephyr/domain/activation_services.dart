@@ -5,6 +5,8 @@ abstract interface class LicenseService {
 
   Future<LicenseSession?> refresh();
 
+  Future<LicenseSession> selectPlan(String subscriptionKey);
+
   Future<void> signOut();
 }
 

@@ -93,13 +93,15 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
       final service = await ref.read(licenseServiceProvider.future);
       final licenseSession = await service.activate(_keyController.text);
       if (!mounted) return;
-      final status = licenseSession.plans.firstOrNull?.status ?? PlanStatus.active;
+      final selectedPlan = licenseSession.plans.where((plan) => plan.subscriptionKey == licenseSession.activeKey).firstOrNull;
+      final status = selectedPlan?.status ?? PlanStatus.active;
       if (status != PlanStatus.active) {
         final reason = switch (status) {
           PlanStatus.expired => BlockReason.expired,
           PlanStatus.quotaExhausted => BlockReason.quotaExhausted,
           PlanStatus.suspended => BlockReason.suspended,
           PlanStatus.revoked => BlockReason.sessionRevoked,
+          PlanStatus.available || PlanStatus.selected => BlockReason.sessionRequired,
           PlanStatus.active => BlockReason.sessionRequired,
         };
         await ref.read(zephyrSessionRepositoryProvider).setActive(licenseSession: licenseSession);

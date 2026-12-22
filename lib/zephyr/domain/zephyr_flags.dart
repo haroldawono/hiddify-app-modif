@@ -8,6 +8,6 @@ class ZephyrFlags {
   /// Whether Zéphyr branding is active.
   static const bool zephyrBranding = true;
 
-  /// Use local simulated services until the remote backend is available.
-  static const bool useMockServices = true;
+  /// The shipped activation and account flows use the configured live API.
+  static const bool useMockServices = false;
 }

@@ -1,12 +1,10 @@
 import 'dart:async';
 
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
 import 'package:hiddify/zephyr/domain/zephyr_session.dart';
 
-/// Repository simulée de session Zéphyr.
-/// En P2, aucune persistance : la session démarre à `unknown` puis passe à `signedOut`.
-/// La persistance réelle arrive en P7.
 class ZephyrSessionRepository {
   ZephyrSessionRepository();
 
@@ -23,6 +21,22 @@ class ZephyrSessionRepository {
 
   Future<void> setSignedOut() async {
     _session = const ZephyrSession(status: ZephyrSessionStatus.signedOut);
+    _controller.add(_session);
+  }
+
+  Future<void> restore(SharedPreferences preferences) async {
+    final key = preferences.getString('zephyr_active_license_key');
+    if (key == null || key.isEmpty) {
+      await setSignedOut();
+      return;
+    }
+    _session = ZephyrSession(
+      status: ZephyrSessionStatus.active,
+      userId: 'restored-user',
+      sessionId: 'restored-session',
+      ticket: key,
+      ticketExpiresAt: DateTime.now().add(const Duration(minutes: 5)),
+    );
     _controller.add(_session);
   }
 

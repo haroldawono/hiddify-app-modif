@@ -2,7 +2,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'activation_models.freezed.dart';
 
-enum PlanStatus { active, expired, quotaExhausted, suspended, revoked }
+enum PlanStatus { active, available, selected, expired, quotaExhausted, suspended, revoked }
 
 enum ConnectionStatus { disconnected, connecting, connected, disconnecting, error }
 

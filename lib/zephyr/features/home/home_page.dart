@@ -200,7 +200,7 @@ class HomePage extends HookConsumerWidget {
                   ),
                 ),
               ),
-              PopupMenuButton<String>(icon: const Icon(Icons.menu), tooltip: 'Menu', onSelected: (p) => context.push(p), itemBuilder: (_) => const [PopupMenuItem(value: '/account', child: Text('Mon compte')), PopupMenuItem(value: '/sharing', child: Text('Partage de connexion')), PopupMenuItem(value: '/support', child: Text('Service client')), ]),
+              PopupMenuButton<String>(icon: const Icon(Icons.menu), tooltip: 'Menu', onSelected: (p) => context.push(p), itemBuilder: (_) => const [PopupMenuItem(value: '/account', child: Text('Mon compte')), PopupMenuItem(value: '/sharing', child: Text('Partage de connexion')), PopupMenuItem(value: '/support', child: Text('Service client')), PopupMenuItem(value: '/business', child: Text('Espace administrateur / revendeur')), PopupMenuItem(value: '/iphone', child: Text('Espace iPhone')), ]),
               HomeBottomBar(
                 count: disconnectCount,
                 onInfoPressed: () => _showCoupuresInfoSheet(context, tr),
@@ -226,6 +226,12 @@ class HomePage extends HookConsumerWidget {
             style: const TextStyle(fontFamily: 'Sora', fontSize: 20, fontWeight: FontWeight.w700, color: ZColors.text),
             overflow: TextOverflow.ellipsis,
           ),
+        ),
+        IconButton(
+          onPressed: () => context.push('/business'),
+          icon: const Icon(Icons.storefront_outlined, color: ZColors.textSecondary),
+          tooltip: 'Espace professionnel',
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         ),
         IconButton(
           onPressed: () => context.go('/settings'),

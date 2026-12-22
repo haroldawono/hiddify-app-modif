@@ -155,5 +155,10 @@ class MockLicenseService implements LicenseService {
   Future<LicenseSession?> refresh() async => null;
 
   @override
+  Future<LicenseSession> selectPlan(String subscriptionKey) async {
+    throw const ActivationException(ActivationError.server);
+  }
+
+  @override
   Future<void> signOut() async {}
 }

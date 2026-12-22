@@ -36,6 +36,7 @@ import 'package:hiddify/features/system_tray/notifier/system_tray_notifier.dart'
 import 'package:hiddify/features/window/notifier/window_notifier.dart';
 import 'package:hiddify/hiddifycore/hiddify_core_service_provider.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
+import 'package:hiddify/zephyr/data/activation_service_providers.dart';
 import 'package:hiddify/riverpod_observer.dart';
 import 'package:hiddify/utils/utils.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -187,10 +188,17 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
   // before, so it never stops the app and holds it for a second at most
   await _safeInit("logo", NativeSplash.precacheLogo, timeout: 1000);
 
-  // Initialisation de la session Zéphyr : démarre à unknown, puis signéOut
-  // (la persistance arrive en P7).
+  // Restauration de la session Zéphyr : une clé déjà activée ne doit pas être
+  // redemandée à chaque ouverture de l'application.
   await _init("zephyr session", () async {
-    await container.read(zephyrSessionRepositoryProvider).setSignedOut();
+    final repository = container.read(zephyrSessionRepositoryProvider);
+    final service = await container.read(licenseServiceProvider.future);
+    final session = await service.refresh();
+    if (session != null) {
+      await repository.setActive(licenseSession: session);
+    } else {
+      await repository.setSignedOut();
+    }
   });
 
   // Données de symbole de date pour le français (utilisées par formatExpiry).

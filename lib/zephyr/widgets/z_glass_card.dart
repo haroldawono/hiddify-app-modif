@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 
 /// Carte vitrée Zephyr utilisée pour regrouper les informations importantes.
 class ZGlassCard extends StatelessWidget {
@@ -13,9 +14,9 @@ class ZGlassCard extends StatelessWidget {
     width: double.infinity,
     padding: padding,
     decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: 0.06),
+      color: ZColors.surfaceRaised.withValues(alpha: 0.92),
       borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+      border: Border.all(color: ZColors.border),
       boxShadow: [if (glowColor != null) BoxShadow(color: glowColor!.withValues(alpha: 0.14), blurRadius: 60)],
     ),
     child: child,

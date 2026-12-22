@@ -2,7 +2,7 @@ import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Logo de Zéphyr : une patte dans un cercle (la griffe).
-/// Animation : fondu et zoom léger sur 600 ms.
+/// Animation : rotation courte avec fondu et zoom léger à l’ouverture.
 class ZLogoMark extends StatefulWidget {
   const ZLogoMark({super.key, this.size = 80.0, this.onAnimationComplete});
 
@@ -17,6 +17,7 @@ class _ZLogoMarkState extends State<ZLogoMark> with SingleTickerProviderStateMix
   late final AnimationController _controller;
   late final Animation<double> _scale;
   late final Animation<double> _opacity;
+  late final Animation<double> _rotation;
 
   @override
   void initState() {
@@ -30,6 +31,7 @@ class _ZLogoMarkState extends State<ZLogoMark> with SingleTickerProviderStateMix
       begin: 0.0,
       end: 1.0,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+    _rotation = Tween<double>(begin: -0.18, end: 0.0).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
     _controller.forward().then((_) {
       widget.onAnimationComplete?.call();
     });
@@ -47,7 +49,7 @@ class _ZLogoMarkState extends State<ZLogoMark> with SingleTickerProviderStateMix
       animation: _controller,
       builder: (context, child) => Opacity(
         opacity: _opacity.value,
-        child: Transform.scale(scale: _scale.value, child: child),
+        child: Transform.rotate(angle: _rotation.value, child: Transform.scale(scale: _scale.value, child: child)),
       ),
       child: Container(
         width: widget.size,
