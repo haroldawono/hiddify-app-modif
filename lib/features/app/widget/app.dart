@@ -202,7 +202,7 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
                   // would warn for the languages Flutter lacks, such as Turkmen. Remove the bridge
                   // once those packages move to material_ui.
                   // ignore: deprecated_member_use
-                  final page = MaterialUiCompatibilityBridge(delegates: appLocalizationsDelegates, child: child ?? const SizedBox());
+                  final page = MaterialUiCompatibilityBridge(child: child ?? const SizedBox());
                   final content = SnackBarHost(
                     child: Stack(
                       fit: StackFit.expand,

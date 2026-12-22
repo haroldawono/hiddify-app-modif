@@ -7,8 +7,8 @@ import 'package:hiddify/zephyr/widgets/z_logo_mark.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Écran de splash Zéphyr : ZLogoMark avec fondu et zoom sur 600 ms,
-/// puis redirection selon la session.
+/// Écran de splash Zéphyr : logo en rotation continue, puis redirection
+/// selon la session dès qu'elle est déterminée.
 class SplashPage extends ConsumerStatefulWidget {
   const SplashPage({super.key});
 
@@ -17,10 +17,14 @@ class SplashPage extends ConsumerStatefulWidget {
 }
 
 class _SplashPageState extends ConsumerState<SplashPage> {
-  void _redirectAccordingToSession() {
-    if (!mounted) return;
+  bool _redirected = false;
+
+  void _tryRedirect() {
+    if (_redirected || !mounted) return;
     final session = ref.read(zephyrSessionProvider).maybeWhen(data: (s) => s, orElse: () => null);
-    final target = _targetForSession(session ?? const ZephyrSession(status: ZephyrSessionStatus.unknown));
+    if (session == null || session.isUnknown) return;
+    _redirected = true;
+    final target = _targetForSession(session);
     context.go(target);
   }
 
@@ -29,7 +33,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
       case ZephyrSessionStatus.unknown:
         return '/splash';
       case ZephyrSessionStatus.signedOut:
-        return '/activation';
+        return '/welcome';
       case ZephyrSessionStatus.active:
         return '/home';
       case ZephyrSessionStatus.blocked:
@@ -38,18 +42,33 @@ class _SplashPageState extends ConsumerState<SplashPage> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    // Vérifie la session toutes les 100 ms jusqu'à ce qu'elle soit déterminée.
+    _pollSession();
+  }
+
+  void _pollSession() {
+    if (_redirected || !mounted) return;
+    _tryRedirect();
+    if (!_redirected) {
+      Future.delayed(const Duration(milliseconds: 100), _pollSession);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final t = ref.watch(translationsProvider).requireValue;
+    final t = ref.watch(translationsProvider).maybeWhen(data: (t) => t, orElse: () => null);
     return Scaffold(
       body: ZGradientBackground(
         child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              ZLogoMark(size: 100, onAnimationComplete: _redirectAccordingToSession),
+              const ZLogoMark(size: 100),
               const SizedBox(height: 24),
               Text(
-                t.common.appTitle,
+                t?.common.appTitle ?? 'Zéphyr',
                 style: Theme.of(
                   context,
                 ).textTheme.displayMedium?.copyWith(color: ZColors.text, fontWeight: FontWeight.w600),

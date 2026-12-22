@@ -122,81 +122,10 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
   logMarkRun(appInfo.format());
   Logger.bootstrap.info(appInfo.format());
 
-  await _init("translations", () => _awaitListened(container, translationsProvider.future));
-
-  await _init("database", () => _openDatabase(container));
-
-  await _init("profile repository", () => _awaitListened(container, profileRepositoryProvider.future));
-
-  await _safeInit("active profile", () => _awaitListened(container, activeProfileProvider.future), timeout: 700);
-  // Les profils de chaîne ne sont pas utilisés dans l'interface Zéphyr standard.
-  // Leur lecture ne doit pas retarder le premier écran.
-  unawaited(_safeInit<void>(
-    "chain profile extra security",
-    () => _awaitListened(container, chainProfileNotifierProvider(ChainType.extraSecurity).future),
-    timeout: 1500,
-  ).then<void>((_) {}));
-  unawaited(_safeInit<void>(
-    "chain profile unblocker",
-    () => _awaitListened(container, chainProfileNotifierProvider(ChainType.unblocker).future),
-    timeout: 1500,
-  ).then<void>((_) {}));
-  // Lance le noyau tout de suite, mais borne l'attente du splash. L'initialisation
-  // continue si le délai est dépassé ; l'utilisateur voit l'interface sans attendre.
-  await _safeInit("hiddify-core", () => container.read(hiddifyCoreServiceProvider).init(), timeout: 2200);
-
-  // Eagerly listen to activeProxyNotifierProvider to force synchronous evaluation in microtasks,
-  // avoiding lazy build-phase flushes and sibling dependency collisions on the Home page.
-  container.listen(activeProxyNotifierProvider, (previous, next) {});
-
-  if (!kIsWeb) {
-    if (PlatformUtils.isDesktop) {
-      await _safeInit(
-        "restore previous connection",
-        () => container.read(connectionNotifierProvider.notifier).restoreConnectionOnStartup(),
-        timeout: 5000,
-      );
-      // nothing at start waits for the tray: it updates on every connection change, and a
-      // connection restored just above keeps it updating for a while (it used to time out here).
-      // Only its first update reaches this listener; later failures are logged by the notifier.
-      container.listen(systemTrayNotifierProvider, (_, next) {
-        if (next case AsyncError(:final error, :final stackTrace)) {
-          Logger.bootstrap.error("[system tray] error", error, stackTrace);
-        }
-      }, fireImmediately: true);
-      // control from the command line (HiddifyCli app ...): listens on the core, waits for nothing
-      container.listen(appControlNotifierProvider, (_, next) {
-        if (next case AsyncError(:final error, :final stackTrace)) {
-          Logger.bootstrap.warning("[app control] error", error, stackTrace);
-        }
-      });
-      // the global hotkeys the user set (Settings > General): waits for nothing, failures are logged
-      container.listen(
-        globalHotkeysNotifierProvider,
-        (_, _) {},
-        onError: (error, stackTrace) => Logger.bootstrap.warning("[hotkeys] error", error, stackTrace),
-      );
-    }
-
-  }
-
-  // Restauration locale d'abord : aucune requête réseau ne doit retarder le
-  // premier affichage. Le ticket en cache est borné par son échéance serveur.
-  final zephyrRepository = container.read(zephyrSessionRepositoryProvider);
-  var restoredFromCache = false;
-  await _safeInit("zephyr cached session", () async {
-    final service = await container.read(licenseServiceProvider.future);
-    if (service is LiveLicenseService) {
-      final cached = await service.restoreCachedSession();
-      if (cached != null) {
-        await zephyrRepository.setActive(licenseSession: cached);
-        restoredFromCache = true;
-      }
-    }
-  }, timeout: 800);
-
-  // Données de symbole de date pour le français (utilisées par formatExpiry).
-  await initializeDateFormatting('fr');
+  // --- Nothing after this point blocks the first frame. ---
+  // Les initialisations lentes (traductions, base de données, profils,
+  // noyau hiddify-core, session Zéphyr en cache) sont lancées après runApp()
+  // pour que l'écran de démarrage s'affiche en moins de 3 secondes.
 
   final firstFrameBudget = stopWatch.elapsedMilliseconds;
   Logger.bootstrap.info("bootstrap before first frame [${firstFrameBudget}ms]");
@@ -212,9 +141,82 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
     ),
   );
 
-  // La validation serveur se poursuit après le premier rendu. Un utilisateur
-  // disposant d'un ticket encore valable arrive directement sur l'accueil ;
-  // une session expirée reste sur le splash jusqu'à la réponse du serveur.
+  // --- Initialisations après le premier frame (n'ont aucun impact sur le temps d'affichage) ---
+
+  // Traductions (nécessaires pour l'affichage des textes, chargées en arrière-plan).
+  unawaited(_init("translations", () => _awaitListened(container, translationsProvider.future)));
+
+  // Base de données locale (profils, configurations).
+  unawaited(_init("database", () => _openDatabase(container)));
+
+  // Référentiel de profils.
+  unawaited(_init("profile repository", () => _awaitListened(container, profileRepositoryProvider.future)));
+
+  // Profil actif (timeout court, ne bloque rien).
+  unawaited(_safeInit("active profile", () => _awaitListened(container, activeProfileProvider.future), timeout: 700));
+
+  // Profils de chaîne : non utilisés dans l'interface Zéphyr standard.
+  unawaited(_safeInit<void>(
+    "chain profile extra security",
+    () => _awaitListened(container, chainProfileNotifierProvider(ChainType.extraSecurity).future),
+    timeout: 1500,
+  ).then<void>((_) {}));
+  unawaited(_safeInit<void>(
+    "chain profile unblocker",
+    () => _awaitListened(container, chainProfileNotifierProvider(ChainType.unblocker).future),
+    timeout: 1500,
+  ).then<void>((_) {}));
+
+  // Noyau hiddify-core : lancé sans attendre, le core continue son initialisation
+  // pendant que l'utilisateur voit déjà l'écran de démarrage.
+  unawaited(_safeInit("hiddify-core", () => container.read(hiddifyCoreServiceProvider).init(), timeout: 2200));
+
+  // Écoute activeProxyNotifier pour éviter les collisions de build sur la page d'accueil.
+  container.listen(activeProxyNotifierProvider, (previous, next) {});
+
+  if (!kIsWeb) {
+    if (PlatformUtils.isDesktop) {
+      unawaited(_safeInit(
+        "restore previous connection",
+        () => container.read(connectionNotifierProvider.notifier).restoreConnectionOnStartup(),
+        timeout: 5000,
+      ));
+      container.listen(systemTrayNotifierProvider, (_, next) {
+        if (next case AsyncError(:final error, :final stackTrace)) {
+          Logger.bootstrap.error("[system tray] error", error, stackTrace);
+        }
+      }, fireImmediately: true);
+      container.listen(appControlNotifierProvider, (_, next) {
+        if (next case AsyncError(:final error, :final stackTrace)) {
+          Logger.bootstrap.warning("[app control] error", error, stackTrace);
+        }
+      });
+      container.listen(
+        globalHotkeysNotifierProvider,
+        (_, _) {},
+        onError: (error, stackTrace) => Logger.bootstrap.warning("[hotkeys] error", error, stackTrace),
+      );
+    }
+  }
+
+  // Restauration de la session Zéphyr en cache (bornée, ne bloque pas l'affichage).
+  final zephyrRepository = container.read(zephyrSessionRepositoryProvider);
+  var restoredFromCache = false;
+  unawaited(_safeInit("zephyr cached session", () async {
+    final service = await container.read(licenseServiceProvider.future);
+    if (service is LiveLicenseService) {
+      final cached = await service.restoreCachedSession();
+      if (cached != null) {
+        await zephyrRepository.setActive(licenseSession: cached);
+        restoredFromCache = true;
+      }
+    }
+  }, timeout: 800));
+
+  // Données de symbole de date pour le français (utilisées par formatExpiry).
+  unawaited(initializeDateFormatting('fr'));
+
+  // La validation serveur se poursuit après le premier rendu.
   unawaited(_refreshZephyrSession(container, keepCachedSession: restoredFromCache));
   unawaited(_safeInit<void>("analytics", () async {
     final enabled = await _awaitListened(container, analyticsControllerProvider.future);
