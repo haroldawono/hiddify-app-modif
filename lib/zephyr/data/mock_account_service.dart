@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Règles simulées des appareils, du clonage et du parrainage.
+/// Règles simulées des appareils et du clonage.
 class MockAccountService {
   MockAccountService({DateTime Function()? now}) : now = now ?? DateTime.now;
   static final instance = MockAccountService();
@@ -54,9 +54,4 @@ class MockAccountService {
     return null;
   }
 
-  Future<String?> referral(String input) async {
-    final c = input.trim().toUpperCase();
-    if (c == await code()) return 'Tu ne peux pas utiliser ton propre code.';
-    return c == 'ZP-AM2345' ? null : 'Code de parrainage inconnu.';
-  }
 }
