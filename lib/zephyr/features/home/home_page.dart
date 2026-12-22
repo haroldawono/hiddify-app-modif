@@ -89,7 +89,7 @@ class HomePage extends HookConsumerWidget {
     final simulatedUsageBytes = usageAsync.value ?? 0;
 
     final isNarrow = MediaQuery.of(context).size.width < 360;
-    final buttonSize = isNarrow ? 176.0 : 220.0;
+    final buttonSize = isNarrow ? 136.0 : 148.0;
 
     Duration? connectionDuration;
     if (status == ConnectionStatus.connected && controller.connectedAt != null) {
