@@ -1,0 +1,23 @@
+// dart format width=80
+/// GENERATED CODE - DO NOT MODIFY BY HAND
+/// *****************************************************
+///  FlutterGen
+/// *****************************************************
+
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: deprecated_member_use,directives_ordering,implicit_dynamic_list_literal,unnecessary_import
+
+abstract final class FontFamily {
+  /// Font family: Emoji
+  static const String emoji = 'Emoji';
+
+  /// Font family: Hiddify
+  static const String hiddify = 'Hiddify';
+
+  /// Font family: Plus Jakarta Sans
+  static const String plusJakartaSans = 'Plus Jakarta Sans';
+
+  /// Font family: Sora
+  static const String sora = 'Sora';
+}

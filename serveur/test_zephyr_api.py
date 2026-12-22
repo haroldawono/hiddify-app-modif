@@ -1,0 +1,282 @@
+"""Tests API sans prétendre valider le panel ou le tunnel VPS réel."""
+import importlib.util
+import hashlib
+import os
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+TMP = tempfile.TemporaryDirectory(prefix="zephyr-api-test-")
+os.environ["DB_PATH"] = str(Path(TMP.name) / "test.sqlite3")
+os.environ["PANEL_URL"] = "http://xnet.test/api"
+os.environ["PANEL_ADMIN_USER"] = "root-test"
+os.environ["PANEL_ADMIN_PASSWORD"] = "local-only-test-password"
+os.environ["INBOUND_ID"] = "in-test"
+os.environ["PUBLIC_HOST"] = "vpn.example.test"
+spec = importlib.util.spec_from_file_location("zephyr_api_tested", ROOT / "zephyr_api.py")
+api = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(api)
+
+
+class FakeXnet:
+    configured = True
+    def __init__(self):
+        self.clients = {}
+        self.kicks = []
+        self.calls = []
+        self.fail = False
+    def create_client(self, username, quota_bytes):
+        if self.fail: raise api.XnetUnavailable("offline")
+        cid = f"c{len(self.clients)+1}"
+        value = {"id": cid, "username": username, "uuid": f"uuid-{cid}", "status": "disabled", "trafficLimitBytes": quota_bytes, "trafficUsedBytes": 0, "activeSessions": 0}
+        self.clients[cid] = value
+        self.calls.append(("create", cid, value["status"]))
+        return value
+    def find_client(self, client_id=None, username=None):
+        return next((c for c in self.clients.values() if (client_id and c["id"] == client_id) or (username and c["username"] == username)), None)
+    def update_client(self, client_id, **changes):
+        if self.fail: raise api.XnetUnavailable("offline")
+        self.clients[client_id].update(changes)
+        self.calls.append(("update", client_id, changes.get("status")))
+        return self.clients[client_id]
+    def delete_client(self, client_id): self.clients.pop(client_id, None)
+    def config_link(self, client_id, remark): return f"vless://uuid-{client_id}@vpn.example.test:443?security=tls&type=ws&host=vpn.example.test&path=%2Fvless#{remark}"
+    def usage(self, client_id):
+        if self.fail: raise api.XnetUnavailable("offline")
+        c = self.clients[client_id]
+        return {"usedBytes": c["trafficUsedBytes"], "activeSessions": c["activeSessions"], "devices": []}
+    def kick(self, client_id): self.kicks.append(client_id)
+
+
+def auth_headers(token): return {"Authorization": f"Bearer {token}"}
+
+
+class ApiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.xnet = FakeXnet()
+        api.XNET = cls.xnet
+        api.DB.execute("DELETE FROM tickets")
+        api.DB.execute("DELETE FROM user_events")
+        api.DB.execute("DELETE FROM audit")
+        api.DB.execute("DELETE FROM plans")
+        api.DB.execute("DELETE FROM devices")
+        api.DB.execute("DELETE FROM panel_sessions")
+        api.DB.execute("DELETE FROM accounts")
+        api.DB.execute("INSERT INTO accounts(username,password_hash,role,stock_bytes,received_bytes,created_at) VALUES(?,?,?,?,?,?)",
+                       ("admin", api.password_hash("Admin-Password-Only-For-Tests"), "admin", 0, 0, api.iso(api.now())))
+        api.DB.execute("INSERT INTO accounts(username,password_hash,role,stock_bytes,received_bytes,created_at) VALUES(?,?,?,?,?,?)",
+                       ("reseller-a", api.password_hash("Reseller-A-Password"), "reseller", 20*api.GIB, 20*api.GIB, api.iso(api.now())))
+        api.DB.execute("INSERT INTO accounts(username,password_hash,role,stock_bytes,received_bytes,created_at) VALUES(?,?,?,?,?,?)",
+                       ("reseller-b", api.password_hash("Reseller-B-Password"), "reseller", 20*api.GIB, 20*api.GIB, api.iso(api.now())))
+        api.DB.commit()
+        cls.admin = api.DB.execute("SELECT * FROM accounts WHERE username='admin'").fetchone()
+        cls.ra = api.DB.execute("SELECT * FROM accounts WHERE username='reseller-a'").fetchone()
+        cls.rb = api.DB.execute("SELECT * FROM accounts WHERE username='reseller-b'").fetchone()
+        cls.admin_token = cls.login("admin", "Admin-Password-Only-For-Tests")
+        cls.ra_token = cls.login("reseller-a", "Reseller-A-Password")
+        cls.rb_token = cls.login("reseller-b", "Reseller-B-Password")
+
+    @classmethod
+    def tearDownClass(cls):
+        api.DB.close()
+        TMP.cleanup()
+
+    @staticmethod
+    def login(username, password):
+        value = api.handle("/v1/reseller/login", "POST", {"username": username, "password": password})
+        return value["token"]
+
+    def setUp(self):
+        self.xnet.fail = False
+        api.DB.execute("UPDATE accounts SET stock_bytes=?,received_bytes=? WHERE id=?", (100*api.GIB, 100*api.GIB, self.ra["id"]))
+        api.DB.commit()
+
+    def test_xui_credentials_are_not_bootstrapped_as_zephyr_account(self):
+        self.assertIsNone(api.DB.execute("SELECT id FROM accounts WHERE username='root-test'").fetchone())
+
+    def create_plan(self, token, device="ZP-ABC234", gb=3, days=30):
+        return api.handle(
+            "/v1/reseller/customers", "POST",
+            {"deviceCode": device, "customerName": "Client test", "planName": "Pack test", "gigabytes": gb, "days": days, "network": "MTN"},
+            auth_headers(token),
+        )
+
+    def test_sale_creates_disabled_xnet_client_and_hashes_key(self):
+        before = api.DB.execute("SELECT stock_bytes FROM accounts WHERE id=?", (self.ra["id"],)).fetchone()[0]
+        sold = self.create_plan(self.ra_token)
+        row = api.DB.execute("SELECT * FROM plans WHERE id=?", (sold["plan"]["id"],)).fetchone()
+        after = api.DB.execute("SELECT stock_bytes FROM accounts WHERE id=?", (self.ra["id"],)).fetchone()[0]
+        self.assertEqual(before-after, 3*api.GIB)
+        self.assertEqual(row["activation_key_hash"], api.key_hash(sold["activationKey"]))
+        self.assertNotIn(sold["activationKey"], dict(row).values())
+        self.assertEqual(self.xnet.clients[row["xnet_client_id"]]["status"], "disabled")
+        self.assertEqual(sold["plan"]["status"], "available")
+        self.assertIsNone(row["starts_at"])
+
+    def test_activation_returns_real_profile_and_stable_ticket(self):
+        sold = self.create_plan(self.ra_token, "ZP-DEF345")
+        session = api.handle("/v1/activate", "POST", {"key": sold["activationKey"], "deviceCode": "ZP-DEF345"})
+        self.assertTrue(session["connectionProfile"].startswith("vless://"))
+        self.assertEqual(session["activeKey"], str(sold["plan"]["id"]))
+        self.assertEqual(session["plans"][0]["status"], "active")
+        self.assertTrue(session["ticket"])
+        self.assertEqual(self.xnet.clients[api.DB.execute("SELECT xnet_client_id FROM plans WHERE id=?", (sold["plan"]["id"],)).fetchone()[0]]["status"], "active")
+        refreshed = api.handle("/v1/refresh", "POST", {}, auth_headers(session["ticket"]))
+        self.assertEqual(refreshed["sessionId"], session["sessionId"])
+
+    def test_device_status_uses_ticket_selected_plan_and_me_is_authenticated(self):
+        sold = self.create_plan(self.ra_token, "ZP-DEV246")
+        session = api.handle("/v1/activate", "POST", {"key": sold["activationKey"], "deviceCode": "ZP-DEV246"})
+        status = api.handle("/v1/device/status", "POST", {"deviceCode": "ZP-DEV246"})
+        self.assertEqual(status["activeKey"], session["activeKey"])
+        self.assertEqual(next(p["status"] for p in status["plans"] if p["id"] == sold["plan"]["id"]), "active")
+        self.assertEqual(api.handle("/v1/me", "GET", {}, auth_headers(self.ra_token))["username"], "reseller-a")
+
+    def test_iphone_activation_and_panel_document_route(self):
+        sold = self.create_plan(self.ra_token, "ZP-IPH246")
+        result = api.handle("/v1/iphone", "POST", {"key": sold["activationKey"], "deviceCode": "ZP-IPH246"})
+        self.assertEqual(result["deviceCode"], "ZP-IPH246")
+        self.assertTrue(result["connectionProfile"].startswith("vless://"))
+        response = api.handle("/", "GET")
+        self.assertEqual(response[0], "html")
+        self.assertIn(b"Espace de gestion", response[1])
+        self.assertNotIn(b"Simul", response[1])
+
+    def test_migration_of_legacy_schema_preserves_records_without_claiming_xnet_link(self):
+        with tempfile.TemporaryDirectory(prefix="zephyr-legacy-migration-") as folder:
+            db_path = Path(folder) / "legacy.sqlite3"
+            conn = sqlite3.connect(db_path)
+            conn.executescript("""
+                CREATE TABLE accounts(id INTEGER PRIMARY KEY,username TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL,stock_gb REAL NOT NULL DEFAULT 0,panel_until TEXT,created_at TEXT NOT NULL);
+                CREATE TABLE devices(id INTEGER PRIMARY KEY,code TEXT UNIQUE NOT NULL,created_at TEXT NOT NULL,last_seen TEXT);
+                CREATE TABLE plans(id INTEGER PRIMARY KEY,owner_account INTEGER NOT NULL,device_id INTEGER NOT NULL,customer_name TEXT NOT NULL,plan_name TEXT NOT NULL,network TEXT,quota_gb REAL NOT NULL,used_gb REAL NOT NULL DEFAULT 0,starts_at TEXT NOT NULL,expires_at TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'active',paid INTEGER NOT NULL DEFAULT 1,activation_key_hash TEXT UNIQUE NOT NULL,activation_key_tail TEXT NOT NULL,bound_at TEXT,deleted_at TEXT);
+                CREATE TABLE audit(id INTEGER PRIMARY KEY,actor TEXT,action TEXT,target TEXT,created_at TEXT,detail TEXT);
+            """)
+            pepper = os.environ.get("PASSWORD_PEPPER", "change-me-in-production")
+            old_hash = hashlib.sha256((pepper + "Legacy-pass-123").encode()).hexdigest()
+            conn.execute("INSERT INTO accounts VALUES(1,'legacy-reseller',?,'reseller',7.5,'2030-01-01T00:00:00Z','2024-01-01T00:00:00Z')", (old_hash,))
+            conn.execute("INSERT INTO devices VALUES(1,'ZP-LEG234','2024-01-01T00:00:00Z',NULL)")
+            conn.execute("INSERT INTO plans VALUES(1,1,1,'Client historique','Pack ancien','MTN',5,1,'2024-01-01T00:00:00Z','2030-01-01T00:00:00Z','active',1,?, 'ABCD',NULL,NULL)", (api.key_hash("ABCD-EFGH-JKLM"),))
+            conn.execute("INSERT INTO audit VALUES(1,'legacy-reseller','create_plan','plan:1','2024-01-01T00:00:00Z','historique')")
+            conn.commit(); conn.close()
+            env = os.environ.copy(); env["DB_PATH"] = str(db_path)
+            env["PANEL_ADMIN_USER"] = ""; env["PANEL_ADMIN_PASSWORD"] = ""
+            script = "import importlib.util,sys; s=importlib.util.spec_from_file_location('migration_api',sys.argv[1]); m=importlib.util.module_from_spec(s); s.loader.exec_module(m)"
+            run = subprocess.run([sys.executable, "-c", script, str(ROOT / "zephyr_api.py")], env=env, text=True, capture_output=True)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            conn = sqlite3.connect(db_path); conn.row_factory = sqlite3.Row
+            account = conn.execute("SELECT * FROM accounts WHERE id=1").fetchone()
+            plan = conn.execute("SELECT * FROM plans WHERE id=1").fetchone()
+            audit = conn.execute("SELECT * FROM audit WHERE id=1").fetchone()
+            self.assertEqual(account["stock_bytes"], int(7.5 * api.GIB))
+            self.assertTrue(account["password_hash"].startswith("legacy_sha256$"))
+            self.assertEqual(plan["status"], "legacy_unverified")
+            self.assertIsNone(plan["xnet_client_id"])
+            self.assertIn("non vérifié", plan["migration_note"])
+            self.assertEqual(audit["detail"], "historique")
+            conn.close()
+
+    def test_device_mismatch_and_unknown_key_are_rejected(self):
+        sold = self.create_plan(self.ra_token, "ZP-GHI456")
+        with self.assertRaises(api.ApiError) as mismatch:
+            api.handle("/v1/activate", "POST", {"key": sold["activationKey"], "deviceCode": "ZP-JKL567"})
+        self.assertEqual(mismatch.exception.code, "device_mismatch")
+        with self.assertRaises(api.ApiError) as unknown:
+            api.handle("/v1/activate", "POST", {"key": "AAAA-BBBB-CCCC", "deviceCode": "ZP-GHI456"})
+        self.assertEqual(unknown.exception.code, "invalid_key")
+
+    def test_multiple_plans_share_profile_and_reseller_isolation(self):
+        ids = [self.create_plan(self.ra_token, "ZP-MNO678", gb=1)["plan"]["id"] for _ in range(5)]
+        own = api.handle("/v1/reseller/customers", "GET", {}, auth_headers(self.ra_token))
+        foreign = api.handle("/v1/reseller/customers", "GET", {}, auth_headers(self.rb_token))
+        self.assertEqual(sum(row["id"] in ids for row in own), 5)
+        self.assertFalse(any(row["id"] in ids for row in foreign))
+
+    def test_admin_route_denied_to_reseller_and_traffic_is_live_source(self):
+        with self.assertRaises(api.ApiError) as denied:
+            api.handle("/v1/admin/overview", "GET", {}, auth_headers(self.ra_token))
+        self.assertEqual(denied.exception.status, 403)
+        sold = self.create_plan(self.ra_token, "ZP-PQR789")
+        session = api.handle("/v1/activate", "POST", {"key": sold["activationKey"], "deviceCode": "ZP-PQR789"})
+        row = api.DB.execute("SELECT xnet_client_id FROM plans WHERE id=?", (sold["plan"]["id"],)).fetchone()
+        self.xnet.clients[row[0]]["trafficUsedBytes"] = 123456
+        usage = api.handle("/v1/usage", "GET", {}, auth_headers(session["ticket"]))
+        self.assertEqual(usage["usedBytes"], 123456)
+        self.assertEqual(usage["source"], "xnet-singbox")
+
+    def test_logout_revokes_business_session(self):
+        token = self.login("reseller-a", "Reseller-A-Password")
+        result = api.handle("/v1/logout", "POST", {}, auth_headers(token))
+        self.assertTrue(result["ok"])
+        with self.assertRaises(api.ApiError) as caught:
+            api.handle("/v1/me", "GET", {}, auth_headers(token))
+        self.assertEqual(caught.exception.status, 401)
+
+    def test_admin_can_suspend_reseller_and_revokes_sessions(self):
+        token = self.login("reseller-b", "Reseller-B-Password")
+        result = api.handle("/v1/admin/resellers/action", "POST", {"id": self.rb["id"], "action": "suspend"}, auth_headers(self.admin_token))
+        self.assertFalse(result["active"])
+        with self.assertRaises(api.ApiError) as caught:
+            api.handle("/v1/me", "GET", {}, auth_headers(token))
+        self.assertEqual(caught.exception.status, 401)
+        api.DB.execute("UPDATE accounts SET active=1 WHERE id=?", (self.rb["id"],)); api.DB.commit()
+        type(self).rb_token = self.login("reseller-b", "Reseller-B-Password")
+
+    def test_reseller_audit_is_scoped_to_current_account(self):
+        api.audit("reseller-a", "test_event", "only-a")
+        api.audit("reseller-b", "test_event", "only-b")
+        api.DB.commit()
+        rows = api.handle("/v1/reseller/audit", "GET", {}, auth_headers(self.ra_token))
+        self.assertTrue(all(row["actor"] == "reseller-a" for row in rows))
+
+    def test_xnet_new_client_is_verified_disabled_before_sale(self):
+        adapter = api.XnetAdapter("http://xnet.test/api", "admin", "secret", "in-test")
+        client = {"id": "created-1", "username": "zp-test", "uuid": "uuid-created-1", "status": "active", "trafficUsedBytes": 0}
+        adapter.inbound = lambda: {"id": "in-test", "protocol": "VLESS"}
+        adapter.find_client = lambda client_id=None, username=None: client if (client_id in (None, client["id"]) and username in (None, client["username"])) else None
+        calls = []
+        def request(method, path, data=None, retry=True):
+            calls.append((method, path, data))
+            if method == "POST": return {"id": client["id"]}
+            if method == "PUT": client.update(data or {}); return {"id": client["id"]}
+            return {}
+        adapter._request = request
+        result = adapter.create_client("zp-test", 2 * api.GIB)
+        self.assertEqual(result["status"], "disabled")
+        self.assertTrue(any(call[0] == "PUT" and call[2].get("status") == "disabled" for call in calls))
+
+    def test_xnet_usage_parses_devices_object_and_connection_counts(self):
+        adapter = api.XnetAdapter("http://xnet.test/api", "admin", "secret", "in-test")
+        adapter.find_client = lambda client_id=None, username=None: {"id": "c1", "trafficUsedBytes": 1234, "activeSessions": 0}
+        adapter._request = lambda method, path, data=None, retry=True: {"devices": [{"sourceIp": "192.0.2.1", "connections": 3}]} if path.endswith("/devices") else {}
+        usage = adapter.usage("c1")
+        self.assertEqual(usage["usedBytes"], 1234)
+        self.assertEqual(usage["activeSessions"], 3)
+        self.assertEqual(len(usage["devices"]), 1)
+
+    def test_no_xnet_means_sale_fails_closed(self):
+        self.xnet.configured = False
+        try:
+            with self.assertRaises(api.ApiError) as unavailable:
+                self.create_plan(self.ra_token, "ZP-STU234")
+            self.assertEqual(unavailable.exception.status, 503)
+        finally:
+            self.xnet.configured = True
+
+    def test_stock_cannot_go_negative(self):
+        account = api.DB.execute("SELECT * FROM accounts WHERE id=?", (self.ra["id"],)).fetchone()
+        api.DB.execute("UPDATE accounts SET stock_bytes=0 WHERE id=?", (account["id"],)); api.DB.commit()
+        with self.assertRaises(api.ApiError) as denied:
+            self.create_plan(self.ra_token, "ZP-VWX567", gb=1)
+        self.assertEqual(denied.exception.code, "insufficient_stock")
+        self.assertEqual(api.DB.execute("SELECT stock_bytes FROM accounts WHERE id=?", (account["id"],)).fetchone()[0], 0)
+        api.DB.execute("UPDATE accounts SET stock_bytes=20*? WHERE id=?", (api.GIB, account["id"])); api.DB.commit()
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
