@@ -200,6 +200,7 @@ class HomePage extends HookConsumerWidget {
                   ),
                 ),
               ),
+              PopupMenuButton<String>(icon: const Icon(Icons.menu), tooltip: 'Menu', onSelected: (p) => context.push(p), itemBuilder: (_) => const [PopupMenuItem(value: '/account', child: Text('Mon compte')), PopupMenuItem(value: '/sharing', child: Text('Partage de connexion')), PopupMenuItem(value: '/support', child: Text('Service client')), ]),
               HomeBottomBar(
                 count: disconnectCount,
                 onInfoPressed: () => _showCoupuresInfoSheet(context, tr),

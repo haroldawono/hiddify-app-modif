@@ -170,6 +170,7 @@ flutter:
     # - assets/core/geoip.db
     # - assets/core/geosite.db
     - assets/images/logo.svg
+    - assets/images/zephyr_mark.svg
     - assets/images/zephyr_logo.png
     # Iran's lion and sun flag, which world_flags doesn't have
     - assets/images/ir_shir.svg
@@ -188,7 +189,7 @@ flutter:
     - assets/images/connect_norouz.PNG
     - assets/images/disconnect_norouz.PNG
     - assets/images/world_map.png
-    - assets/images/source/ic_launcher_border.png
+    - assets/images/zephyr_logo.png
     # the config editor's schema and field docs (make config-editor-assets)
     - assets/config_editor/config_schema.json
     - assets/config_editor/config_field_docs.json
@@ -223,14 +224,14 @@ flutter_gen:
 # Android: LaunchTheme and NormalTheme show res/drawable/splash_window.xml (the logo on
 # @color/splash_background) until Flutter's first frame; keep it there when regenerating.
 flutter_native_splash:
-  color: "#FBF8FF"
+  color: "#0A1330"
   color_dark: "#121318"
   image: assets/images/zephyr_logo.png
   android_gravity: center
   android_12:
     color: "#FBF8FF"
     color_dark: "#121318"
-    image: assets/images/source/ic_launcher_border.png
+    image: assets/images/zephyr_logo.png
 
 ffigen:
   name: "HiddifyCoreNativeLibrary"
