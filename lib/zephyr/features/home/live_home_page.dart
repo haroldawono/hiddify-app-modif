@@ -134,7 +134,6 @@ class _LiveHomePageState extends ConsumerState<LiveHomePage> {
         text: connected ? 'Se déconnecter' : connecting ? 'Connexion en cours' : 'Se connecter',
         subtext: connected ? durationText : failed ? 'Échec de connexion · Réessayer' : disconnecting ? 'Déconnexion…' : connecting ? 'Connexion…' : 'Touche pour te connecter',
         onPressed: () {
-          if (profile == null) { say('Ton forfait est en cours de synchronisation. Réessaie dans un instant.'); return; }
           ref.read(connectionNotifierProvider.notifier).toggleConnection();
         },
       )),

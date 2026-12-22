@@ -288,6 +288,7 @@ class ConnectionNotifier extends _$ConnectionNotifier with AppLogger {
   }
 
   final _singleStart = SingleCall();
+  Timer? _connectTimeoutTimer;
 
   /// Bumped on disconnect / stuck-retry so a superseded in-flight connect cannot overwrite UI.
   int _connectEpoch = 0;
@@ -324,9 +325,15 @@ class ConnectionNotifier extends _$ConnectionNotifier with AppLogger {
     required bool reportFailure,
     bool showWindowOnFailure = false,
   }) async {
+    // Affiche immédiatement « Connexion » pour une réaction < 0.1 s au toucher,
+    // avant même d'attendre le profil actif.
+    state = const AsyncData(Connecting());
+    _startConnectTimeout();
+
     final activeProfile = await ref.read(activeProfileProvider.future);
     if (activeProfile == null) {
       loggy.info("no active profile, not connecting");
+      state = const AsyncData(Disconnected());
       return null;
     }
     if (epoch != _connectEpoch) return null;
@@ -341,7 +348,6 @@ class ConnectionNotifier extends _$ConnectionNotifier with AppLogger {
     final disableMemoryLimit = ref.read(Preferences.disableMemoryLimit);
     // The core reports Starting only once the config is built, about a second
     // later; the app is connecting from here on.
-    state = const AsyncData(Connecting());
     ConnectionFailure? failure;
     final connect = _ensureConfig(
       activeProfile,
@@ -395,7 +401,21 @@ class ConnectionNotifier extends _$ConnectionNotifier with AppLogger {
     return left(ConnectionFailure.missingConfig(t, reason));
   });
 
+  /// Aborte la tentative de connexion si elle dure trop longtemps (10 s max).
+  void _startConnectTimeout() {
+    _connectTimeoutTimer?.cancel();
+    _connectTimeoutTimer = Timer(const Duration(seconds: 10), () {
+      if (state case AsyncData(:final value) when value is vpn.Connecting()) {
+        loggy.warning("connection timeout after 10s");
+        final err = const ConnectionFailure.unexpected("Le service ne répond pas. Vérifie ton réseau puis réessaie.");
+        state = AsyncData(Disconnected(err));
+      }
+    });
+  }
+
   Future<void> _disconnect() async {
+    _connectTimeoutTimer?.cancel();
+    _connectTimeoutTimer = null;
     // Free a stuck connect lock so the next tap can start again.
     _connectEpoch++;
     _singleStart.reset();
