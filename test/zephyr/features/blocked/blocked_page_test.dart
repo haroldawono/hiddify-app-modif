@@ -1,13 +1,12 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hiddify/core/localization/translations.dart';
-import 'package:hiddify/gen/translations.g.dart';
 import 'package:hiddify/zephyr/data/zephyr_access_controller.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
 import 'package:hiddify/zephyr/domain/zephyr_session.dart';
 import 'package:hiddify/zephyr/features/blocked/blocked_page.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _BlockedVariant {
   const _BlockedVariant(this.reason, this.title, this.message);
@@ -52,7 +51,7 @@ void main() {
             translationsProvider.overrideWith((ref) => AppLocale.fr.build()),
             zephyrSessionRepositoryProvider.overrideWithValue(repository),
           ],
-          child: MaterialApp(home: const BlockedPage()),
+          child: const MaterialApp(home: BlockedPage()),
         ),
       );
       await tester.pumpAndSettle();

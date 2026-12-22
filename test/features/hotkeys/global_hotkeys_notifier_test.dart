@@ -56,8 +56,8 @@ void main() {
     return container;
   }
 
-  final ctrlAltH = Hotkey('H', {HotkeyModifier.ctrl, HotkeyModifier.alt});
-  final ctrlF5 = Hotkey('F5', {HotkeyModifier.ctrl});
+  final ctrlAltH = Hotkey('H', const {HotkeyModifier.ctrl, HotkeyModifier.alt});
+  final ctrlF5 = Hotkey('F5', const {HotkeyModifier.ctrl});
 
   group('GlobalHotkeysNotifier', skip: !PlatformUtils.isDesktop, () {
     test('both are off by default: nothing is registered', () async {
@@ -95,7 +95,7 @@ void main() {
       expect(c.read(globalHotkeysNotifierProvider), {HotkeyAction.toggleConnection});
 
       channel.refuse = {};
-      await c.read(HotkeyPreferences.toggleConnection.notifier).update(Hotkey('J', {HotkeyModifier.meta}));
+      await c.read(HotkeyPreferences.toggleConnection.notifier).update(Hotkey('J', const {HotkeyModifier.meta}));
       await pumpEventQueue();
       expect(c.read(globalHotkeysNotifierProvider), isEmpty);
     });

@@ -20,7 +20,6 @@ import 'package:hiddify/core/preferences/preferences_migration.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
 import 'package:hiddify/core/theme/system_color_schemes.dart';
 import 'package:hiddify/core/widget/native_splash.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:hiddify/features/app/widget/app.dart';
 import 'package:hiddify/features/auto_start/notifier/auto_start_notifier.dart';
 import 'package:hiddify/features/chain/model/chain_enum.dart';
@@ -35,12 +34,14 @@ import 'package:hiddify/features/proxy/active/active_proxy_notifier.dart';
 import 'package:hiddify/features/system_tray/notifier/system_tray_notifier.dart';
 import 'package:hiddify/features/window/notifier/window_notifier.dart';
 import 'package:hiddify/hiddifycore/hiddify_core_service_provider.dart';
-import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
-import 'package:hiddify/zephyr/data/activation_service_providers.dart';
 import 'package:hiddify/riverpod_observer.dart';
 import 'package:hiddify/utils/utils.dart';
+import 'package:hiddify/zephyr/data/activation_service_providers.dart';
+import 'package:hiddify/zephyr/data/live_activation_services.dart';
+import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hooks_riverpod/misc.dart' show ProviderListenable;
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async {
@@ -74,10 +75,9 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
   // picked, since nothing could be read from disk before this point.
   logRing.capacity = container.read(Preferences.logBufferSize);
 
-  final enableAnalytics = await _awaitListened(container, analyticsControllerProvider.future);
-  if (enableAnalytics) {
-    await _init("analytics", () => container.read(analyticsControllerProvider.notifier).enableAnalytics());
-  }
+  // Analytics is not required to render the app or establish a VPN session.
+  // It is started after runApp so a slow telemetry/network initialization cannot
+  // hold the native splash screen. Preference migration remains synchronous.
 
   await _init("preferences migration", () async {
     try {
@@ -128,16 +128,22 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
 
   await _init("profile repository", () => _awaitListened(container, profileRepositoryProvider.future));
 
-  await _safeInit("active profile", () => _awaitListened(container, activeProfileProvider.future), timeout: 1000);
-  await _init(
+  await _safeInit("active profile", () => _awaitListened(container, activeProfileProvider.future), timeout: 700);
+  // Les profils de chaîne ne sont pas utilisés dans l'interface Zéphyr standard.
+  // Leur lecture ne doit pas retarder le premier écran.
+  unawaited(_safeInit<void>(
     "chain profile extra security",
     () => _awaitListened(container, chainProfileNotifierProvider(ChainType.extraSecurity).future),
-  );
-  await _init(
+    timeout: 1500,
+  ).then<void>((_) {}));
+  unawaited(_safeInit<void>(
     "chain profile unblocker",
     () => _awaitListened(container, chainProfileNotifierProvider(ChainType.unblocker).future),
-  );
-  await _safeInit("hiddify-core", () => container.read(hiddifyCoreServiceProvider).init());
+    timeout: 1500,
+  ).then<void>((_) {}));
+  // Lance le noyau tout de suite, mais borne l'attente du splash. L'initialisation
+  // continue si le délai est dépassé ; l'utilisateur voit l'interface sans attendre.
+  await _safeInit("hiddify-core", () => container.read(hiddifyCoreServiceProvider).init(), timeout: 2200);
 
   // Eagerly listen to activeProxyNotifierProvider to force synchronous evaluation in microtasks,
   // avoiding lazy build-phase flushes and sibling dependency collisions on the Home page.
@@ -172,39 +178,31 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
       );
     }
 
-    if (PlatformUtils.isAndroid) {
-      await _safeInit("android display mode", () async {
-        await FlutterDisplayMode.setHighRefreshRate();
-      });
-    }
   }
 
-  // the first frame is drawn in the system's colors (Material You), not in the default blue that changed a
-  // moment later (#2862); a late answer only brings back that change, so it holds the app for a second at most
-  await _safeInit("system colors", () => _awaitListened(container, systemColorSchemesProvider.future), timeout: 1000);
-
-  // the home title draws the logo in the app's first frame, so it must be decoded by then (#2800); if this
-  // fails or is slow (on the web the asset is a network request) the logo only appears a moment later, as
-  // before, so it never stops the app and holds it for a second at most
-  await _safeInit("logo", NativeSplash.precacheLogo, timeout: 1000);
-
-  // Restauration de la session Zéphyr : une clé déjà activée ne doit pas être
-  // redemandée à chaque ouverture de l'application.
-  await _init("zephyr session", () async {
-    final repository = container.read(zephyrSessionRepositoryProvider);
+  // Restauration locale d'abord : aucune requête réseau ne doit retarder le
+  // premier affichage. Le ticket en cache est borné par son échéance serveur.
+  final zephyrRepository = container.read(zephyrSessionRepositoryProvider);
+  var restoredFromCache = false;
+  await _safeInit("zephyr cached session", () async {
     final service = await container.read(licenseServiceProvider.future);
-    final session = await service.refresh();
-    if (session != null) {
-      await repository.setActive(licenseSession: session);
-    } else {
-      await repository.setSignedOut();
+    if (service is LiveLicenseService) {
+      final cached = await service.restoreCachedSession();
+      if (cached != null) {
+        await zephyrRepository.setActive(licenseSession: cached);
+        restoredFromCache = true;
+      }
     }
-  });
+  }, timeout: 800);
 
   // Données de symbole de date pour le français (utilisées par formatExpiry).
   await initializeDateFormatting('fr');
 
-  Logger.bootstrap.info("bootstrap took [${stopWatch.elapsedMilliseconds}ms]");
+  final firstFrameBudget = stopWatch.elapsedMilliseconds;
+  Logger.bootstrap.info("bootstrap before first frame [${firstFrameBudget}ms]");
+  if (firstFrameBudget > 3000) {
+    Logger.bootstrap.warning("startup budget exceeded: ${firstFrameBudget}ms (target: 3000ms); inspect preceding slow initialization entries");
+  }
   stopWatch.stop();
 
   runApp(
@@ -214,10 +212,40 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
     ),
   );
 
+  // La validation serveur se poursuit après le premier rendu. Un utilisateur
+  // disposant d'un ticket encore valable arrive directement sur l'accueil ;
+  // une session expirée reste sur le splash jusqu'à la réponse du serveur.
+  unawaited(_refreshZephyrSession(container, keepCachedSession: restoredFromCache));
+  unawaited(_safeInit<void>("analytics", () async {
+    final enabled = await _awaitListened(container, analyticsControllerProvider.future);
+    if (enabled) await container.read(analyticsControllerProvider.notifier).enableAnalytics();
+  }, timeout: 1500).then<void>((_) {}));
+  unawaited(_safeInit<void>("android display mode", () async {
+    if (PlatformUtils.isAndroid) await FlutterDisplayMode.setHighRefreshRate();
+  }, timeout: 1000).then<void>((_) {}));
+  unawaited(_safeInit<void>("system colors", () => _awaitListened(container, systemColorSchemesProvider.future), timeout: 1000).then<void>((_) {}));
+  unawaited(_safeInit<void>("logo", NativeSplash.precacheLogo, timeout: 1000).then<void>((_) {}));
+
   // the router removes the splash after the first frame of its real routes; this only lets the frames through
   // if that screen never comes
   unawaited(Future<void>.delayed(const Duration(seconds: 5), NativeSplash.remove));
   // SentryFlutter.s(DateTime.now().toUtc());
+}
+
+Future<void> _refreshZephyrSession(ProviderContainer container, {required bool keepCachedSession}) async {
+  final repository = container.read(zephyrSessionRepositoryProvider);
+  try {
+    final service = await container.read(licenseServiceProvider.future);
+    final session = await service.refresh();
+    if (session != null) {
+      await repository.setActive(licenseSession: session);
+    } else {
+      await repository.setSignedOut();
+    }
+  } catch (error, stackTrace) {
+    Logger.bootstrap.warning("background Zéphyr session refresh failed", error, stackTrace);
+    if (!keepCachedSession) await repository.setSignedOut();
+  }
 }
 
 /// Opens the database now, so a database the app cannot read is caught here and
@@ -276,7 +304,12 @@ Future<T> _init<T>(String name, Future<T> Function() initializer, {int? timeout}
   Future<T> func() => timeout != null ? initializer().timeout(Duration(milliseconds: timeout)) : initializer();
   try {
     final result = await func();
-    Logger.bootstrap.debug("[$name] initialized in ${stopWatch.elapsedMilliseconds}ms");
+    final elapsed = stopWatch.elapsedMilliseconds;
+    if (elapsed >= 500) {
+      Logger.bootstrap.warning("[$name] slow initialization: ${elapsed}ms");
+    } else {
+      Logger.bootstrap.debug("[$name] initialized in ${elapsed}ms");
+    }
     return result;
   } catch (e, stackTrace) {
     Logger.bootstrap.error("[$name] error initializing", e, stackTrace);

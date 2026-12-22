@@ -22,6 +22,8 @@ class ZPrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !isLoading && !isSuccess;
+    final accent = Theme.of(context).colorScheme.primary;
+    final accent2 = Theme.of(context).colorScheme.secondary;
     final opacity = enabled || isLoading || isSuccess ? 1.0 : 0.4;
     final semanticLabel = isLoading ? (loadingLabel ?? label) : (isSuccess ? (successLabel ?? label) : label);
     return Semantics(
@@ -39,14 +41,14 @@ class ZPrimaryButton extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               gradient: LinearGradient(
                 colors: [
-                  ZColors.accent.withValues(alpha: opacity),
-                  ZColors.accent2.withValues(alpha: opacity),
+                  accent.withValues(alpha: opacity),
+                  accent2.withValues(alpha: opacity),
                 ],
               ),
               boxShadow: enabled
                   ? [
                       BoxShadow(
-                        color: ZColors.accent.withValues(alpha: 0.35),
+                        color: accent.withValues(alpha: 0.35),
                         blurRadius: 24,
                         offset: const Offset(0, 8),
                       ),

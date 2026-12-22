@@ -1,11 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
-
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/zephyr/core/connection_controller.dart';
 import 'package:hiddify/zephyr/core/format.dart';
@@ -22,6 +19,8 @@ import 'package:hiddify/zephyr/features/home/widgets/home_temps_restant_card.dar
 import 'package:hiddify/zephyr/features/home/widgets/z_connection_button.dart';
 import 'package:hiddify/zephyr/features/home/widgets/z_status_chip.dart';
 import 'package:hiddify/zephyr/widgets/z_logo_mark.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Tick toutes les secondes pour rafraîchir l'affichage du temps de connexion.
 final _homeTickProvider = StreamProvider<int>((ref) {
@@ -74,12 +73,10 @@ class HomePage extends HookConsumerWidget {
     final session = sessionState.requireValue;
     final licenseSession = session.licenseSession;
 
-    final plan = licenseSession != null
-        ? licenseSession.plans.firstWhere(
+    final plan = licenseSession?.plans.firstWhere(
             (p) => p.subscriptionKey == licenseSession.activeKey,
             orElse: () => licenseSession.plans.first,
-          )
-        : null;
+          );
 
     final controller = ref.watch(connectionControllerProvider);
     final statusAsync = ref.watch(connectionStatusProvider);
@@ -105,23 +102,18 @@ class HomePage extends HookConsumerWidget {
       case ConnectionStatus.connected:
         buttonText = tr.pages.home.connected;
         buttonSubtext = _formatDuration(connectionDuration);
-        break;
       case ConnectionStatus.connecting:
         buttonText = tr.pages.home.connecting;
         buttonSubtext = tr.pages.home.connecting;
-        break;
       case ConnectionStatus.disconnecting:
         buttonText = tr.pages.home.disconnecting;
         buttonSubtext = tr.pages.home.disconnecting;
-        break;
       case ConnectionStatus.error:
         buttonText = tr.pages.home.error;
         buttonSubtext = '${tr.pages.home.error}\n${tr.pages.home.errorRetry}';
-        break;
       case ConnectionStatus.disconnected:
         buttonText = tr.pages.home.tapToConnect;
         buttonSubtext = tr.pages.home.tapToConnect;
-        break;
     }
 
     final planName = plan?.planName ?? '—';
@@ -416,7 +408,7 @@ class HomePage extends HookConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Text(
                 tr.pages.home.infoCoupuresMessage,
-                style: TextStyle(fontSize: 15, color: ZColors.textSecondary, height: 1.5),
+                style: const TextStyle(fontSize: 15, color: ZColors.textSecondary, height: 1.5),
               ),
             ),
             const SizedBox(height: 24),

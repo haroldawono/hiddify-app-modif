@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hiddify/features/connection/model/connection_status.dart';
 import 'package:hiddify/features/desktop_control/app_control_notifier.dart';
 import 'package:hiddify/features/desktop_control/desktop_actions.dart';
-import 'package:hiddify/features/connection/model/connection_status.dart';
 import 'package:hiddify/singbox/model/singbox_config_enum.dart';
 
 void main() {

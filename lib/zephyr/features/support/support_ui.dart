@@ -28,7 +28,7 @@ class SupportScaffold extends StatelessWidget {
         child: SafeArea(
           child: ListView(padding: const EdgeInsets.fromLTRB(18, 20, 18, 24), children: [
             Row(children: [
-              Container(width: 48, height: 48, decoration: BoxDecoration(color: ZColors.accent.withValues(alpha: .14), borderRadius: BorderRadius.circular(16)), child: const Icon(Icons.air, color: ZColors.accent, size: 28)),
+              Container(width: 48, height: 48, decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary.withValues(alpha: .14), borderRadius: BorderRadius.circular(16)), child: Icon(Icons.air, color: Theme.of(context).colorScheme.primary, size: 28)),
               const SizedBox(width: 12),
               const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Zéphyr', style: TextStyle(fontFamily: 'Sora', fontSize: 20, fontWeight: FontWeight.w700)), Text('Espace personnel', style: TextStyle(color: muted, fontSize: 12))]),
             ]),
@@ -42,8 +42,9 @@ class SupportScaffold extends StatelessWidget {
             _drawerTile(context, Icons.wifi_tethering_rounded, 'Partage de connexion', '/sharing'),
             _drawerTile(context, Icons.support_agent_rounded, 'Aide et diagnostic', '/support'),
             _drawerTile(context, Icons.settings_rounded, 'Paramètres', '/settings'),
+            _drawerTile(context, Icons.receipt_long_rounded, 'Journal de connexion', '/journal'),
             const SizedBox(height: 20),
-            Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: ZColors.surfaceRaised, borderRadius: BorderRadius.circular(18), border: Border.all(color: ZColors.border)), child: const Row(children: [Icon(Icons.verified_rounded, color: ZColors.accent, size: 20), SizedBox(width: 10), Expanded(child: Text('Connexion Zéphyr sécurisée', style: TextStyle(color: muted, fontSize: 12)))])),
+            Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: ZColors.surfaceRaised, borderRadius: BorderRadius.circular(18), border: Border.all(color: ZColors.border)), child: Row(children: [Icon(Icons.verified_rounded, color: Theme.of(context).colorScheme.primary, size: 20), const SizedBox(width: 10), const Expanded(child: Text('Connexion Zéphyr sécurisée', style: TextStyle(color: muted, fontSize: 12)))])),
           ]),
         ),
       ),
@@ -54,7 +55,7 @@ class SupportScaffold extends StatelessWidget {
   );
 
   static Widget _drawerLabel(String label) => Padding(padding: const EdgeInsets.fromLTRB(12, 8, 12, 8), child: Text(label, style: const TextStyle(color: muted, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.2)));
-  static Widget _drawerTile(BuildContext context, IconData icon, String label, String route) => Padding(padding: const EdgeInsets.only(bottom: 6), child: Material(color: Colors.transparent, child: InkWell(borderRadius: BorderRadius.circular(16), onTap: () { Navigator.of(context).pop(); context.go(route); }, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13), child: Row(children: [Icon(icon, color: ZColors.accent, size: 21), const SizedBox(width: 14), Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)), const Spacer(), const Icon(Icons.chevron_right_rounded, color: muted, size: 19)])))));
+  static Widget _drawerTile(BuildContext context, IconData icon, String label, String route) => Padding(padding: const EdgeInsets.only(bottom: 6), child: Material(color: Colors.transparent, child: InkWell(borderRadius: BorderRadius.circular(16), onTap: () { Navigator.of(context).pop(); context.go(route); }, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13), child: Row(children: [Icon(icon, color: Theme.of(context).colorScheme.primary, size: 21), const SizedBox(width: 14), Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)), const Spacer(), const Icon(Icons.chevron_right_rounded, color: muted, size: 19)])))));
 }
 
 class _BottomNav extends StatelessWidget {
@@ -65,13 +66,13 @@ class _BottomNav extends StatelessWidget {
     margin: const EdgeInsets.fromLTRB(14, 0, 14, 14),
     decoration: BoxDecoration(color: ZColors.surface.withValues(alpha: .97), borderRadius: BorderRadius.circular(24), border: Border.all(color: ZColors.border), boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 22, offset: Offset(0, 8))]),
     child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-      _item(Icons.home_rounded, 'Accueil', '/home'),
-      _item(Icons.devices_rounded, 'Appareils', '/account'),
-      _item(Icons.support_agent_rounded, 'Aide', '/support'),
-      _item(Icons.person_rounded, 'Profil', '/account'),
+      _item(context, Icons.home_rounded, 'Accueil', '/home'),
+      _item(context, Icons.devices_rounded, 'Appareils', '/account'),
+      _item(context, Icons.support_agent_rounded, 'Aide', '/support'),
+      _item(context, Icons.person_rounded, 'Profil', '/account'),
     ]),
   );
-  Widget _item(IconData icon, String label, String route) => InkWell(borderRadius: BorderRadius.circular(20), onTap: () => onSelect(route), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11), child: Column(mainAxisSize: MainAxisSize.min, children: [Icon(icon, color: ZColors.accent, size: 21), const SizedBox(height: 3), Text(label, style: const TextStyle(color: muted, fontSize: 10, fontWeight: FontWeight.w600))])));
+  Widget _item(BuildContext context, IconData icon, String label, String route) => InkWell(borderRadius: BorderRadius.circular(20), onTap: () => onSelect(route), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11), child: Column(mainAxisSize: MainAxisSize.min, children: [Icon(icon, color: Theme.of(context).colorScheme.primary, size: 21), const SizedBox(height: 3), Text(label, style: const TextStyle(color: muted, fontSize: 10, fontWeight: FontWeight.w600))])));
 }
 
 class Section extends StatelessWidget {
@@ -82,4 +83,4 @@ class Section extends StatelessWidget {
   Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 20), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [if (title != null) Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 8), child: Text(title!, style: const TextStyle(color: muted, fontWeight: FontWeight.w700))), Material(color: ZColors.surface, clipBehavior: Clip.antiAlias, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: ZColors.border)), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children))]));
 }
 
-Widget navTile(IconData icon, String label, VoidCallback onTap) => ListTile(minTileHeight: 60, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), leading: Icon(icon, color: ZColors.accent), title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)), trailing: const Icon(Icons.chevron_right_rounded, color: muted), onTap: onTap);
+Widget navTile(IconData icon, String label, VoidCallback onTap) => ListTile(minTileHeight: 60, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), leading: Builder(builder: (context) => Icon(icon, color: Theme.of(context).colorScheme.primary)), title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)), trailing: const Icon(Icons.chevron_right_rounded, color: muted), onTap: onTap);

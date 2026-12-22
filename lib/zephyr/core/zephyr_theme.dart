@@ -5,28 +5,28 @@ class ZColors {
   ZColors._();
 
   // Fonds Zéphyr : bleu nuit, ardoise et profondeur violette très discrète.
-  static const Color bg0 = Color(0xFF070B16);
-  static const Color bg1 = Color(0xFF0D1426);
-  static const Color bg2 = Color(0xFF151D38);
+  static const Color bg0 = Color(0xFF050A18);
+  static const Color bg1 = Color(0xFF0A1330);
+  static const Color bg2 = Color(0xFF10204A);
 
   // Surface verre
-  static const Color surfaceGlass = Color(0x0F000000); // blanc 6 % avec bordure blanche 10 %
+  static const Color surfaceGlass = Color(0x0FFFFFFF); // blanc 6 % avec bordure blanche 10 %
 
   // Accents
-  static const Color accent = Color(0xFF4A8DFF);
-  static const Color accent2 = Color(0xFF79D7FF);
-  static const Color accentBlue = Color(0xFF4A8DFF);
+  static const Color accent = Color(0xFF3E8BFF);
+  static const Color accent2 = Color(0xFF5DE0FF);
+  static const Color accentBlue = Color(0xFF3E8BFF);
   static const Color champagne = Color(0xFFD7C18A);
-  static const Color surface = Color(0xFF111A30);
-  static const Color surfaceRaised = Color(0xFF182541);
-  static const Color border = Color(0x24FFFFFF);
+  static const Color surface = Color(0xFF10121C);
+  static const Color surfaceRaised = Color(0xFF10121C);
+  static const Color border = Color(0x1AFFFFFF);
 
   // Texte
   static const Color text = Color(0xFFEAF2FF);
-  static const Color textSecondary = Color(0xFFAAB9D8);
+  static const Color textSecondary = Color(0xFF9FB2D6);
 
   // États
-  static const Color connected = Color(0xFF79D7FF);
+  static const Color connected = Color(0xFF5DE0FF);
   static const Color warning = Color(0xFFFFC261);
   static const Color error = Color(0xFFFF7A7A);
 
@@ -48,7 +48,7 @@ class ZGradientBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -69,7 +69,7 @@ class ZLightGradientBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -85,18 +85,31 @@ class ZLightGradientBackground extends StatelessWidget {
 class ZephyrTheme {
   ZephyrTheme._();
 
-  static ThemeData lightTheme({ColorScheme? systemColorScheme}) {
+  static const Map<String, Color> accents = {
+    'feu': Color(0xFFFF7A1A),
+    'emeraude': Color(0xFF00E5A8),
+    'ocean': Color(0xFF3E8BFF),
+    'violet': Color(0xFFA78BFA),
+    'rose': Color(0xFFFF5C9A),
+    'or': Color(0xFFFFC23D),
+  };
+
+  static Color accentFor(String name) => accents[name] ?? accents['ocean']!;
+  static Color accentHighlight(Color color) => HSLColor.fromColor(color)
+      .withLightness((HSLColor.fromColor(color).lightness + 0.18).clamp(0.0, 0.92))
+      .toColor();
+
+  static ThemeData lightTheme({ColorScheme? systemColorScheme, Color? accent}) {
+    final primary = accent ?? ZColors.accent;
+    final secondary = accentHighlight(primary);
     final scheme = ColorScheme.light(
-      brightness: Brightness.light,
-      primary: ZColors.accent,
-      secondary: ZColors.accent2,
+      primary: primary,
+      secondary: secondary,
       surface: ZColors.lightSurface,
-      background: ZColors.lightBg0,
       error: ZColors.error,
       onPrimary: ZColors.lightText,
       onSecondary: ZColors.lightText,
       onSurface: ZColors.lightText,
-      onBackground: ZColors.lightText,
       onError: ZColors.lightText,
     );
     return ThemeData(
@@ -119,18 +132,17 @@ class ZephyrTheme {
     );
   }
 
-  static ThemeData darkTheme({ColorScheme? systemColorScheme}) {
+  static ThemeData darkTheme({ColorScheme? systemColorScheme, Color? accent}) {
+    final primary = accent ?? ZColors.accent;
+    final secondary = accentHighlight(primary);
     final scheme = ColorScheme.dark(
-      brightness: Brightness.dark,
-      primary: ZColors.accent,
-      secondary: ZColors.accent2,
+      primary: primary,
+      secondary: secondary,
       surface: ZColors.bg1,
-      background: ZColors.bg0,
       error: ZColors.error,
       onPrimary: ZColors.text,
       onSecondary: ZColors.text,
       onSurface: ZColors.text,
-      onBackground: ZColors.text,
       onError: ZColors.text,
     );
     return ThemeData(

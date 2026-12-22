@@ -1,4 +1,3 @@
-import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
 import 'package:hiddify/features/profile/data/profile_data_providers.dart';
 import 'package:hiddify/zephyr/data/device_activation_service.dart';
@@ -6,6 +5,7 @@ import 'package:hiddify/zephyr/data/live_activation_services.dart';
 import 'package:hiddify/zephyr/data/mock_activation_services.dart';
 import 'package:hiddify/zephyr/domain/activation_services.dart';
 import 'package:hiddify/zephyr/domain/zephyr_flags.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 final mockDeviceIdentityProvider = FutureProvider<DeviceIdentity>((ref) async {
   final preferences = await ref.watch(sharedPreferencesProvider.future);
@@ -22,7 +22,7 @@ final liveDeviceIdentityProvider = FutureProvider<DeviceIdentity>((ref) async {
   return LiveDeviceIdentity(activation);
 });
 
-final deviceIdentityProvider = FutureProvider<DeviceIdentity>((ref) async {
+final deviceIdentityProvider = FutureProvider<DeviceIdentity>((ref) {
   if (ZephyrFlags.useMockServices) return ref.watch(mockDeviceIdentityProvider.future);
   return ref.watch(liveDeviceIdentityProvider.future);
 });
@@ -39,7 +39,7 @@ final liveLicenseServiceProvider = FutureProvider<LicenseService>((ref) async {
   return LiveLicenseService(preferences, profiles, deviceActivation);
 });
 
-final licenseServiceProvider = FutureProvider<LicenseService>((ref) async {
+final licenseServiceProvider = FutureProvider<LicenseService>((ref) {
   if (ZephyrFlags.useMockServices) return ref.watch(mockLicenseServiceProvider.future);
   return ref.watch(liveLicenseServiceProvider.future);
 });

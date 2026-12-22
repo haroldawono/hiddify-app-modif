@@ -1,15 +1,13 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:hiddify/zephyr/core/connection_controller.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
 import 'package:hiddify/zephyr/features/home/widgets/z_connection_button.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
-  Widget _wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
+  Widget wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
 
   testWidgets('disconnected state shows tap text', (tester) async {
-    await tester.pumpWidget(_wrap(const ZConnectionButton(
+    await tester.pumpWidget(wrap(const ZConnectionButton(
       status: ConnectionStatus.disconnected,
       size: 200,
       onPressed: _dummy,
@@ -22,7 +20,7 @@ void main() {
   });
 
   testWidgets('connecting state shows connecting text', (tester) async {
-    await tester.pumpWidget(_wrap(const ZConnectionButton(
+    await tester.pumpWidget(wrap(const ZConnectionButton(
       status: ConnectionStatus.connecting,
       size: 200,
       onPressed: _dummy,
@@ -35,7 +33,7 @@ void main() {
   });
 
   testWidgets('connected state shows duration text', (tester) async {
-    await tester.pumpWidget(_wrap(const ZConnectionButton(
+    await tester.pumpWidget(wrap(const ZConnectionButton(
       status: ConnectionStatus.connected,
       size: 200,
       onPressed: _dummy,
@@ -48,7 +46,7 @@ void main() {
   });
 
   testWidgets('disconnecting state shows disconnecting text', (tester) async {
-    await tester.pumpWidget(_wrap(const ZConnectionButton(
+    await tester.pumpWidget(wrap(const ZConnectionButton(
       status: ConnectionStatus.disconnecting,
       size: 200,
       onPressed: _dummy,
@@ -61,7 +59,7 @@ void main() {
   });
 
   testWidgets('error state shows error text', (tester) async {
-    await tester.pumpWidget(_wrap(const ZConnectionButton(
+    await tester.pumpWidget(wrap(const ZConnectionButton(
       status: ConnectionStatus.error,
       size: 200,
       onPressed: _dummy,
@@ -75,7 +73,7 @@ void main() {
 
   testWidgets('tapping disconnected button calls onPressed', (tester) async {
     var tapped = false;
-    await tester.pumpWidget(_wrap(ZConnectionButton(
+    await tester.pumpWidget(wrap(ZConnectionButton(
       status: ConnectionStatus.disconnected,
       size: 200,
       onPressed: () => tapped = true,

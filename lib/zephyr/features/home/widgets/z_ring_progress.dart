@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
-
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Anneau de progression circulaire avec contenu centré.
 class ZRingProgress extends StatelessWidget {
@@ -20,7 +19,7 @@ class ZRingProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final strokeWidth = 6.0;
+    const strokeWidth = 6.0;
     return SizedBox(
       width: size,
       height: size,

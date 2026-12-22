@@ -1,8 +1,7 @@
-import 'package:flutter/material.dart';
-
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
-import 'package:hiddify/zephyr/widgets/z_glass_card.dart';
 import 'package:hiddify/zephyr/features/home/widgets/z_ring_progress.dart';
+import 'package:hiddify/zephyr/widgets/z_glass_card.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Carte Données : anneau, restant au centre, sous-titre « sur X Go ».
 /// Couleur accent sous 80 %, avertissement dès 80 %, erreur dès 95 %.
@@ -20,17 +19,16 @@ class HomeDonneesCard extends StatelessWidget {
   final double progress;
   final bool isUnlimited;
 
-  Color _ringColor(double p) {
+  Color _ringColor(BuildContext context, double p) {
     if (p >= 0.95) return ZColors.error;
     if (p >= 0.80) return ZColors.warning;
-    return ZColors.accent;
+    return Theme.of(context).colorScheme.primary;
   }
 
   @override
   Widget build(BuildContext context) {
     return ZGlassCard(
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           if (isUnlimited)
             Container(
@@ -38,17 +36,17 @@ class HomeDonneesCard extends StatelessWidget {
               height: 60,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: ZColors.accent.withValues(alpha: 0.15),
-                border: Border.all(color: ZColors.accent.withValues(alpha: 0.4), width: 2),
+                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
+                border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.4), width: 2),
               ),
-              child: const Center(
-                child: Text('∞', style: TextStyle(fontSize: 26, color: ZColors.accent2)),
+              child: Center(
+                child: Text('∞', style: TextStyle(fontSize: 26, color: Theme.of(context).colorScheme.secondary)),
               ),
             )
           else
             ZRingProgress(
               progress: progress,
-              color: _ringColor(progress),
+              color: _ringColor(context, progress),
               size: 60,
               child: Text(
                 remainingText,
@@ -61,7 +59,7 @@ class HomeDonneesCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
+                const Text(
                   'Données',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: ZColors.textSecondary, letterSpacing: 0.06),
                 ),
@@ -72,8 +70,8 @@ class HomeDonneesCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  isUnlimited ? '' : '$totalText',
-                  style: TextStyle(fontSize: 14, color: ZColors.textSecondary),
+                  isUnlimited ? '' : totalText,
+                  style: const TextStyle(fontSize: 14, color: ZColors.textSecondary),
                 ),
               ],
             ),

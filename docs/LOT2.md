@@ -8,7 +8,7 @@ Le panneau ne réutilise pas l’interface de référence à l’identique : il 
 
 ## API
 
-- `POST /v1/device/status` : `{deviceCode}` → `pending` ou forfait actif avec nom, Go restants, état et expiration.
+- `POST /v1/device/status` : `{deviceCode}` → `pending` ou `associated` uniquement. Ce point de contrôle public ne révèle aucune donnée client et ne donne aucun accès ; la clé d’activation puis le ticket serveur restent obligatoires.
 - `POST /v1/activate` : activation principale par clé; `X-Device` peut vérifier l’association au téléphone.
 - `POST /v1/iphone` : échange une clé existante contre l’état et la configuration copiables.
 - `POST /v1/reseller/login`, `GET /v1/me` : authentification de session.

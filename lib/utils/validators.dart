@@ -141,7 +141,7 @@ final _re2Flags = RegExp(r'\(\?[imsU]+(?:-[imsU]*)?\)');
 // The letters and digits RE2 takes after a backslash; any other one, or a character past ASCII,
 // is an error there, where Dart reads it as the character itself.
 const _re2EscapeLetters = 'afnrtvxdDsSwWbBAzpPQE01234567';
-final _alnum = RegExp(r'[A-Za-z0-9]');
+final _alnum = RegExp('[A-Za-z0-9]');
 
 /// Whether RE2 takes the escapes of [input]: no backreference (a lone \1 to \7, \8, \9), no
 /// escaped letter it does not know (\y, \e, \Z), no escaped character past ASCII.

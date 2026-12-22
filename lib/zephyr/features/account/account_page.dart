@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hiddify/features/connection/model/connection_status.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/zephyr/core/zephyr_config.dart';
@@ -8,6 +7,7 @@ import 'package:hiddify/zephyr/data/activation_service_providers.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
 import 'package:hiddify/zephyr/features/support/support_ui.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<bool> confirm(BuildContext context, String question, String action) async =>
@@ -140,7 +140,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
 
   @override
   Widget build(BuildContext context) {
-    final session = ref.watch(zephyrSessionProvider).asData?.value?.licenseSession;
+    final session = ref.watch(zephyrSessionProvider).asData?.value.licenseSession;
     return SupportScaffold(
       title: 'Mon compte',
       children: [

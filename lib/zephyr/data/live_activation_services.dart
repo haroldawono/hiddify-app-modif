@@ -2,13 +2,12 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
 import 'package:hiddify/features/profile/data/profile_repository.dart';
 import 'package:hiddify/zephyr/core/zephyr_config.dart';
 import 'package:hiddify/zephyr/data/device_activation_service.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
 import 'package:hiddify/zephyr/domain/activation_services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _ticketStorageKey = 'zephyr_session_ticket';
 const _snapshotPreferenceKey = 'zephyr_session_snapshot';
@@ -53,6 +52,22 @@ class LiveLicenseService implements LicenseService {
       rethrow;
     } catch (_) {
       throw const ActivationException(ActivationError.server);
+    }
+  }
+
+  /// Restores the last verified snapshot without waiting for a network request.
+  /// The ticket must still be within its server-issued lifetime; otherwise the
+  /// caller must wait for refresh() before granting access.
+  Future<LicenseSession?> restoreCachedSession() async {
+    final ticket = await _secureStorage.read(key: _ticketStorageKey);
+    final snapshot = preferences.getString(_snapshotPreferenceKey);
+    if (ticket == null || ticket.isEmpty || snapshot == null || snapshot.isEmpty) return null;
+    try {
+      final session = _session(jsonDecode(snapshot) as Map<String, dynamic>, ticketOverride: ticket);
+      if (!session.ticketExpiresAt.isAfter(DateTime.now())) return null;
+      return session;
+    } catch (_) {
+      return null;
     }
   }
 
@@ -172,7 +187,7 @@ class LiveLicenseService implements LicenseService {
 
   Future<void> _acceptProfile(Map<String, dynamic> data, LicenseSession session) async {
     final link = data['connectionProfile']?.toString();
-    if (link == null || !link.startsWith(RegExp(r'^(vless|vmess|trojan|hysteria2|tuic)://', caseSensitive: false))) {
+    if (link == null || !link.startsWith(RegExp('^(vless|vmess|trojan|hysteria2|tuic)://', caseSensitive: false))) {
       throw const ActivationException(ActivationError.server);
     }
     final savedPlanId = preferences.getString(_planIdPreferenceKey);
@@ -291,7 +306,7 @@ class LiveDeviceIdentity implements DeviceIdentity {
   Future<String> deviceId() => activation.deviceCode();
 
   @override
-  Future<String> signChallenge(String challenge) async {
+  Future<String> signChallenge(String challenge) {
     throw UnsupportedError('Aucune route de défi signé n’est exposée par l’API Zéphyr.');
   }
 }

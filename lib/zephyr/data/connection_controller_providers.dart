@@ -1,9 +1,8 @@
-import 'package:hooks_riverpod/hooks_riverpod.dart';
-
 import 'package:hiddify/zephyr/core/connection_controller.dart';
 import 'package:hiddify/zephyr/data/mock_connection_controller.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
 import 'package:hiddify/zephyr/domain/zephyr_flags.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 final mockConnectionControllerProvider = Provider<ConnectionController>((ref) {
   return MockConnectionController();

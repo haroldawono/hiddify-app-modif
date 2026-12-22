@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
-
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/widgets/z_glass_card.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Carte Réseau : nom du réseau en texte, sans logo d'opérateur.
 class HomeReseauCard extends StatelessWidget {
@@ -20,7 +19,7 @@ class HomeReseauCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          const Text(
             'Réseau',
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: ZColors.textSecondary, letterSpacing: 0.06),
           ),
@@ -30,7 +29,7 @@ class HomeReseauCard extends StatelessWidget {
             style: const TextStyle(fontFamily: 'Sora', fontSize: 28, fontWeight: FontWeight.w700, color: ZColors.text),
           ),
           const SizedBox(height: 6),
-          Text(subtitle, style: TextStyle(fontSize: 14, color: ZColors.textSecondary)),
+          Text(subtitle, style: const TextStyle(fontSize: 14, color: ZColors.textSecondary)),
         ],
       ),
     );

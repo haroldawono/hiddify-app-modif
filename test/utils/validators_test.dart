@@ -90,7 +90,7 @@ void main() {
     });
 
     test('rejects what is not an RE2 expression', () {
-      for (final value in ['(🇩🇪', '[de', r'(?=de)', r'(?<!x)de', r'(de)\1', r'\y', r'de\Z', r'(de)\8', '\\🇩🇪']) {
+      for (final value in ['(🇩🇪', '[de', '(?=de)', '(?<!x)de', r'(de)\1', r'\y', r'de\Z', r'(de)\8', '\\🇩🇪']) {
         expect(isProxyFilter(value), isFalse, reason: value);
       }
     });

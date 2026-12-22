@@ -1,8 +1,11 @@
-import 'dart:async';
-import 'package:hiddify/zephyr/data/support_data.dart';
+import 'package:dio/dio.dart';
+import 'package:hiddify/features/stats/notifier/stats_notifier.dart';
+import 'package:hiddify/zephyr/core/zephyr_config.dart';
+import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/features/support/support_ui.dart';
+import 'package:hiddify/zephyr/widgets/z_glass_card.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class DiagnosticPage extends StatefulWidget {
   const DiagnosticPage({super.key});
@@ -11,101 +14,75 @@ class DiagnosticPage extends StatefulWidget {
 }
 
 class _DiagnosticPageState extends State<DiagnosticPage> {
-  Timer? timer;
-  int seconds = 0;
-  bool done = false;
+  final Dio _dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 5), receiveTimeout: const Duration(seconds: 5)));
+  bool running = false;
+  int? latencyMs;
+  String? result;
 
-  void start() {
-    timer?.cancel();
-    setState(() { seconds = 0; done = false; });
-    timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      setState(() => done = ++seconds >= 10);
-      if (done) t.cancel();
-    });
+  Future<void> start() async {
+    if (running) return;
+    setState(() { running = true; latencyMs = null; result = null; });
+    final watch = Stopwatch()..start();
+    try {
+      final response = await _dio.get<dynamic>(
+        '${ZephyrConfig.apiBaseUrl}/health',
+        options: Options(responseType: ResponseType.json),
+      );
+      watch.stop();
+      if (response.statusCode == 200) {
+        setState(() { latencyMs = watch.elapsedMilliseconds; result = 'Le serveur Zéphyr répond. Ce test mesure le temps de réponse de l’API, pas le débit du tunnel VPN.'; });
+      } else {
+        setState(() => result = 'Le serveur a répondu avec un état inattendu.');
+      }
+    } catch (_) {
+      watch.stop();
+      setState(() => result = 'Le serveur Zéphyr est injoignable depuis ce téléphone. Vérifie ta connexion internet.');
+    } finally {
+      if (mounted) setState(() => running = false);
+    }
   }
 
   @override
-  void dispose() {
-    timer?.cancel();
-    super.dispose();
-  }
+  void dispose() { _dio.close(); super.dispose(); }
 
   @override
-  Widget build(BuildContext context) {
-    const latency = 310, speed = 2.4; // Mesures simulées.
-    final running = timer?.isActive ?? false;
-    return SupportScaffold(title: 'Tester ma connexion', children: [
-      const Padding(padding: EdgeInsets.only(bottom: 16), child: Text('Démonstration : les valeurs sont simulées.', style: TextStyle(color: muted))),
-      if (running) LinearProgressIndicator(value: seconds / 10),
-      if (done)
-        Section(children: [
-          ListTile(title: const Text('Latence'), trailing: const Text('$latency ms'), subtitle: Text(latencyAdvice(latency) ?? 'Correcte.')),
-          ListTile(title: const Text('Débit'), trailing: const Text('$speed Mbit/s'), subtitle: Text(speedVerdict(speed))),
-          const ListTile(title: Text('Serveur'), trailing: Text('Joignable')),
-        ]),
-      const SizedBox(height: 16),
-      FilledButton(onPressed: running ? null : start, child: Text(running ? 'Mesure en cours…' : 'Lancer le test')),
-    ]);
-  }
+  Widget build(BuildContext context) => SupportScaffold(title: 'Tester ma connexion', children: [
+    const ZGlassCard(child: Text('Le test vérifie réellement la disponibilité de l’API Zéphyr. Il ne prétend pas mesurer le débit du tunnel VPN.', style: TextStyle(color: muted))),
+    const SizedBox(height: 16),
+    if (latencyMs != null || result != null)
+      Section(title: 'RÉSULTAT', children: [
+        if (latencyMs != null) ListTile(title: const Text('Temps de réponse API'), trailing: Text('$latencyMs ms')),
+        ListTile(title: const Text('État du service'), subtitle: Text(result ?? '')),
+      ]),
+    FilledButton.icon(onPressed: running ? null : start, icon: const Icon(Icons.network_check), label: Text(running ? 'Vérification…' : 'Tester le serveur')),
+  ]);
 }
 
-class UsagePage extends StatefulWidget {
+class UsagePage extends ConsumerWidget {
   const UsagePage({super.key});
-  @override
-  State<UsagePage> createState() => _UsagePageState();
-}
 
-class _UsagePageState extends State<UsagePage> {
-  static const key = 'zephyr_data_saver';
-  static const days = [0.4, 0.9, 0.6, 1.3, 0.2, 0.8, 1.1]; // Go, simulés : du plus ancien à aujourd'hui.
-  bool saver = false, byApp = false;
-
-  @override
-  void initState() {
-    super.initState();
-    SharedPreferences.getInstance().then((p) {
-      if (mounted) setState(() => saver = p.getBool(key) ?? false);
-    });
+  String _format(int bytes) {
+    const units = ['o', 'Ko', 'Mo', 'Go', 'To'];
+    var value = bytes.toDouble();
+    var index = 0;
+    while (value >= 1024 && index < units.length - 1) { value /= 1024; index++; }
+    return '${value.toStringAsFixed(index < 2 ? 0 : 1).replaceAll('.', ',')} ${units[index]}';
   }
 
   @override
-  Widget build(BuildContext context) {
-    final max = days.reduce((a, b) => a > b ? a : b);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stats = ref.watch(statsNotifierProvider);
+    final current = stats.asData?.value;
+    final received = current?.downlinkTotal.toInt() ?? 0;
+    final sent = current?.uplinkTotal.toInt() ?? 0;
     return SupportScaffold(title: 'Ma consommation', children: [
-      SegmentedButton<bool>(
-        segments: const [ButtonSegment(value: false, label: Text('Par jour')), ButtonSegment(value: true, label: Text('Par application'))],
-        selected: {byApp},
-        onSelectionChanged: (s) => setState(() => byApp = s.first),
-      ),
-      const SizedBox(height: 16),
-      if (byApp)
-        const Section(children: [ListTile(
-          contentPadding: EdgeInsets.all(16),
-          leading: Icon(Icons.apps),
-          title: Text('Bientôt disponible'),
-          subtitle: Text("Il faudra autoriser « Accès aux données d'utilisation » pour voir quelles applis consomment le plus."),
-        )])
-      else
-        Section(title: '7 derniers jours (simulé)', children: [
-          for (final (i, gb) in days.indexed)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Row(children: [
-                SizedBox(width: 44, child: Text(i == 6 ? 'Auj.' : 'J-${6 - i}', style: const TextStyle(color: muted))),
-                Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: gb / max, minHeight: 8))),
-                SizedBox(width: 60, child: Text('${gb.toStringAsFixed(1).replaceAll(".", ",")} Go', textAlign: TextAlign.end)),
-              ]),
-            ),
-        ]),
-      Section(children: [SwitchListTile(
-        value: saver,
-        title: const Text('🍃 Économie de données'),
-        subtitle: const Text('Limite la vitesse : la vidéo passe en qualité réduite et consomme beaucoup moins. (Choix enregistré, pas encore appliqué.)'),
-        onChanged: (v) async {
-          setState(() => saver = v);
-          await (await SharedPreferences.getInstance()).setBool(key, v);
-        },
-      )]),
+      Section(title: 'SESSION VPN EN COURS', children: [
+        ListTile(leading: const Icon(Icons.south_rounded), title: const Text('Données reçues'), trailing: Text(_format(received))),
+        ListTile(leading: const Icon(Icons.north_rounded), title: const Text('Données envoyées'), trailing: Text(_format(sent))),
+        ListTile(leading: const Icon(Icons.data_usage_rounded), title: const Text('Total de la session'), trailing: Text(_format(received + sent))),
+      ]),
+      const ZGlassCard(child: Text('L’historique par jour et la consommation par application ne sont pas encore fournis par le serveur. Aucun chiffre fictif n’est affiché ici.', style: TextStyle(color: muted, height: 1.45))),
+      if (stats.hasError) const ZGlassCard(child: Text('Les statistiques du tunnel ne sont pas disponibles pour le moment.', style: TextStyle(color: ZColors.warning))),
     ]);
   }
 }

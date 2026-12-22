@@ -1,14 +1,22 @@
 import 'package:go_router/go_router.dart';
+import 'package:hiddify/zephyr/core/zephyr_config.dart';
 import 'package:hiddify/zephyr/data/support_data.dart';
 import 'package:hiddify/zephyr/features/support/support_ui.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class SupportPage extends StatelessWidget {
   const SupportPage({super.key});
 
-  void say(BuildContext context, String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
-
   void open(BuildContext context, Widget page) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
+  Future<void> _launch(BuildContext context, String value) async {
+    final uri = Uri.tryParse(value);
+    if (uri == null || !uri.hasScheme || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Impossible d’ouvrir ce lien.')));
+    }
+  }
+
 
   Widget guidePage(Guide g) => Builder(builder: (context) => SupportScaffold(title: 'Aide', children: [
     Padding(padding: const EdgeInsets.only(bottom: 16), child: Text(g.title, style: Theme.of(context).textTheme.headlineSmall)),
@@ -24,27 +32,31 @@ class SupportPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SupportScaffold(title: 'Service client', children: [
-    Section(title: 'Mon vendeur', children: [
-      const ListTile(title: Text('Boutique Test'), subtitle: Text('✔ Vendeur agréé Zéphyr\nRecharge, renouvellement ou question : contacte-le directement.')),
-      navTile(Icons.chat_outlined, 'WhatsApp', () => say(context, 'Numéro pas encore disponible.')),
-      navTile(Icons.call_outlined, 'Appeler', () => say(context, 'Numéro pas encore disponible.')),
-    ]),
     Section(title: 'Support Zéphyr', children: [
-      navTile(Icons.support_agent, 'WhatsApp général', () => say(context, 'Numéro pas encore disponible.')),
+      if (ZephyrConfig.supportWhatsApp.isNotEmpty)
+        navTile(Icons.chat_outlined, 'WhatsApp du support', () => _launch(context, ZephyrConfig.supportWhatsAppUrl)),
+      if (ZephyrConfig.supportPhone.isNotEmpty)
+        navTile(Icons.call_outlined, 'Appeler le support', () => _launch(context, 'tel:${ZephyrConfig.supportPhone}')),
+      if (ZephyrConfig.whatsappGroupUrl.isNotEmpty)
+        navTile(Icons.groups_outlined, 'Groupe WhatsApp', () => _launch(context, ZephyrConfig.whatsappGroupUrl)),
+      if (ZephyrConfig.telegramGroupUrl.isNotEmpty)
+        navTile(Icons.send_outlined, 'Groupe Telegram', () => _launch(context, ZephyrConfig.telegramGroupUrl)),
+      if (ZephyrConfig.supportWhatsApp.isEmpty && ZephyrConfig.supportPhone.isEmpty)
+        const ListTile(title: Text('Contact du support non configuré'), subtitle: Text('Les coordonnées officielles seront affichées ici dès qu’elles seront renseignées.')),
     ]),
     Section(title: 'Aide', children: [
       for (final g in guides) navTile(Icons.help_outline, g.title, () => open(context, guidePage(g))),
     ]),
     Section(title: 'Outils', children: [
-      navTile(Icons.speed, 'Tester ma connexion', () => context.push('/support/diagnostic')),
+      navTile(Icons.speed, 'Tester la disponibilité du service', () => context.push('/support/diagnostic')),
       navTile(Icons.bar_chart, 'Ma consommation', () => context.push('/support/usage')),
-      navTile(Icons.build_outlined, 'Signaler un problème', () => open(context, const ReportPage())),
+      navTile(Icons.build_outlined, 'Préparer un signalement', () => open(context, const ReportPage())),
       navTile(Icons.star_outline, 'Donner ton avis', () => open(context, const ReportPage(rating: true))),
     ]),
   ]);
 }
 
-/// Signalement, ou avis avec étoiles. Envoi simulé.
+/// Prépare un message de support que l’utilisateur envoie lui-même dans WhatsApp.
 class ReportPage extends StatefulWidget {
   const ReportPage({this.rating = false, super.key});
   final bool rating;
@@ -55,12 +67,30 @@ class ReportPage extends StatefulWidget {
 class _ReportPageState extends State<ReportPage> {
   final text = TextEditingController();
   int stars = 0;
-  bool technical = false, sent = false;
+  bool technical = false;
+  bool sent = false;
+  bool sending = false;
 
   @override
   void dispose() {
     text.dispose();
     super.dispose();
+  }
+
+  Future<void> _submit() async {
+    const destination = ZephyrConfig.supportWhatsApp;
+    if (destination.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Le numéro WhatsApp du support n’est pas configuré.')));
+      return;
+    }
+    setState(() => sending = true);
+    final number = destination.startsWith('http') ? destination : 'https://wa.me/${destination.replaceAll(RegExp('[^0-9]'), '')}';
+    final body = widget.rating
+        ? 'Avis Zéphyr : $stars/5\n${text.text.trim()}'
+        : 'Signalement Zéphyr : ${text.text.trim()}\nInfos techniques autorisées : ${technical ? 'oui' : 'non'}';
+    final uri = Uri.tryParse(number)?.replace(queryParameters: {'text': body});
+    final opened = uri != null && await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (mounted) setState(() { sending = false; sent = opened; });
   }
 
   @override
@@ -69,7 +99,7 @@ class _ReportPageState extends State<ReportPage> {
     final ready = rating ? stars > 0 : text.text.trim().isNotEmpty;
     return SupportScaffold(title: rating ? 'Ton avis' : 'Signaler un problème', children: [
       if (sent)
-        Text(rating ? 'Merci pour ton avis !' : "✔ Signalement envoyé à l'équipe.", textAlign: TextAlign.center)
+        const Text('Message préparé dans WhatsApp. Appuie sur Envoyer pour le transmettre.', textAlign: TextAlign.center)
       else ...[
         if (rating)
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -83,7 +113,7 @@ class _ReportPageState extends State<ReportPage> {
         if (!rating)
           CheckboxListTile(value: technical, onChanged: (v) => setState(() => technical = v ?? false), title: const Text('Joindre les infos techniques (téléphone, connexion)'), subtitle: const Text('Jamais la clé ni la configuration.')),
         const SizedBox(height: 16),
-        FilledButton(onPressed: ready ? () => setState(() => sent = true) : null, child: const Text('Envoyer')),
+        FilledButton(onPressed: ready && !sending ? _submit : null, child: Text(sending ? 'Ouverture de WhatsApp…' : 'Préparer le message WhatsApp')),
       ],
     ]);
   }

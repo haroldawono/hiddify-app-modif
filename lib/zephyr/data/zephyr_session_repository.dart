@@ -1,9 +1,8 @@
 import 'dart:async';
 
-import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
 import 'package:hiddify/zephyr/domain/zephyr_session.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 class ZephyrSessionRepository {
   ZephyrSessionRepository();
@@ -24,21 +23,8 @@ class ZephyrSessionRepository {
     _controller.add(_session);
   }
 
-  Future<void> restore(SharedPreferences preferences) async {
-    final key = preferences.getString('zephyr_active_license_key');
-    if (key == null || key.isEmpty) {
-      await setSignedOut();
-      return;
-    }
-    _session = ZephyrSession(
-      status: ZephyrSessionStatus.active,
-      userId: 'restored-user',
-      sessionId: 'restored-session',
-      ticket: key,
-      ticketExpiresAt: DateTime.now().add(const Duration(minutes: 5)),
-    );
-    _controller.add(_session);
-  }
+  // La session n'est jamais reconstruite à partir d'une simple clé ou d'un code appareil.
+  // LiveLicenseService restaure uniquement le ticket sécurisé, puis le serveur le valide.
 
   Future<void> setActive({
     LicenseSession? licenseSession,

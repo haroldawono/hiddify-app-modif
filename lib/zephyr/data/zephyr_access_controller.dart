@@ -1,6 +1,6 @@
-import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 class ZephyrConnectionNotifier extends Notifier<bool> {
   final List<String> events = <String>[];

@@ -64,7 +64,7 @@ class ShortcutWrapper extends HookConsumerWidget {
             },
           ),
           PasteIntent: CallbackAction(
-            onInvoke: (_) async {
+            onInvoke: (_) {
               // the sheet reads the clipboard as its clipboard button does: the text, else on desktop the
               // image of a QR code
               if (ZephyrFlags.expertMode && rootNavKey.currentContext != null) {

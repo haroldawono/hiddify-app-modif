@@ -1,4 +1,4 @@
-import 'activation_models.dart';
+import 'package:hiddify/zephyr/domain/activation_models.dart';
 
 abstract interface class LicenseService {
   Future<LicenseSession> activate(String licenseKey);

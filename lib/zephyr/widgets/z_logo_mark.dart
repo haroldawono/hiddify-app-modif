@@ -1,4 +1,3 @@
-import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Logo de Zéphyr : une patte dans un cercle (la griffe).
@@ -56,7 +55,7 @@ class _ZLogoMarkState extends State<ZLogoMark> with SingleTickerProviderStateMix
         height: widget.size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          boxShadow: [BoxShadow(color: ZColors.accent.withValues(alpha: 0.4), blurRadius: 12, spreadRadius: 2)],
+          boxShadow: [BoxShadow(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.4), blurRadius: 12, spreadRadius: 2)],
         ),
         child: ExcludeSemantics(
           child: Image.asset(

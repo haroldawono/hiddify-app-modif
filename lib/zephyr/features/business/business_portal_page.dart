@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hiddify/zephyr/core/zephyr_config.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Espace professionnel intégré à l'application : authentification Zéphyr,
 /// séparation stricte des rôles et appels au backend (jamais au panel X-Net).
@@ -54,7 +54,7 @@ class _BusinessPortalPageState extends State<BusinessPortalPage> {
     if (saved == null || saved.isEmpty) return;
     _token = saved;
     try {
-      final me = Map<String, dynamic>.from(await _request('v1/me'));
+      final me = Map<String, dynamic>.from(await _request('v1/me') as Map);
       if (!mounted) return;
       setState(() => _me = me);
       await _loadTab(0);
@@ -88,12 +88,12 @@ class _BusinessPortalPageState extends State<BusinessPortalPage> {
       final result = Map<String, dynamic>.from(await _request(
         'v1/reseller/login', method: 'POST', auth: false,
         body: {'username': _username.text.trim(), 'password': _password.text},
-      ));
+      ) as Map);
       final token = result['token'] as String?;
       if (token == null || token.isEmpty) throw StateError('Session non fournie.');
       _token = token;
       await _storage.write(key: 'zephyr_business_token', value: token);
-      final me = Map<String, dynamic>.from(await _request('v1/me'));
+      final me = Map<String, dynamic>.from(await _request('v1/me') as Map);
       if (!mounted) return;
       setState(() { _me = me; _password.clear(); _tab = 0; });
       await _loadTab(0);
@@ -201,7 +201,7 @@ class _BusinessPortalPageState extends State<BusinessPortalPage> {
       final result = Map<String, dynamic>.from(await _request('v1/reseller/customers', method: 'POST', body: {
         'deviceCode': values[0].trim().toUpperCase(), 'customerName': values[1].trim(), 'planName': values[2].trim(),
         'gigabytes': double.tryParse(values[3]) ?? -1, 'days': int.tryParse(values[4]) ?? -1, 'network': 'MTN',
-      }));
+      }) as Map);
       final key = result['activationKey']?.toString() ?? '';
       if (!mounted) return;
       await showDialog<void>(context: context, builder: (context) => AlertDialog(
@@ -262,12 +262,14 @@ class _BusinessPortalPageState extends State<BusinessPortalPage> {
 
   Widget _dashboard() {
     final d = _data is Map ? Map<String, dynamic>.from(_data as Map) : <String, dynamic>{};
-    if (_admin) return Column(children: [
+    if (_admin) {
+      return Column(children: [
       _metric('Clients enregistrés', d['customers'] ?? '—'),
       _metric('Forfaits actifs', d['activePlans'] ?? '—'),
       _metric('Revendeurs actifs', d['resellers'] ?? '—'),
       _card(title: 'Connexion X-Net', child: Row(children: [Icon(d['vpnConfigured'] == true ? Icons.check_circle : Icons.warning_amber, color: d['vpnConfigured'] == true ? Colors.green : Colors.orange), const SizedBox(width: 8), Expanded(child: Text(d['vpnConfigured'] == true ? 'Liaison configurée. Les opérations réelles restent soumises aux réponses du panel.' : 'Liaison X-Net non configurée : les ventes sont bloquées côté serveur.'))])),
     ]);
+    }
     return Column(children: [
       _metric('Stock disponible', _bytes(d['stockBytes'])),
       _metric('Stock reçu au total', _bytes(d['receivedBytes'])),

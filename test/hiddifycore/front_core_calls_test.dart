@@ -191,7 +191,7 @@ class _Front extends Service {
     $addMethod(
       ServiceMethod<CloseRequest, Empty>(
         'Close',
-        (call, request) async => Empty(),
+        (call, request) => Empty(),
         false,
         false,
         CloseRequest.fromBuffer,
@@ -201,7 +201,7 @@ class _Front extends Service {
     $addMethod(
       ServiceMethod<ConfigInspectRequest, ConfigInspectResponse>(
         'ConfigInspect',
-        (call, request) async => ConfigInspectResponse(publicKey: name),
+        (call, request) => ConfigInspectResponse(publicKey: name),
         false,
         false,
         ConfigInspectRequest.fromBuffer,

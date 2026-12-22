@@ -390,7 +390,7 @@ void main() {
   });
 
   // hiddify-core proxy_filter: a routing rule's group is shown next to the main one, and picked in
-  testWidgets('the page switches between the main group and a routing rule\'s', (tester) async {
+  testWidgets("the page switches between the main group and a routing rule's", (tester) async {
     await open(tester);
     const rule = '🇩🇪 §rule-1§';
     OutboundGroupList list({bool withRule = true}) => OutboundGroupList(

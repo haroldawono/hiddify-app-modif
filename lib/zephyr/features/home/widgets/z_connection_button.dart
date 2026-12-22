@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
 import 'package:hiddify/zephyr/widgets/z_logo_mark.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Bouton de connexion circulaire avec tous les états (déconnecté, connexion,
 /// connecté, déconnexion, erreur).
@@ -82,6 +81,7 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
   }
 
   Widget _disconnectedCircle() {
+    final accent = Theme.of(context).colorScheme.primary;
     return Semantics(
       button: true,
       label: widget.text,
@@ -99,16 +99,18 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
             ),
             border: Border.all(color: Colors.white.withValues(alpha: 0.12), width: 1.5),
             boxShadow: [
-              BoxShadow(color: ZColors.accent.withValues(alpha: 0.15), blurRadius: 30, spreadRadius: 2),
+              BoxShadow(color: accent.withValues(alpha: 0.15), blurRadius: 30, spreadRadius: 2),
             ],
           ),
-          child: Center(child: ZLogoMark(size: widget.size * 0.42)),
+          child: Center(child: Opacity(opacity: 0.92, child: ZLogoMark(size: widget.size * 0.42))),
         ),
       ),
     );
   }
 
   Widget _connectingCircle() {
+    final accent = Theme.of(context).colorScheme.primary;
+    final accent2 = Theme.of(context).colorScheme.secondary;
     return Semantics(
       button: true,
       label: widget.text,
@@ -122,18 +124,21 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
             color: ZColors.bg1,
             border: Border.all(color: Colors.white.withValues(alpha: 0.12), width: 1.5),
             boxShadow: [
-              BoxShadow(color: ZColors.accent.withValues(alpha: 0.2), blurRadius: 40, spreadRadius: 2),
+              BoxShadow(color: accent.withValues(alpha: 0.2), blurRadius: 40, spreadRadius: 2),
             ],
           ),
           child: ClipOval(
             child: SizedBox.expand(
               child: DecoratedBox(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   gradient: SweepGradient(
-                    colors: [ZColors.accent, ZColors.accent2, ZColors.accent],
+                    colors: [accent, accent2, accent],
                   ),
                 ),
-                child: const IgnorePointer(child: ColoredBox(color: Colors.transparent)),
+                child: Stack(alignment: Alignment.center, children: [
+                  const IgnorePointer(child: ColoredBox(color: Colors.transparent)),
+                  Opacity(opacity: 0.9, child: ZLogoMark(size: widget.size * 0.42)),
+                ]),
               ),
             ),
           ).animate().rotate(duration: 2400.milliseconds, curve: Curves.linear),
@@ -143,6 +148,8 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
   }
 
   Widget _connectedCircle() {
+    final accent = Theme.of(context).colorScheme.primary;
+    final accent2 = Theme.of(context).colorScheme.secondary;
     final d = widget.connectedDuration;
     final durationText = d != null
         ? '${d.inHours.toString().padLeft(2, '0')}:${d.inMinutes.remainder(60).toString().padLeft(2, '0')}:${d.inSeconds.remainder(60).toString().padLeft(2, '0')}'
@@ -160,13 +167,13 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
           height: widget.size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [ZColors.accent, ZColors.accent2],
+              colors: [accent, accent2],
             ),
             boxShadow: [
-              BoxShadow(color: ZColors.accent2.withValues(alpha: 0.45), blurRadius: 60, spreadRadius: 4),
+              BoxShadow(color: accent2.withValues(alpha: 0.45), blurRadius: 60, spreadRadius: 4),
             ],
           ),
           child: Stack(
@@ -182,14 +189,14 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: ZColors.accent2.withValues(alpha: 0.25 * (1.0 - wave)),
+                        color: accent2.withValues(alpha: 0.25 * (1.0 - wave)),
                         width: 2,
                       ),
                     ),
                   );
                 },
               ),
-              const ZLogoMark(size: 90),
+              const Opacity(opacity: 0.92, child: ZLogoMark(size: 90)),
               Positioned.fill(
                 child: Align(
                   alignment: Alignment.bottomCenter,
@@ -240,7 +247,7 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
               BoxShadow(color: ZColors.error.withValues(alpha: 0.3), blurRadius: 48),
             ],
           ),
-          child: Center(child: ZLogoMark(size: widget.size * 0.42)),
+          child: Center(child: Opacity(opacity: 0.92, child: ZLogoMark(size: widget.size * 0.42))),
         ),
       ),
     );

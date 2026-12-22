@@ -201,7 +201,7 @@ abstract final class ProfileCredentials {
     return changed ? const JsonEncoder.withIndent('  ').convert(after.$1) : newJson;
   }
 
-  static final _peerFingerprint = RegExp(r'peer-fingerprint ((?:[0-9A-F]{2}:){31}[0-9A-F]{2})');
+  static final _peerFingerprint = RegExp('peer-fingerprint ((?:[0-9A-F]{2}:){31}[0-9A-F]{2})');
 
   /// The server certificate an OpenVPN endpoint does not trust, from its error: the fingerprint it
   /// offers to pin, canonical; null when the error is another.

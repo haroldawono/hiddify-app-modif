@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/features/activation/license_key_formatter.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,7 +22,7 @@ class ZKeyField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borderColor = hasError ? ZColors.error : ZColors.accent;
+    final borderColor = hasError ? ZColors.error : Theme.of(context).colorScheme.primary;
     return TextField(
       controller: controller,
       focusNode: focusNode,
@@ -35,7 +34,6 @@ class ZKeyField extends StatelessWidget {
       onChanged: onChanged,
       onSubmitted: onSubmitted,
       inputFormatters: const [LicenseKeyTextInputFormatter()],
-      maxLines: 1,
       style: const TextStyle(
         fontFamily: 'Sora',
         fontSize: 24,

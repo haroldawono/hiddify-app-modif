@@ -31,6 +31,7 @@ import 'package:hiddify/features/system_tray/notifier/system_tray_notifier.dart'
 import 'package:hiddify/features/window/widget/window_wrapper.dart';
 import 'package:hiddify/hiddifycore/hiddify_core_service_provider.dart';
 import 'package:hiddify/utils/utils.dart';
+import 'package:hiddify/zephyr/core/zephyr_accent_provider.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/domain/zephyr_flags.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -70,6 +71,7 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
     final locale = ref.watch(localePreferencesProvider);
     // read by bootstrap before the first frame, so the app does not start in the default blue (#2862)
     final upgrader = ref.watch(upgraderProvider);
+    final zephyrAccent = ZephyrTheme.accentFor(ref.watch(zephyrAccentProvider));
     // A window moved to a display of its own (DeX, an external monitor) or back changes what
     // the device is without a restart, so the form factor read at startup goes stale: ask again
     // whenever the window changes. A changed answer rebuilds this widget and, through
@@ -188,8 +190,8 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
                 localizationsDelegates: appLocalizationsDelegates,
                 debugShowCheckedModeBanner: false,
                 themeMode: ThemeMode.dark,
-                theme: ZephyrTheme.darkTheme(),
-                darkTheme: ZephyrTheme.darkTheme(),
+                theme: ZephyrTheme.lightTheme(accent: zephyrAccent),
+                darkTheme: ZephyrTheme.darkTheme(accent: zephyrAccent),
                 title: 'Zéphyr',
                 builder: (context, child) {
                   final theme = Theme.of(context);

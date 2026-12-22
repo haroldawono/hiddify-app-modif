@@ -47,9 +47,7 @@ final homeWidgetSnapshotProvider = Provider<String?>((ref) {
     }),
   );
   // the update button beside the profile turns while the subscription updates, as in the app
-  final updating = profile != null && profile.remote
-      ? ref.watch(updateProfileNotifierProvider(profile.id).select((u) => u.isLoading))
-      : false;
+  final updating = (profile != null && profile.remote) && ref.watch(updateProfileNotifierProvider(profile.id).select((u) => u.isLoading));
   final proxy = running
       ? ref.watch(
           activeProxyCardProvider.select((card) {

@@ -142,7 +142,7 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
   };
 
   Future<void> _openSupport() async {
-    final uri = Uri.tryParse(ZephyrConfig.supportWhatsApp);
+    final uri = Uri.tryParse(ZephyrConfig.supportWhatsAppUrl);
     if (uri == null) return;
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
@@ -244,7 +244,7 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
                           TextButton(
                             onPressed: isLoading || isSuccess ? null : _pasteKey,
                             style: TextButton.styleFrom(
-                              foregroundColor: ZColors.accent2,
+                              foregroundColor: Theme.of(context).colorScheme.secondary,
                               minimumSize: const Size(48, 48),
                               padding: const EdgeInsets.symmetric(horizontal: 8),
                             ),
@@ -253,7 +253,7 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
                           TextButton(
                             onPressed: isLoading || isSuccess ? null : _clearKey,
                             style: TextButton.styleFrom(
-                              foregroundColor: ZColors.accent2,
+                              foregroundColor: Theme.of(context).colorScheme.secondary,
                               minimumSize: const Size(48, 48),
                               padding: const EdgeInsets.symmetric(horizontal: 8),
                             ),
@@ -308,7 +308,7 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
                       TextButton(
                         onPressed: _openSupport,
                         style: TextButton.styleFrom(
-                          foregroundColor: ZColors.accent2,
+                          foregroundColor: Theme.of(context).colorScheme.secondary,
                           minimumSize: const Size(48, 48),
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                         ),
@@ -337,13 +337,13 @@ class _ActivationSuccessMark extends StatelessWidget {
     return Semantics(
       label: label,
       child: CustomPaint(
-        painter: _SuccessRingPainter(progress),
+        painter: _SuccessRingPainter(progress, Theme.of(context).colorScheme.secondary),
         child: Center(
           child: Opacity(
             opacity: progress,
             child: Transform.scale(
               scale: 0.55 + 0.45 * progress,
-              child: Icon(Icons.check_rounded, size: 42, color: ZColors.accent2),
+              child: Icon(Icons.check_rounded, size: 42, color: Theme.of(context).colorScheme.secondary),
             ),
           ),
         ),
@@ -353,9 +353,10 @@ class _ActivationSuccessMark extends StatelessWidget {
 }
 
 class _SuccessRingPainter extends CustomPainter {
-  const _SuccessRingPainter(this.progress);
+  const _SuccessRingPainter(this.progress, this.color);
 
   final double progress;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -364,10 +365,10 @@ class _SuccessRingPainter extends CustomPainter {
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2 + (1 - progress) * 2
-      ..color = ZColors.accent2.withValues(alpha: 0.28 + (1 - progress) * 0.55);
+      ..color = color.withValues(alpha: 0.28 + (1 - progress) * 0.55);
     canvas.drawCircle(center, radius, paint);
   }
 
   @override
-  bool shouldRepaint(covariant _SuccessRingPainter oldDelegate) => oldDelegate.progress != progress;
+  bool shouldRepaint(covariant _SuccessRingPainter oldDelegate) => oldDelegate.progress != progress || oldDelegate.color != color;
 }

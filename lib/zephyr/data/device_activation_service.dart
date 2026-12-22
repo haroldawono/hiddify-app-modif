@@ -1,7 +1,8 @@
 import 'dart:math';
+
 import 'package:dio/dio.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hiddify/zephyr/core/zephyr_config.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const zephyrDeviceCodeKey = 'zephyr_device_code';
 
@@ -44,5 +45,7 @@ class DeviceActivationResult {
   final String code;
   final String status;
   final Map<String, dynamic> data;
-  bool get isActive => status == 'active';
+  /// A code match only confirms that a reseller registered this identifier.
+  /// It never authenticates a session or grants VPN access.
+  bool get isAssociated => status == 'associated';
 }

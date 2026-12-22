@@ -1,4 +1,4 @@
-﻿name: hiddify
+name: hiddify
 description: Cross Platform Multi Protocol Proxy Frontend.
 publish_to: "none"
 version: 6.0.0+60000
@@ -127,6 +127,7 @@ dependencies:
   zxing2: ^0.2.4
   dbus: ^0.7.15
 
+  material_color_utilities: any
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -248,4 +249,3 @@ sentry:
   upload_sources: true
   log_level: info
   ignore_missing: true
-

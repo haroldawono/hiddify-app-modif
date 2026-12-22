@@ -43,11 +43,11 @@ class LicenseKeyTextInputFormatter extends TextInputFormatter {
 
   int _formattedOffset(String input, int oldOffset, int maxFormattedLength) {
     if (oldOffset < 0) return maxFormattedLength;
-    final end = oldOffset.clamp(0, input.length).toInt();
+    final end = oldOffset.clamp(0, input.length);
     final beforeCaret = input.substring(0, end).replaceAll(RegExp('[^A-Za-z0-9]'), '').length;
-    final count = beforeCaret.clamp(0, 12).toInt();
+    final count = beforeCaret.clamp(0, 12);
     if (count == 0) return 0;
     final dashes = (count - 1) ~/ 4;
-    return (count + dashes).clamp(0, maxFormattedLength).toInt();
+    return (count + dashes).clamp(0, maxFormattedLength);
   }
 }

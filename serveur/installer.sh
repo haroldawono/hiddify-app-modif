@@ -50,16 +50,18 @@ sh -n serveur/installer.sh
 mkdir -p "$APP"
 install -o root -g root -m 0750 "$BASE/serveur/zephyr_api.py" "$APP/zephyr_api.py.new"
 install -o root -g root -m 0640 "$BASE/serveur/panel.html" "$APP/panel.html.new"
+install -o root -g root -m 0640 "$BASE/serveur/iphone.html" "$APP/iphone.html.new"
 install -o root -g root -m 0750 "$BASE/serveur/provision_admin.py" "$APP/provision_admin.py.new"
 install -o root -g root -m 0750 "$BASE/serveur/check_xnet.py" "$APP/check_xnet.py.new"
 install -o root -g root -m 0640 "$BASE/serveur/test_zephyr_api.py" "$APP/test_zephyr_api.py.new"
 mv -f "$APP/zephyr_api.py.new" "$APP/zephyr_api.py"
 mv -f "$APP/panel.html.new" "$APP/panel.html"
+mv -f "$APP/iphone.html.new" "$APP/iphone.html"
 mv -f "$APP/provision_admin.py.new" "$APP/provision_admin.py"
 mv -f "$APP/check_xnet.py.new" "$APP/check_xnet.py"
 mv -f "$APP/test_zephyr_api.py.new" "$APP/test_zephyr_api.py"
 chmod 750 "$APP/zephyr_api.py" "$APP/provision_admin.py" "$APP/check_xnet.py"
-chmod 640 "$APP/panel.html" "$APP/test_zephyr_api.py"
+chmod 640 "$APP/panel.html" "$APP/iphone.html" "$APP/test_zephyr_api.py"
 
 PORT=$(python3 - "$ENV_FILE" <<'PY'
 import sys

@@ -7,7 +7,7 @@
 
 Vous aviez raison de signaler une confusion. Le code avait réutilisé `PANEL_ADMIN_USER` et `PANEL_ADMIN_PASSWORD` pour créer automatiquement, dans SQLite, un compte administrateur de l’espace Web Zéphyr. C’était incorrect : ces variables sont les identifiants du panel VPN externe et ne doivent pas créer un deuxième compte Zéphyr. Cette création automatique a été supprimée et un test la vérifie.
 
-Le panneau Zéphyr conserve sa propre authentification locale par comptes `accounts` (administrateur/revendeur). Les comptes qui existent déjà dans la base migrée sont conservés. Les identifiants 3x-ui/X-Net ne sont plus copiés implicitement comme compte Zéphyr. Aucun nouveau compte 3x-ui n’a été demandé ni créé. Pour une base Zéphyr vide, une procédure explicite de provisionnement d’un administrateur Zéphyr reste à définir ; elle n’est pas fournie dans ce point d’arrêt.
+Le panneau Zéphyr conserve sa propre authentification locale par comptes `accounts` (administrateur/revendeur). Les comptes qui existent déjà dans la base migrée sont conservés. Les identifiants 3x-ui/X-Net ne sont plus copiés implicitement comme compte Zéphyr. Aucun nouveau compte 3x-ui n’a été demandé ni créé. Pour une base Zéphyr vide, le script `serveur/provision_admin.py` permet de créer explicitement le premier administrateur avec saisie interactive du mot de passe. Il refuse de créer un doublon et n'utilise jamais les identifiants X-Net.
 
 Le relevé fourni (`/home/ubuntu/lot2-work/resources/res-vps-app/releve-20261222-2041.tar.gz`) a permis de confirmer les éléments suivants, sans connexion au VPS :
 
@@ -24,10 +24,18 @@ Le projet contient les changements déjà effectués dans l’application Flutte
 
 Ces changements ne valent pas validation complète de l’application. En particulier, la migration ne prétend pas retrouver un client X-Net historique quand aucune correspondance vérifiable n’est fournie.
 
+## Corrections complémentaires de cette reprise
+
+- Le endpoint public de statut appareil ne divulgue plus le nom du client, les forfaits, le statut d'un abonnement ou une clé active sur la seule connaissance d'un code `ZP-XXXXXX`. Le code sert à rapprocher un appareil d'un dossier, pas à authentifier ni à ouvrir le VPN.
+- L'écran d'accueil ne traite plus un code associé comme une activation. Le client doit toujours présenter une clé valide ; seul le ticket sécurisé délivré par l'API établit une session.
+- La restauration de session fictive basée sur `restored-user` / `restored-session` a été retirée. La restauration utilise le ticket dans `flutter_secure_storage`, puis le rafraîchissement serveur.
+- Analytics et le changement de fréquence Android sont différés après le premier `runApp`. Les initialisations de plus de 500 ms et tout dépassement du budget de 3 secondes sont journalisés.
+- `flutter_secure_storage: ^11.2.0` est déjà la version déclarée dans `pubspec.yaml`; aucune mise à jour supplémentaire n'est appliquée.
+
 ## Validations effectuées dans le sandbox
 
 - `python3 -m py_compile serveur/zephyr_api.py serveur/test_zephyr_api.py` : réussi.
-- `python3 -m unittest -v serveur/test_zephyr_api.py` : **11 tests réussis**, dont migration depuis le schéma Lot 1, séparation des identifiants, forfaits multiples, isolation revendeur, statut appareil, endpoint iPhone et chargement de la page par la fonction API.
+- `python3 -m unittest -v serveur/test_zephyr_api.py` : **16 tests réussis**, dont migration depuis le schéma Lot 1, séparation des identifiants, forfaits multiples, isolation revendeur, statut appareil non divulgateur, endpoint iPhone et chargement de la page par la fonction API.
 - `sh -n serveur/installer.sh` : réussi.
 - `node --check` sur le JavaScript extrait du panneau : réussi.
 - Le fichier `panel.html` ne contient pas le libellé « Simulé ».
@@ -41,7 +49,7 @@ Les tests API emploient un faux adaptateur X-Net local. Le test de chargement HT
 3. **X-Net réel :** aucune requête authentifiée n’a été faite contre le serveur fourni. Le contrat des payloads, les statuts/réponses et l’inbound réellement utilisé restent à vérifier en lecture contrôlée, sans modifier le panel.
 4. **VPN réel :** aucune clé n’a été activée sur l’instance, aucun appareil n’a établi de tunnel, aucune session sing-box n’a été observée et aucun trafic réel n’a été mesuré. Le test local du faux adaptateur ne prouve pas ces points.
 5. **Déploiement :** aucun fichier VPS, Caddy, X-Net, sing-box, compte ou service distant n’a été modifié. L’installeur demeure non exécuté ; son exécution demande une autorisation de déploiement distincte.
-6. **Authentification Zéphyr vide :** les comptes existants sont migrés, mais le démarrage d’une base vide ne provisionne pas encore un compte de gestion Zéphyr de manière explicite et sécurisée.
+6. **Authentification Zéphyr vide :** le premier compte admin doit être créé explicitement avec `serveur/provision_admin.py`; le script est livré mais son exécution sur le VPS n'a pas été effectuée.
 
 **Conclusion obligatoire :** ce ZIP est un point d’arrêt corrigé à examiner, pas une version certifiée ni une livraison de lot terminée. Ne pas annoncer la fin du Lot 2 avant les validations Flutter, panneau navigateur et tunnel/compteurs VPN réels.
 

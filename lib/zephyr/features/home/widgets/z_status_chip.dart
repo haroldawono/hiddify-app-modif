@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
-
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Puce d'état avec point de couleur.
 class ZStatusChip extends StatelessWidget {
@@ -11,7 +10,7 @@ class ZStatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? ZColors.accent2 : ZColors.textSecondary;
+    final color = active ? Theme.of(context).colorScheme.secondary : ZColors.textSecondary;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(

@@ -25,7 +25,7 @@ void main() {
       (await dao.watchAll(sort: ProfilesSort.manual, sortMode: SortMode.ascending).first).map((e) => e.id).toList();
 
   test('profiles added after the user reordered come after the ordered ones', () async {
-    await add('A', updated: DateTime(2026, 1));
+    await add('A', updated: DateTime(2026));
     await add('B', updated: DateTime(2026, 2));
     await add('C', updated: DateTime(2026, 3));
     await dao.setSortIndexes({'C': 0, 'A': 1, 'B': 2});
@@ -36,7 +36,7 @@ void main() {
   });
 
   test('without any order saved, the manual order is the newest first', () async {
-    await add('A', updated: DateTime(2026, 1));
+    await add('A', updated: DateTime(2026));
     await add('C', updated: DateTime(2026, 3));
     await add('B', updated: DateTime(2026, 2));
 
@@ -44,7 +44,7 @@ void main() {
   });
 
   test('the active profile stays first in the manual order', () async {
-    await add('A', updated: DateTime(2026, 1));
+    await add('A', updated: DateTime(2026));
     await add('B', updated: DateTime(2026, 2), active: true);
     await dao.setSortIndexes({'A': 0});
 
@@ -52,7 +52,7 @@ void main() {
   });
 
   test('saving the order changes only the sort index', () async {
-    await add('A', updated: DateTime(2026, 1), active: true);
+    await add('A', updated: DateTime(2026), active: true);
     await dao.setSortIndexes({'A': 5});
 
     final row = await (db.select(db.profileEntries)..where((t) => t.id.equals('A'))).getSingle();
@@ -62,9 +62,8 @@ void main() {
   });
 
   test('an unknown id is ignored', () async {
-    await add('A', updated: DateTime(2026, 1));
+    await add('A', updated: DateTime(2026));
     await dao.setSortIndexes({'gone': 0});
     expect(await manualOrder(), ['A']);
   });
 }
-

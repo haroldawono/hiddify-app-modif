@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Zéphyr — Connexion iPhone</title>
+  <style>
+    :root{color-scheme:dark;--bg:#050a18;--surface:#10121c;--text:#eaf2ff;--muted:#9fb2d6;--accent:#3e8bff;--cyan:#5de0ff;--danger:#ff7a7a}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;padding:28px 16px;background:radial-gradient(ellipse at 50% 0,#10204a 0,#050a18 65%);color:var(--text);font:15px system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;place-items:center}
+    main{width:min(100%,460px)}.brand{text-align:center;margin-bottom:22px}.mark{width:74px;height:74px;border:1px solid #ffffff25;border-radius:24px;margin:0 auto 14px;display:grid;place-items:center;background:#ffffff0b;box-shadow:0 12px 50px #3e8bff25}.paw{width:44px;height:44px;display:block;fill:none;stroke:var(--cyan);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}h1{font-size:25px;margin:0;font-weight:750;letter-spacing:-.5px}.sub{color:var(--muted);margin:8px 0 0;line-height:1.5}
+    .card{background:#10121cdd;border:1px solid #ffffff20;border-radius:24px;padding:22px;box-shadow:0 18px 60px #0005;backdrop-filter:blur(18px)}label{display:block;font-weight:650;margin-bottom:8px}input,textarea{width:100%;border:1px solid #ffffff2b;background:#080e1d;color:var(--text);border-radius:14px;padding:15px;font:600 16px ui-monospace,monospace;outline:none}input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px #3e8bff25}.hint{font-size:12px;color:var(--muted);line-height:1.5;margin:8px 0 18px}.btn{width:100%;border:0;border-radius:14px;padding:15px 18px;font-weight:750;font-size:15px;color:#06101e;background:linear-gradient(110deg,var(--accent),var(--cyan));cursor:pointer}.btn:disabled{opacity:.55;cursor:wait}.error{color:var(--danger);font-size:13px;margin-top:12px}.result{display:none;margin-top:18px}.result h2{font-size:17px;margin:0 0 8px}.result p{color:var(--muted);font-size:13px;line-height:1.5}.link{font-size:12px;line-height:1.5;overflow-wrap:anywhere;max-height:125px;resize:vertical;margin:10px 0 12px}.copy{background:#ffffff10;color:var(--text);border:1px solid #ffffff25;border-radius:12px;padding:13px;width:100%;font-weight:700}.note{font-size:12px;color:var(--muted);text-align:center;line-height:1.6;margin:18px 8px 0}.hidden{display:none!important}
+  </style>
+</head>
+<body>
+<main>
+  <header class="brand"><div class="mark"><svg class="paw" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><ellipse cx="32" cy="42" rx="11" ry="8"/><ellipse cx="16" cy="27" rx="4.5" ry="7" transform="rotate(-20 16 27)"/><ellipse cx="26" cy="19" rx="4.5" ry="7" transform="rotate(-8 26 19)"/><ellipse cx="38" cy="19" rx="4.5" ry="7" transform="rotate(8 38 19)"/><ellipse cx="48" cy="27" rx="4.5" ry="7" transform="rotate(20 48 27)"/></svg></div><h1>Zéphyr sur iPhone</h1><p class="sub">Récupère ton lien de connexion et ajoute-le à ton application VPN compatible.</p></header>
+  <section class="card">
+    <form id="form" autocomplete="off">
+      <label for="key">Ta clé d’activation</label>
+      <input id="key" name="key" type="text" inputmode="text" maxlength="14" placeholder="XXXX-XXXX-XXXX" autocapitalize="characters" spellcheck="false" required>
+      <p class="hint">Saisis la clé que ton vendeur t’a remise. Le portail retrouve automatiquement le code appareil déjà associé : tu n’as aucun identifiant supplémentaire à créer.</p>
+      <button class="btn" id="submit" type="submit">Obtenir mon lien</button>
+      <p class="error" id="error" role="alert"></p>
+    </form>
+    <section class="result" id="result" aria-live="polite">
+      <h2>Ton lien de connexion est prêt</h2>
+      <p id="plan"></p>
+      <label for="profile">Lien à copier dans ton application VPN</label>
+      <textarea class="link" id="profile" readonly rows="4" spellcheck="false"></textarea>
+      <button class="copy" id="copy" type="button">Copier le lien</button>
+      <p>Sur ton iPhone : ouvre ton application VPN compatible, choisis l’ajout d’un profil depuis le presse-papiers, puis colle ce lien. Ne partage pas ce lien : il donne accès à ton forfait.</p>
+    </section>
+  </section>
+  <p class="note">Le portail ne crée pas de nouvel appareil et ne conserve pas ta clé dans le navigateur. Le lien est fourni par le serveur Zéphyr pour le forfait déjà préparé par ton vendeur.</p>
+</main>
+<script>
+(() => {
+  const form = document.getElementById('form');
+  const key = document.getElementById('key');
+  const submit = document.getElementById('submit');
+  const error = document.getElementById('error');
+  const result = document.getElementById('result');
+  const profile = document.getElementById('profile');
+  const plan = document.getElementById('plan');
+  const copy = document.getElementById('copy');
+  key.addEventListener('input', () => {
+    const raw = key.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    key.value = raw.match(/.{1,4}/g)?.join('-') ?? '';
+  });
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault(); error.textContent = ''; result.style.display = 'none';
+    const normalized = key.value.replace(/-/g, '');
+    if (normalized.length !== 12) { error.textContent = 'Entre une clé complète au format XXXX-XXXX-XXXX.'; return; }
+    submit.disabled = true; submit.textContent = 'Préparation du lien…';
+    try {
+      const response = await fetch('/v1/iphone', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:key.value})});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Impossible de préparer ce lien.');
+      if (!data.connectionProfile) throw new Error('Le serveur n’a pas retourné de lien de connexion.');
+      profile.value = data.connectionProfile;
+      plan.textContent = `${data.planName || 'Forfait Zéphyr'}${data.expiresAt ? ' · échéance : ' + new Date(data.expiresAt).toLocaleDateString('fr-FR') : ''}`;
+      key.value = ''; result.style.display = 'block';
+    } catch (e) { error.textContent = e.message || 'Erreur réseau. Réessaie.'; }
+    finally { submit.disabled = false; submit.textContent = 'Obtenir mon lien'; }
+  });
+  copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(profile.value); copy.textContent = 'Lien copié ✓'; }
+    catch (_) { profile.focus(); profile.select(); document.execCommand('copy'); copy.textContent = 'Lien copié ✓'; }
+  });
+})();
+</script>
+</body>
+</html>

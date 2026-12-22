@@ -140,7 +140,7 @@ void main() {
   });
 
   // #2855: four labelled buttons did not fit a phone, and the dialog stacked them in a column
-  testWidgets('on a phone the proxy\'s actions and Close share one row', (tester) async {
+  testWidgets("on a phone the proxy's actions and Close share one row", (tester) async {
     tester.view.physicalSize = const Size(360, 780);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

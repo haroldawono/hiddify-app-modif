@@ -3,21 +3,22 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/zephyr/domain/zephyr_flags.dart';
 import 'package:hiddify/zephyr/domain/zephyr_session.dart';
+import 'package:hiddify/zephyr/features/about/about_page.dart';
+import 'package:hiddify/zephyr/features/account/account_page.dart';
 import 'package:hiddify/zephyr/features/activation/activation_page.dart';
 import 'package:hiddify/zephyr/features/blocked/blocked_page.dart';
-import 'package:hiddify/zephyr/features/about/about_page.dart';
-import 'package:hiddify/zephyr/features/home/home_page.dart';
+import 'package:hiddify/zephyr/features/business/business_portal_page.dart';
+import 'package:hiddify/zephyr/features/gallery/zephyr_gallery_page.dart';
+import 'package:hiddify/zephyr/features/home/connection_journal_page.dart';
+import 'package:hiddify/zephyr/features/home/live_home_page.dart';
+import 'package:hiddify/zephyr/features/onboarding/iphone_portal_page.dart';
+import 'package:hiddify/zephyr/features/onboarding/welcome_page.dart';
+import 'package:hiddify/zephyr/features/settings/legal_pages.dart';
 import 'package:hiddify/zephyr/features/settings/settings_page.dart';
-import 'package:hiddify/zephyr/features/account/account_page.dart';
+import 'package:hiddify/zephyr/features/sharing/sharing_page.dart';
+import 'package:hiddify/zephyr/features/splash/splash_page.dart';
 import 'package:hiddify/zephyr/features/support/support_page.dart';
 import 'package:hiddify/zephyr/features/support/tools_pages.dart';
-import 'package:hiddify/zephyr/features/sharing/sharing_page.dart';
-import 'package:hiddify/zephyr/features/home/live_home_page.dart';
-import 'package:hiddify/zephyr/features/splash/splash_page.dart';
-import 'package:hiddify/zephyr/features/gallery/zephyr_gallery_page.dart';
-import 'package:hiddify/zephyr/features/onboarding/welcome_page.dart';
-import 'package:hiddify/zephyr/features/onboarding/iphone_portal_page.dart';
-import 'package:hiddify/zephyr/features/business/business_portal_page.dart';
 
 /// Redirection basée sur l'état de session Zéphyr.
 /// - unknown → /splash
@@ -34,8 +35,11 @@ class ZephyrRedirect {
     if (location == target) return null;
     // Laisse le splash s'afficher jusqu'au bout : le SplashPage redirige après son animation de 600 ms.
     if (location == '/splash') return null;
-    if (location == '/business' || location == '/iphone') return null;
-    if (RegExp(r'^/(account|support|sharing)').hasMatch(location) &&
+    // L'activation est une route publique : un utilisateur déconnecté doit pouvoir saisir sa clé.
+    // Sans cette exception, /activation est immédiatement redirigée vers /welcome et le bouton
+    // semble ne rien faire.
+    if (location == '/activation' || location == '/business' || location == '/iphone') return null;
+    if (RegExp('^/(account|support|sharing)').hasMatch(location) &&
         (session.status == ZephyrSessionStatus.active || session.status == ZephyrSessionStatus.blocked)) {
       return null;
     }
@@ -47,7 +51,7 @@ class ZephyrRedirect {
         return target;
       case ZephyrSessionStatus.active:
         // Les pages Zéphyr secondaires sont disponibles une fois la session active.
-        if (location == '/home' || location == '/settings' || location == '/about' || location == '/zephyr-gallery') {
+        if (location == '/home' || location == '/settings' || location == '/journal' || location == '/legal/terms' || location == '/legal/privacy' || location == '/about' || location == '/zephyr-gallery') {
           return null;
         }
         return target;
@@ -80,6 +84,9 @@ class ZephyrRouter {
     GoRoute(path: '/home', builder: (context, state) => const LiveHomePage()),
     GoRoute(path: '/blocked', builder: (context, state) => const BlockedPage()),
     GoRoute(path: '/settings', builder: (context, state) => const SettingsPage()),
+    GoRoute(path: '/journal', builder: (context, state) => const ConnectionJournalPage()),
+    GoRoute(path: '/legal/terms', builder: (context, state) => const TermsPage()),
+    GoRoute(path: '/legal/privacy', builder: (context, state) => const PrivacyPage()),
     GoRoute(path: '/account', builder: (context, state) => const AccountPage()),
     GoRoute(path: '/support', builder: (context, state) => const SupportPage()),
     GoRoute(path: '/support/diagnostic', builder: (context, state) => const DiagnosticPage()),

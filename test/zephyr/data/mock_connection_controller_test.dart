@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:hiddify/zephyr/core/connection_controller.dart';
 import 'package:hiddify/zephyr/data/mock_connection_controller.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
 
@@ -9,7 +8,7 @@ void main() {
     late MockConnectionController controller;
 
     setUp(() {
-      controller = MockConnectionController(clock: () => DateTime(2027, 1, 15, 12, 0, 0));
+      controller = MockConnectionController(clock: () => DateTime(2027, 1, 15, 12));
     });
 
     tearDown(() {
@@ -31,7 +30,7 @@ void main() {
 
       await Future<void>.delayed(const Duration(milliseconds: 1600));
       expect(controller.status, ConnectionStatus.connected);
-      expect(controller.connectedAt, DateTime(2027, 1, 15, 12, 0, 0));
+      expect(controller.connectedAt, DateTime(2027, 1, 15, 12));
     });
 
     test('disconnect: disconnecting pendant 0,6 s puis disconnected', () async {

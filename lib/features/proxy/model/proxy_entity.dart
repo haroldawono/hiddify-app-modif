@@ -44,7 +44,7 @@ const lowestGroupTag = 'lowest';
 const balanceGroupTag = 'balance';
 
 /// Whether [tag] is the group the core made for a routing rule's proxy filter, or one of its auto
-/// groups: the core marks them after their name, "<filter> §rule-1§" (hiddify-core route_rules.go).
+/// groups: the core marks them after their name, '\&lt;filter\&gt; §rule-1§' (hiddify-core route_rules.go).
 /// Its shown name is the filter, and its auto groups show as lowest and balance.
 bool isRuleGroupTag(String tag) => tag.contains('§rule-');
 

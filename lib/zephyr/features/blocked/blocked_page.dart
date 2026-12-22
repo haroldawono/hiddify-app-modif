@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/zephyr/core/zephyr_config.dart';
@@ -9,6 +8,7 @@ import 'package:hiddify/zephyr/widgets/z_glass_card.dart';
 import 'package:hiddify/zephyr/widgets/z_logo_mark.dart';
 import 'package:hiddify/zephyr/widgets/z_primary_button.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class BlockedPage extends ConsumerWidget {
@@ -87,12 +87,12 @@ class BlockedPage extends ConsumerWidget {
                     height: 56,
                     child: OutlinedButton(
                       onPressed: () async {
-                        final uri = Uri.tryParse(ZephyrConfig.supportWhatsApp);
+                        final uri = Uri.tryParse(ZephyrConfig.supportWhatsAppUrl);
                         if (uri != null) await launchUrl(uri, mode: LaunchMode.externalApplication);
                       },
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: ZColors.accent2,
-                        side: BorderSide(color: ZColors.accent2.withValues(alpha: 0.5)),
+                        foregroundColor: Theme.of(context).colorScheme.secondary,
+                        side: BorderSide(color: Theme.of(context).colorScheme.secondary.withValues(alpha: 0.5)),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       ),
                       child: Text(t.pages.blocked.contactSupport),

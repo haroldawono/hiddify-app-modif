@@ -28,7 +28,7 @@ abstract final class NativeSplash {
   /// once. Started by [preserve] and awaited, for a limited time, before the app runs.
   static Future<void> precacheLogo() => _logoCached ??= () async {
     // loadBytes itself keeps what it reads in svg.cache, under the key a logo widget asks for
-    await SvgAssetLoader(_logo).loadBytes(null);
+    await const SvgAssetLoader(_logo).loadBytes(null);
   }();
   static Future<void>? _logoCached;
 

@@ -5,7 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 class MockAccountService {
   MockAccountService({DateTime Function()? now}) : now = now ?? DateTime.now;
   static final instance = MockAccountService();
-  static const maxDevices = 10, extraPrice = 500, validity = Duration(minutes: 15);
+  static const maxDevices = 10;
+  static const extraPrice = 500;
+  static const validity = Duration(minutes: 15);
   final DateTime Function() now;
   String? cloneCode;
   DateTime? cloneEnd;

@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hiddify/features/hotkeys/model/hotkey.dart';
@@ -37,31 +36,31 @@ void main() {
 
     test('fromJson throws on a value that is not a hotkey', () {
       expect(() => Hotkey.fromJson('ctrl'), throwsFormatException);
-      expect(Hotkey.fromJson('ctrl+A'), Hotkey('A', {HotkeyModifier.ctrl}));
+      expect(Hotkey.fromJson('ctrl+A'), Hotkey('A', const {HotkeyModifier.ctrl}));
     });
   });
 
   group('Hotkey format', () {
     test('writes the modifiers in a fixed order, then the key, and reads it back', () {
-      final hotkey = Hotkey('H', {HotkeyModifier.meta, HotkeyModifier.shift, HotkeyModifier.ctrl, HotkeyModifier.alt});
+      final hotkey = Hotkey('H', const {HotkeyModifier.meta, HotkeyModifier.shift, HotkeyModifier.ctrl, HotkeyModifier.alt});
       expect(hotkey.toJson(), 'ctrl+alt+shift+meta+H');
       expect(Hotkey.tryParse(hotkey.toJson()), hotkey);
       for (final key in Hotkey.keys) {
-        final each = Hotkey(key, {HotkeyModifier.ctrl});
+        final each = Hotkey(key, const {HotkeyModifier.ctrl});
         expect(Hotkey.tryParse(each.toJson()), each, reason: key);
       }
     });
 
     test('the order of the modifiers does not make another hotkey', () {
-      final a = Hotkey('A', {HotkeyModifier.shift, HotkeyModifier.ctrl});
-      final b = Hotkey('A', {HotkeyModifier.ctrl, HotkeyModifier.shift});
+      final a = Hotkey('A', const {HotkeyModifier.shift, HotkeyModifier.ctrl});
+      final b = Hotkey('A', const {HotkeyModifier.ctrl, HotkeyModifier.shift});
       expect(a, b);
       expect(a.hashCode, b.hashCode);
-      expect(a == Hotkey('A', {HotkeyModifier.ctrl}), isFalse);
+      expect(a == Hotkey('A', const {HotkeyModifier.ctrl}), isFalse);
     });
 
     test('the channel map has the id, the key and the modifier names', () {
-      expect(Hotkey('F1', {HotkeyModifier.alt, HotkeyModifier.ctrl}).toChannel(2), {
+      expect(Hotkey('F1', const {HotkeyModifier.alt, HotkeyModifier.ctrl}).toChannel(2), {
         'id': 2,
         'key': 'F1',
         'modifiers': ['ctrl', 'alt'],
@@ -69,15 +68,15 @@ void main() {
     });
 
     test('shows the names of this platform', () {
-      final hotkey = Hotkey('K', {HotkeyModifier.ctrl, HotkeyModifier.meta});
+      final hotkey = Hotkey('K', const {HotkeyModifier.ctrl, HotkeyModifier.meta});
       expect(hotkey.present(TargetPlatform.windows), 'Ctrl+Win+K');
       expect(hotkey.present(TargetPlatform.linux), 'Ctrl+Super+K');
       expect(hotkey.present(TargetPlatform.macOS), 'Control+Command+K');
     });
 
     test('the constructor refuses what tryParse refuses', () {
-      expect(() => Hotkey('A', {}), throwsArgumentError);
-      expect(() => Hotkey('Enter', {HotkeyModifier.ctrl}), throwsArgumentError);
+      expect(() => Hotkey('A', const {}), throwsArgumentError);
+      expect(() => Hotkey('Enter', const {HotkeyModifier.ctrl}), throwsArgumentError);
     });
   });
 

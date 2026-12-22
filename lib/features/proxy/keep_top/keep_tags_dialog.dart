@@ -16,7 +16,6 @@ import 'package:hiddify/features/proxy/widget/upload_test_dialog.dart';
 import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:protobuf/protobuf.dart';
 
 /// How the picker's list is ordered.
 enum _Sort { profile, ping, download, upload }

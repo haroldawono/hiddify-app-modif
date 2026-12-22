@@ -20,7 +20,7 @@ typedef DesktopRefusal = String?;
 
 /// Connects, or disconnects a running or starting connection. With the kill switch's hold to stop,
 /// a disconnect only shows the window and says how to stop, and is refused.
-Future<DesktopRefusal> toggleConnectionFromDesktop(Ref ref) async {
+Future<DesktopRefusal> toggleConnectionFromDesktop(Ref ref) {
   final status = ref.read(connectionNotifierProvider).value;
   if (status != null && status is! Disconnected) return disconnectFromDesktop(ref);
   return connectFromDesktop(ref);

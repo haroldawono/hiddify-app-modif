@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
@@ -7,6 +6,7 @@ import 'package:hiddify/zephyr/domain/activation_models.dart';
 import 'package:hiddify/zephyr/features/home/home_page.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -40,7 +40,7 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         translationsProvider.overrideWith((ref) => AppLocale.en.build()),
-        sharedPreferencesProvider.overrideWith((ref) async => prefs),
+        sharedPreferencesProvider.overrideWith((ref) => prefs),
         zephyrSessionRepositoryProvider.overrideWithValue(repository),
       ],
       child: const MaterialApp(home: HomePage()),

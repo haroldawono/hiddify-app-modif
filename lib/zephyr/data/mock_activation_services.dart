@@ -1,11 +1,10 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:uuid/uuid.dart';
-
 import 'package:hiddify/zephyr/domain/activation_models.dart';
 import 'package:hiddify/zephyr/domain/activation_services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
 
 const _deviceIdPreferenceKey = 'zephyr_device_id';
 const _mockLatency = Duration(milliseconds: 900);
@@ -155,7 +154,7 @@ class MockLicenseService implements LicenseService {
   Future<LicenseSession?> refresh() async => null;
 
   @override
-  Future<LicenseSession> selectPlan(String subscriptionKey) async {
+  Future<LicenseSession> selectPlan(String subscriptionKey) {
     throw const ActivationException(ActivationError.server);
   }
 

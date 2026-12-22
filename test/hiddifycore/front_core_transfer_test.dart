@@ -11,10 +11,11 @@ import 'package:hiddify/hiddifycore/generated/v2/hcommon/common.pb.dart';
 import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart';
 import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore_service.pbgrpc.dart';
 import 'package:hiddify/hiddifycore/hiddify_core_service.dart';
-import 'test_grpc_server.dart';
 import 'package:hiddify/singbox/model/core_status.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'test_grpc_server.dart';
 
 /// Every download of the app runs in its own core. Going to the background closes that core, which
 /// would cancel a download still running (the update, a subscription just added): the close waits

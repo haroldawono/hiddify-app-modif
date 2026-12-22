@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
-
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Barre fixe en bas : compteur de coupures involontaires + icône d'info.
 class HomeBottomBar extends StatelessWidget {

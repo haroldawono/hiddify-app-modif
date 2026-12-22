@@ -15,7 +15,7 @@ class _FakeDeviceIdentity implements DeviceIdentity {
 MockLicenseService _service() => MockLicenseService(
   deviceIdentity: _FakeDeviceIdentity(),
   latency: Duration.zero,
-  clock: () => DateTime.utc(2026, 1, 1),
+  clock: () => DateTime.utc(2026),
 );
 
 void main() {

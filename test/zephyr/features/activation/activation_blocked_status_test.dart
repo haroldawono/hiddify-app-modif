@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
-import 'package:hiddify/gen/translations.g.dart';
 import 'package:hiddify/zephyr/data/activation_service_providers.dart';
 import 'package:hiddify/zephyr/data/mock_activation_services.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
@@ -38,10 +37,10 @@ void main() {
         ProviderScope(
           overrides: [
             translationsProvider.overrideWith((ref) => AppLocale.fr.build()),
-            sharedPreferencesProvider.overrideWith((ref) async => prefs),
+            sharedPreferencesProvider.overrideWith((ref) => prefs),
             zephyrSessionRepositoryProvider.overrideWithValue(repository),
             licenseServiceProvider.overrideWith(
-              (ref) async => MockLicenseService(deviceIdentity: MockDeviceIdentity(prefs), latency: Duration.zero),
+              (ref) => MockLicenseService(deviceIdentity: MockDeviceIdentity(prefs), latency: Duration.zero),
             ),
           ],
           child: MaterialApp.router(routerConfig: router),

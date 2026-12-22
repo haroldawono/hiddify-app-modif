@@ -129,12 +129,21 @@ class ApiTests(unittest.TestCase):
         refreshed = api.handle("/v1/refresh", "POST", {}, auth_headers(session["ticket"]))
         self.assertEqual(refreshed["sessionId"], session["sessionId"])
 
-    def test_device_status_uses_ticket_selected_plan_and_me_is_authenticated(self):
+    def test_device_status_is_identifier_only_and_me_is_authenticated(self):
         sold = self.create_plan(self.ra_token, "ZP-DEV246")
         session = api.handle("/v1/activate", "POST", {"key": sold["activationKey"], "deviceCode": "ZP-DEV246"})
         status = api.handle("/v1/device/status", "POST", {"deviceCode": "ZP-DEV246"})
-        self.assertEqual(status["activeKey"], session["activeKey"])
-        self.assertEqual(next(p["status"] for p in status["plans"] if p["id"] == sold["plan"]["id"]), "active")
+        self.assertEqual(status["status"], "associated")
+        self.assertEqual(status["deviceCode"], "ZP-DEV246")
+        self.assertFalse(status["canActivate"])
+        self.assertNotIn("customerName", status)
+        self.assertNotIn("plans", status)
+        self.assertNotIn("activeKey", status)
+        self.assertNotIn("ticket", status)
+        self.assertTrue(session["ticket"])
+        pending = api.handle("/v1/device/status", "POST", {"deviceCode": "ZP-XYZ789"})
+        self.assertEqual(pending["status"], "pending")
+        self.assertNotIn("plans", pending)
         self.assertEqual(api.handle("/v1/me", "GET", {}, auth_headers(self.ra_token))["username"], "reseller-a")
 
     def test_iphone_activation_and_panel_document_route(self):
@@ -142,6 +151,14 @@ class ApiTests(unittest.TestCase):
         result = api.handle("/v1/iphone", "POST", {"key": sold["activationKey"], "deviceCode": "ZP-IPH246"})
         self.assertEqual(result["deviceCode"], "ZP-IPH246")
         self.assertTrue(result["connectionProfile"].startswith("vless://"))
+        # L'utilisateur iPhone ne saisit pas un nouvel identifiant : la clé
+        # retrouve le code déjà préparé par le revendeur.
+        iphone_result = api.handle("/v1/iphone", "POST", {"key": sold["activationKey"]})
+        self.assertEqual(iphone_result["deviceCode"], "ZP-IPH246")
+        self.assertTrue(iphone_result["connectionProfile"].startswith("vless://"))
+        iphone_page = api.handle("/iphone", "GET")
+        self.assertEqual(iphone_page[0], "html")
+        self.assertIn(b"lien de connexion", iphone_page[1])
         response = api.handle("/", "GET")
         self.assertEqual(response[0], "html")
         self.assertIn(b"Espace de gestion", response[1])

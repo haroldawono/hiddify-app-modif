@@ -1,151 +1,95 @@
-# Guide opérationnel — Zéphyr Lot 2
+# Guide opérationnel — livraison Zéphyr Lot 2
 
-## 1. Télécharger le Lot 2
+## 1. Préparer le poste local
 
-Télécharger l’archive `zephyr-lot2-final.zip`, puis la décompresser dans un répertoire de travail. Le dossier `project/` contient l’application Flutter, l’API Python, le panneau web, l’installeur et la documentation.
+Extraire l’archive dans un nouveau dossier. Ne pas écraser le dépôt de développement ni inclure de fichier `.env`, de clé de signature ou de secret dans le ZIP.
 
-Ne pas lancer l’installeur depuis l’ordinateur de développement avec des identifiants de production. Le VPS fourni reste inchangé tant que la commande d’installation n’est pas exécutée explicitement.
+Depuis la racine `project` :
 
-## 2. Transférer le projet vers le VPS
-
-Depuis un poste Linux/macOS ou Windows avec OpenSSH :
-
-```bash
-scp zephyr-lot2-final.zip root@VPS:/tmp/
-ssh root@VPS
-mkdir -p /tmp/zephyr-lot2
-unzip -q /tmp/zephyr-lot2-final.zip -d /tmp/zephyr-lot2
-cd /tmp/zephyr-lot2/project
-```
-
-Remplacer `VPS` par l’adresse réelle du serveur. Vérifier que le fichier `serveur/zephyr_api.py` et `serveur/installer.sh` sont présents avant toute installation.
-
-## 3. Installer l’API et le panneau
-
-L’installeur crée le service systemd `zephyr-api.service`, conserve la base SQLite dans `/var/lib/zephyr-api/`, sauvegarde le Caddyfile et ajoute le domaine `zephyr.spectrezones.top` en reverse-proxy vers le port local de l’API.
-
-```bash
-export PANEL_ADMIN_USER='admin'
-export PANEL_ADMIN_PASSWORD='MOT_DE_PASSE_ADMIN_FORT'
-export PUBLIC_HOST='zephyr.spectrezones.top'
-sh serveur/installer.sh
-```
-
-Contrôles immédiats :
-
-```bash
-systemctl status zephyr-api.service --no-pager
-curl -fsS https://zephyr.spectrezones.top/health
-journalctl -u zephyr-api.service -n 100 --no-pager
-```
-
-L’installeur ne doit pas être utilisé pour remplacer X-Net ou sing-box. La partie VPS existante doit être sauvegardée avant déploiement et le Caddyfile doit être vérifié avec :
-
-```bash
-caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-```
-
-## 4. Créer le premier revendeur
-
-Se connecter à :
-
-```text
-https://zephyr.spectrezones.top/
-```
-
-Utiliser le compte administrateur défini par `PANEL_ADMIN_USER` et `PANEL_ADMIN_PASSWORD`. Dans **Revendeurs**, créer un compte avec un mot de passe d’au moins huit caractères et un stock initial en Go.
-
-Le revendeur crée ensuite un forfait avec :
-
-- le code appareil `ZP-XXXXXX` ;
-- le nom du client ;
-- le nom du forfait ;
-- les Go ;
-- la durée en jours ;
-- le réseau concerné.
-
-La réponse fournit la clé d’activation. La clé est le moyen principal d’activation. Le code appareil sert à préparer ou retrouver l’association automatique.
-
-## 5. Mettre à jour l’application sur l’ordinateur de développement
-
-```bash
-unzip -q zephyr-lot2-final.zip -d ~/zephyr-lot2
-cd ~/zephyr-lot2/project
+```sh
+flutter doctor -v
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
 flutter analyze
 flutter test
+flutter build apk --debug
 ```
 
-Pour Android :
+La version Flutter requise est celle déclarée dans `pubspec.yaml`. `flutter_secure_storage: ^11.2.0` est déjà fixé dans cette branche ; ne lance pas `flutter pub upgrade` pour résoudre un conflit sans examiner le graphe de dépendances et `pubspec.lock`.
 
-```bash
-flutter build apk --release
-# ou, pour une installation directe sur un appareil connecté
-flutter run --release
+## 2. Préparer une mise à jour du VPS
+
+Cette archive ne doit pas remplacer X-Net, sing-box, Caddy, les comptes ou la base existante. Le script `serveur/installer.sh` est une procédure de **mise à jour d'une installation Zéphyr déjà présente** : il refuse de fonctionner si `/etc/zephyr-api.env` ou `zephyr-api.service` est absent.
+
+Transférer l’archive vers `/tmp`, vérifier son SHA-256 sur les deux machines, puis tester son contenu avant toute installation :
+
+```sh
+unzip -t /tmp/zephyr-release.zip
+mkdir -m 700 /tmp/zephyr-release
+unzip -q /tmp/zephyr-release.zip -d /tmp/zephyr-release
+cd /tmp/zephyr-release/project
+python3 -m py_compile serveur/zephyr_api.py serveur/test_zephyr_api.py
+python3 -m unittest -v serveur/test_zephyr_api.py
+sh -n serveur/installer.sh
 ```
 
-Le endpoint de production est défini dans `lib/zephyr/core/zephyr_config.dart`. Vérifier qu’il correspond à :
+Les tests utilisent un adaptateur X-Net simulé. Ils ne prouvent pas que l'instance X-Net en production accepte les mêmes réponses ou opérations.
 
-```text
-https://zephyr.spectrezones.top
+## 3. Contrôles en lecture seule sur le VPS
+
+Avant de lancer le script, vérifier le service, son unité, la configuration et l'espace disque :
+
+```sh
+sudo systemctl status zephyr-api.service --no-pager
+sudo systemctl cat zephyr-api.service
+sudo systemctl show -p ExecStart --value zephyr-api.service
+sudo awk -F= '$1=="DB_PATH" {sub(/^[^=]*=/, ""); print}' /etc/zephyr-api.env
+sudo df -hT
+sudo free -h
 ```
 
-## 6. Tester le parcours complet
+Ne pas afficher ni copier le contenu complet de `/etc/zephyr-api.env` : il contient des secrets. Ne pas modifier `INBOUND_ID`, `PANEL_URL`, Caddy ou les identifiants X-Net à partir d'une supposition.
 
-### API
+## 4. Mise à jour de l'API et du panneau
 
-```bash
-curl -fsS https://zephyr.spectrezones.top/health
+Uniquement après sauvegarde vérifiée et autorisation explicite de déploiement :
+
+```sh
+cd /tmp/zephyr-release/project
+sudo sh serveur/installer.sh
 ```
 
-Depuis le panneau :
+Le script sauvegarde la configuration, le code courant et une copie SQLite cohérente, lance les tests isolés, met à jour les fichiers API/panneau et contrôle `/health`. Il ne configure pas un nouveau domaine, ne remplace pas les secrets, ne crée pas de compte Zéphyr et ne touche pas à X-Net, Caddy ou sing-box.
 
-1. se connecter en administrateur ;
-2. créer un revendeur ;
-3. se connecter en revendeur ;
-4. créer un forfait pour un code `ZP-XXXXXX` ;
-5. noter la clé retournée ;
-6. vérifier le forfait dans la liste clients ;
-7. essayer une route administrateur avec le compte revendeur et vérifier qu’elle est refusée.
+Vérifier ensuite :
 
-### Android
-
-1. installer l’APK ;
-2. vérifier l’écran d’accueil Zéphyr bleu nuit, sans demande répétée ;
-3. appuyer sur **Saisir ma clé d’activation** ;
-4. saisir la clé remise par le revendeur ;
-5. vérifier le nom, les Go restants, le forfait et l’expiration ;
-6. fermer puis rouvrir l’application : la clé ne doit pas être redemandée ;
-7. vérifier le drawer personnalisé et la barre basse ;
-8. vérifier les liens Accueil, Appareils, Aide, Profil et Paramètres ;
-9. tester les états suspendu, expiré et quota épuisé.
-
-### iPhone
-
-1. ouvrir l’espace web Zéphyr ;
-2. saisir la clé ;
-3. vérifier le statut, les Go restants et l’expiration ;
-4. copier la configuration ;
-5. vérifier qu’une clé invalide affiche une erreur lisible et non une page blanche.
-
-## 7. Contrôles visuels
-
-L’identité visuelle livrée reste Zéphyr : bleu profond, cyan doux, ardoise, lavande et champagne discret. L’orange de l’application décompilée n’est pas utilisé. Les points à contrôler sur un appareil réel sont : contrastes, zones tactiles, retour Android, animation de rotation du logo, arrondis des cartes, drawer latéral, barre basse, états de chargement, messages d’erreur et adaptation aux petits écrans.
-
-## 8. Dépannage
-
-```bash
-journalctl -u zephyr-api.service -f
-curl -i http://127.0.0.1:8190/health
-ss -ltnp | grep 8190
+```sh
+sudo systemctl status zephyr-api.service --no-pager
+sudo journalctl -u zephyr-api.service -n 100 --no-pager
+curl --fail --show-error http://127.0.0.1:8190/health
 ```
 
-En cas de problème Caddy :
+`vpnConfigured: true` confirme uniquement la présence de paramètres requis ; ce n'est pas une preuve d'authentification X-Net, d'activation de client ou de trafic VPN.
 
-```bash
-caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-systemctl reload caddy
+## 5. Compte administrateur Zéphyr
+
+Les identifiants X-Net ne sont jamais réutilisés comme compte du portail Zéphyr. Si la base n'a encore aucun administrateur Zéphyr, la création est une action distincte et explicite :
+
+```sh
+sudo python3 /opt/zephyr-api/provision_admin.py --username VOTRE_IDENTIFIANT
 ```
 
-En cas d’erreur Flutter, conserver la sortie complète de `flutter analyze` et de `flutter build apk --release`. Dans l’environnement de livraison initial, Flutter n’était pas installé : l’APK n’est donc pas déclaré compilé tant que ces commandes n’ont pas été exécutées sur une machine Flutter.
+Le mot de passe est saisi interactivement et doit comporter au moins 12 caractères. Le script refuse de créer un deuxième administrateur si un administrateur existe déjà.
+
+## 6. Vérifier l'intégration X-Net
+
+Après mise à jour, et sans modifier les clients :
+
+```sh
+sudo python3 /opt/zephyr-api/check_xnet.py
+```
+
+Ce contrôle est en lecture seule. Il authentifie l'API X-Net avec les identifiants existants et liste les inbounds retournés. Ne renseigne `INBOUND_ID` qu'après confirmation de l'identifiant réel sur le panel en fonctionnement.
+
+## 7. Limites de validation
+
+Ne pas annoncer la livraison comme certifiée avant `flutter analyze`, les tests Flutter, la compilation Android, un parcours navigateur complet admin/revendeur et une validation réelle X-Net/VPN sur un appareil de test. Ne pas installer cette version sur le VPS de production tant que ces contrôles ne sont pas passés.

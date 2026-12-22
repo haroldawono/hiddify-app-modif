@@ -632,6 +632,9 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
     if route in ("/", "/espace") and method == "GET":
         try: return ("html", Path(__file__).with_name("panel.html").read_bytes())
         except OSError: raise ApiError(503, "panel_unavailable", "Panneau web indisponible.") from None
+    if route == "/iphone" and method == "GET":
+        try: return ("html", Path(__file__).with_name("iphone.html").read_bytes())
+        except OSError: raise ApiError(503, "iphone_portal_unavailable", "Portail iPhone indisponible.") from None
 
     if route == "/v1/reseller/login" and method == "POST":
         username = str(body.get("username", "")).strip()
@@ -663,27 +666,44 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
         return {"ok": True}
 
     if route == "/v1/device/status" and method == "POST":
+        # Le code ZP est un identifiant de rapprochement, pas un secret ni une preuve
+        # d'identité. Cette route publique ne doit donc jamais exposer le nom du client,
+        # les forfaits, leurs statuts détaillés ou une clé active à partir du seul code.
         device_code = valid_device(body.get("deviceCode"))
         if not device_code:
             raise ApiError(400, "bad_request", "Code appareil invalide.")
-        device = DB.execute("SELECT * FROM devices WHERE code=?", (device_code,)).fetchone()
-        if device is None:
-            return {"status": "pending", "deviceCode": device_code, "plans": []}
-        DB.execute("UPDATE devices SET last_seen=? WHERE id=?", (iso(now()), device["id"]))
-        DB.commit()
-        ticket = DB.execute("SELECT selected_plan_id FROM tickets WHERE device_id=? AND expires_at>? ORDER BY created_at DESC LIMIT 1",
-                            (device["id"], iso(now()))).fetchone()
-        selected_id = int(ticket["selected_plan_id"]) if ticket else 0
-        rows = DB.execute("SELECT p.*,d.code device_code FROM plans p JOIN devices d ON d.id=p.device_id WHERE p.device_id=? AND p.deleted_at IS NULL ORDER BY p.id DESC", (device["id"],)).fetchall()
-        plans = [_public_plan(row, int(row["id"]) == selected_id) for row in rows]
-        selected = next((plan for plan in plans if plan["status"] == "active"), None)
-        return {"status": selected["status"] if selected else (plans[0]["status"] if plans else "pending"),
-                "deviceCode": device_code, "customerName": device["customer_name"],
-                "activeKey": selected["subscriptionKey"] if selected else None, "plans": plans}
+        device = DB.execute("SELECT id FROM devices WHERE code=?", (device_code,)).fetchone()
+        return {
+            "status": "associated" if device is not None else "pending",
+            "deviceCode": device_code,
+            "canActivate": False,
+            "message": "Code enregistré. La clé d’activation reste nécessaire." if device is not None
+                       else "Code en attente d’association par le revendeur.",
+        }
 
     if route == "/v1/iphone" and method == "POST":
-        activated = handle("/v1/activate", "POST", body, headers)
-        return {"status": "active", "deviceCode": valid_device(body.get("deviceCode") or headers.get("X-Device")),
+        # Le portail iPhone ne crée pas un nouvel identifiant d'appareil : il
+        # réutilise le code déjà associé à la clé par le revendeur.
+        license_key = normalize_key(body.get("key") or body.get("licenseKey"))
+        if len(license_key) != 12:
+            raise ApiError(400, "invalid_key", "Format de clé invalide.")
+        raw_device = body.get("deviceCode") or headers.get("X-Device")
+        device_code = valid_device(raw_device) if raw_device else None
+        if raw_device and not device_code:
+            raise ApiError(400, "bad_device", "Code appareil invalide.")
+        if device_code is None:
+            assigned = DB.execute(
+                "SELECT d.code device_code FROM plans p JOIN devices d ON d.id=p.device_id WHERE p.activation_key_hash=? AND p.deleted_at IS NULL",
+                (key_hash(license_key),),
+            ).fetchone()
+            if assigned is None:
+                raise ApiError(404, "invalid_key", "Clé d’activation inconnue.")
+            device_code = assigned["device_code"]
+        iphone_body = dict(body)
+        iphone_body["key"] = license_key
+        iphone_body["deviceCode"] = device_code
+        activated = handle("/v1/activate", "POST", iphone_body, headers)
+        return {"status": "active", "deviceCode": device_code,
                 "customerName": activated["customerName"], "planName": next(
                     (plan["planName"] for plan in activated["plans"] if plan["subscriptionKey"] == activated["activeKey"]), "Forfait Zéphyr"),
                 "expiresAt": next((plan["expiresAt"] for plan in activated["plans"] if plan["subscriptionKey"] == activated["activeKey"]), None),
@@ -971,6 +991,8 @@ class Handler(BaseHTTPRequestHandler):
             if isinstance(result, tuple) and result[0] == "html":
                 self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(result[1]))); self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Cache-Control", "no-store"); self.send_header("Referrer-Policy", "no-referrer")
+                self.send_header("X-Frame-Options", "DENY")
                 self.end_headers(); self.wfile.write(result[1]); return
             code = 200
         except ApiError as error:
