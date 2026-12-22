@@ -13,7 +13,6 @@ import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:hiddify/core/router/dialog/dialog_notifier.dart';
 import 'package:hiddify/core/router/go_router/go_router_notifier.dart';
 import 'package:hiddify/core/router/go_router/helper/active_breakpoint_notifier.dart';
-import 'package:hiddify/core/theme/theme_preferences.dart';
 import 'package:hiddify/core/utils/low_battery.dart';
 import 'package:hiddify/core/widget/ambient_motion.dart';
 import 'package:hiddify/features/app_based_routing/overview/app_based_routing_notifier.dart';
@@ -69,7 +68,6 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
     setupStateListener(ref);
     final router = ref.watch(goRouterNotiferProvider);
     final locale = ref.watch(localePreferencesProvider);
-    final themeMode = ref.watch(themePreferencesProvider);
     // read by bootstrap before the first frame, so the app does not start in the default blue (#2862)
     final upgrader = ref.watch(upgraderProvider);
     // A window moved to a display of its own (DeX, an external monitor) or back changes what
@@ -189,8 +187,8 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
                 supportedLocales: AppLocaleUtils.supportedLocales,
                 localizationsDelegates: appLocalizationsDelegates,
                 debugShowCheckedModeBanner: false,
-                themeMode: themeMode.flutterThemeMode,
-                theme: ZephyrTheme.lightTheme(),
+                themeMode: ThemeMode.dark,
+                theme: ZephyrTheme.darkTheme(),
                 darkTheme: ZephyrTheme.darkTheme(),
                 title: 'Zéphyr',
                 builder: (context, child) {

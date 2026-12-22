@@ -4,8 +4,9 @@ const muted = Color(0xFF9FB2D6);
 
 /// Cadre commun : fond Zéphyr, colonne centrée et limitée sur grand écran.
 class SupportScaffold extends StatelessWidget {
-  const SupportScaffold({required this.title, required this.children, super.key});
+  const SupportScaffold({required this.title, required this.children, this.showBar = true, super.key});
   final String title;
+  final bool showBar;
   final List<Widget> children;
 
   @override
@@ -15,7 +16,7 @@ class SupportScaffold extends StatelessWidget {
     ),
     child: Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(title, style: const TextStyle(fontFamily: 'Sora', fontSize: 20, fontWeight: FontWeight.w700))),
+      appBar: !showBar ? null : AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(title, style: const TextStyle(fontFamily: 'Sora', fontSize: 20, fontWeight: FontWeight.w700))),
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
