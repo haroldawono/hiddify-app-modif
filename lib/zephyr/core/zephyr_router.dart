@@ -22,7 +22,7 @@ import 'package:hiddify/zephyr/features/support/tools_pages.dart';
 
 /// Redirection basée sur l'état de session Zéphyr.
 /// - unknown → /splash
-/// - signedOut → /activation (sauf si déjà sur /splash : le SplashPage gère la redirection après l'animation)
+/// - signedOut → /activation (l'utilisateur saisit sa clé)
 /// - active → /home
 /// - blocked → /blocked
 class ZephyrRedirect {
@@ -46,7 +46,7 @@ class ZephyrRedirect {
     switch (session.status) {
       case ZephyrSessionStatus.unknown:
       case ZephyrSessionStatus.signedOut:
-        return '/welcome';
+        return '/activation';
       case ZephyrSessionStatus.blocked:
         return target;
       case ZephyrSessionStatus.active:
@@ -63,7 +63,7 @@ class ZephyrRedirect {
       case ZephyrSessionStatus.unknown:
         return '/splash';
       case ZephyrSessionStatus.signedOut:
-        return '/welcome';
+        return '/activation';
       case ZephyrSessionStatus.active:
         return '/home';
       case ZephyrSessionStatus.blocked:
