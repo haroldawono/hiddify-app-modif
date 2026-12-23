@@ -8,6 +8,7 @@ Un état « cassé » signifie que l'élément existe mais ne répond pas encore
 Branche : `feature/zephyr-business-app` (correcte).
 
 Commits locaux :
+- `cf76ada7` `feat(zephyr): journal structuré, accueil Flamme et écran Profils`
 - `dd8be74a` `docs(zephyr): documenter le lancement direct et les vérifications`
 - `7a70410b` `feat(zephyr): atterrir directement sur l'accueil quand la session est active`
 - `c0c958d1` `docs(zephyr): mettre à jour l'état après le durcissement de l'activation`
