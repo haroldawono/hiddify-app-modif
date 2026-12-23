@@ -3,20 +3,23 @@
 Établi le 23/12/2026. États : **fait**, **simulé**, **cassé**, **absent**.
 Un état « cassé » signifie que l'élément existe mais ne répond pas encore au comportement demandé.
 
-## État au départ de cette reprise
+## État après le durcissement de l'activation
 
 Branche : `feature/zephyr-business-app` (correcte).
 
-Modifications non enregistrées présentes au départ, conservées et non écrasées :
-- `lib/features/connection/notifier/connection_notifier.dart` : état `Connecting` posé avant l'attente du profil, timeout 10 s.
-- `lib/zephyr/core/zephyr_router.dart` : `signedOut` → `/activation` (test du routeur), pas d'accueil sans session.
-- `lib/zephyr/data/connection_controller_providers.dart` : `liveConnectionControllerProvider` branche sur le vrai notifier de connexion.
-- `lib/zephyr/features/home/live_home_page.dart` : accueil qui consomme le vrai état VPN.
-- `lib/zephyr/features/activation/activation_key_dialog.dart` : fenêtre de clé depuis l'accueil.
-- `test/zephyr/features/home/live_home_page_test.dart` : test du montage de l'accueil.
-- `docs/zephyr/SUIVI.md` : ce document.
+Commits locaux :
+- `017de62d` `fix(zephyr): rediriger sans session vers l'activation`
+- `7509920a` `feat(zephyr): durcir l'activation et connecter après succès`
+- `59ba6c85` `test(zephyr): isoler l'ancienne page d'accueil du contrôleur live`
 
-Ces fichiers compilaient (`flutter analyze` : 0 erreur, 0 warning) et le test d'accueil passait après correction du `Localizations` du test.
+Reste non enregistré, conservé et non écrasé :
+- `lib/features/connection/notifier/connection_notifier.dart` : état `Connecting` posé avant l'attente du profil, timeout 10 s.
+- `lib/zephyr/data/connection_controller_providers.dart` : `liveConnectionControllerProvider` branche sur le vrai notifier de connexion.
+- `lib/zephyr/data/live_connection_controller.dart` : contrôleur live non suivi.
+- `lib/zephyr/features/home/live_home_page.dart` : accueil qui consomme le vrai état VPN.
+- `test/zephyr/features/home/live_home_page_test.dart` : test du montage de l'accueil.
+- plusieurs pages avec surtout des fins de ligne ; ne pas les committer dans ce lot.
+- `serveur/__pycache__/*.pyc` générés par les tests ; ne pas committer.
 
 ## 1. Rôles et chaîne unique
 
