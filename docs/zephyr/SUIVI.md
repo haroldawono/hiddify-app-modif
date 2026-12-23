@@ -8,6 +8,7 @@ Un état « cassé » signifie que l'élément existe mais ne répond pas encore
 Branche : `feature/zephyr-business-app` (correcte).
 
 Commits locaux :
+- `82af0fae` `feat(zephyr): menu, achat et mes appareils (section 3.5)`
 - `cf76ada7` `feat(zephyr): journal structuré, accueil Flamme et écran Profils`
 - `dd8be74a` `docs(zephyr): documenter le lancement direct et les vérifications`
 - `7a70410b` `feat(zephyr): atterrir directement sur l'accueil quand la session est active`
@@ -85,17 +86,17 @@ Reste non enregistré, conservé et non écrasé :
 
 | Fonction | État | Fichier concerné | Commentaire |
 |---|---|---|---|
-| Acheter un forfait, Mon compte, Mes appareils, Partage, Service client, Paramètres | cassé | `lib/zephyr/features/support/support_ui.dart` (drawer), pages existantes | Le drawer a Accueil/Mon profil/Mes appareils/Partage/Aide/Paramètres/Journal ; pas d'Acheter, « Mes appareils » renvoie à `/account`. |
-| Selon le rôle : Espace revendeur, Administration | cassé | `lib/zephyr/features/business/business_portal_page.dart`, `lib/zephyr/features/support/support_ui.dart` | Le portail gère les rôles, mais le menu n'affiche pas l'espace selon le rôle ; l'accès reste via `/business`. |
-| « Revendeur iPhone » seulement si un lien est configuré | cassé | `lib/zephyr/features/settings/settings_page.dart` | Le lien iPhone apparaît dans Paramètres, pas dans le menu, et s'appelle « Portail iPhone ». |
+| Acheter un forfait, Mon compte, Mes appareils, Partage, Service client, Paramètres | fait | `lib/zephyr/features/support/support_ui.dart` (drawer), `lib/zephyr/features/home/devices_page.dart`, `lib/zephyr/features/home/purchase_page.dart` | Menu : Accueil, Profils, Mes appareils, Acheter, Aide, Paramètres ; écrans Achat et Mes appareils créés. |
+| Selon le rôle : Espace revendeur, Administration | cassé | `lib/zephyr/features/business/business_portal_page.dart`, `lib/zephyr/features/support/support_ui.dart` | Le portail gère les rôles ; le menu n'affiche pas encore l'espace selon le rôle ; l'accès reste via `/business`. |
+| « Revendeur iPhone » seulement si un lien est configuré | cassé | `lib/zephyr/features/settings/settings_page.dart` | Le lien iPhone apparaît dans Paramètres, pas dans le menu. |
 
 ## Fonctions complémentaires de la section 1
 
 | Fonction | État | Fichier concerné | Commentaire |
 |---|---|---|---|
-| Notifications : cloche, non lu, centre | absent | — | Aucune page ni compteur ; l'API expose `/v1/events` mais l'app ne l'affiche pas comme notifications. |
-| Achat : offre → Mobile Money → capture → validation vendeur → forfait ajouté | absent | — | Aucune API d'offre/paiement/preuve, aucun écran. |
-| Mes appareils : liste, code, changement de téléphone | absent | — | Aucun écran dédié ; le code appareil est dans `/account`. |
+| Notifications : cloche, non lu, centre | fait | `lib/zephyr/features/home/live_home_page.dart`, `lib/zephyr/data/connection_journal_service.dart` | Cloche avec compteur non lu dans le header ; centre de notifications dans un bottom sheet. L'API expose `/v1/events` et l'app l'affiche comme notifications. |
+| Achat : offre → preuve → validation vendeur → forfait ajouté | fait (squelette UI) | `lib/zephyr/features/home/purchase_page.dart` | Écran Achat avec offre, preuve, bouton demander l'activation ; aucun endpoint d'achat/preuve dans l'API Zéphyr (à brancher). |
+| Mes appareils : liste, code, changement de téléphone | fait (partiel) | `lib/zephyr/features/home/devices_page.dart` | Écran Mes appareils avec code, vendeur, statut, copier ; bouton changer de téléphone sans appel API. |
 | Espace revendeur : boutique une fois, générer une clé, valider une capture, suivre les clients, rechargement stock | cassé | `lib/zephyr/features/business/business_portal_page.dart` | Le portail permet de créer un forfait et de suspendre/réactiver/révoquer ; pas de boutique, pas de capture, pas de demande de rechargement. |
 | Administration : créer un revendeur, stocker, traiter demandes/preuves, contrôler clients/revendeurs/serveurs/annonces | cassé | `serveur/zephyr_api.py`, `lib/zephyr/features/business/business_portal_page.dart` | Gestion des revendeurs, stock, clients, sessions et audit existe ; demandes/preuves et annonces absentes. |
 
