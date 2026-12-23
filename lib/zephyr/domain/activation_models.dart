@@ -26,6 +26,7 @@ enum ActivationError {
   alreadyBoundToAnotherDevice,
   suspendedKey,
   quotaExhausted,
+  tooManyAttempts,
   network,
   server,
 }

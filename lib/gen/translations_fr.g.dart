@@ -369,6 +369,7 @@ class Translations$pages$activation$fr extends Translations$pages$activation$en 
 	@override String get activateButton => 'Activer';
 	@override String get needKey => 'Besoin d\'une clé ?';
 	@override String get contactUs => 'Contacte-nous';
+	@override String get contactSeller => 'Contacter mon vendeur';
 	@override String get loading => 'Activation en cours';
 	@override String get success => 'Activation réussie';
 	@override late final Translations$pages$activation$errors$fr errors = Translations$pages$activation$errors$fr._(_root);
@@ -1127,11 +1128,12 @@ class Translations$pages$activation$errors$fr extends Translations$pages$activat
 	final TranslationsFr _root; // ignore: unused_field
 
 	// Translations
-	@override String get invalidKey => 'Cette clé n\'existe pas. Vérifie-la et réessaie.';
+	@override String get invalidKey => 'Cette clé n\'existe pas. Vérifie-la.';
 	@override String get expiredKey => 'Cette clé est expirée.';
 	@override String get alreadyBoundToAnotherDevice => 'Cette clé est déjà utilisée sur un autre téléphone.';
-	@override String get suspendedKey => 'Cette clé est suspendue. Contacte le support.';
-	@override String get quotaExhausted => 'Cette clé a atteint son quota.';
+	@override String get suspendedKey => 'Cette clé est suspendue. Contacte ton vendeur.';
+	@override String get quotaExhausted => 'Les Go de ce forfait sont épuisés.';
+	@override String get tooManyAttempts => 'Trop d\'essais. Attends 10 minutes.';
 	@override String get network => 'Pas de connexion internet. Réessaie.';
 	@override String get server => 'Le service ne répond pas. Réessaie dans un instant.';
 }
@@ -3176,13 +3178,15 @@ extension on TranslationsFr {
 			'pages.activation.activateButton' => 'Activer',
 			'pages.activation.needKey' => 'Besoin d\'une clé ?',
 			'pages.activation.contactUs' => 'Contacte-nous',
+			'pages.activation.contactSeller' => 'Contacter mon vendeur',
 			'pages.activation.loading' => 'Activation en cours',
 			'pages.activation.success' => 'Activation réussie',
-			'pages.activation.errors.invalidKey' => 'Cette clé n\'existe pas. Vérifie-la et réessaie.',
+			'pages.activation.errors.invalidKey' => 'Cette clé n\'existe pas. Vérifie-la.',
 			'pages.activation.errors.expiredKey' => 'Cette clé est expirée.',
 			'pages.activation.errors.alreadyBoundToAnotherDevice' => 'Cette clé est déjà utilisée sur un autre téléphone.',
-			'pages.activation.errors.suspendedKey' => 'Cette clé est suspendue. Contacte le support.',
-			'pages.activation.errors.quotaExhausted' => 'Cette clé a atteint son quota.',
+			'pages.activation.errors.suspendedKey' => 'Cette clé est suspendue. Contacte ton vendeur.',
+			'pages.activation.errors.quotaExhausted' => 'Les Go de ce forfait sont épuisés.',
+			'pages.activation.errors.tooManyAttempts' => 'Trop d\'essais. Attends 10 minutes.',
 			'pages.activation.errors.network' => 'Pas de connexion internet. Réessaie.',
 			'pages.activation.errors.server' => 'Le service ne répond pas. Réessaie dans un instant.',
 			'pages.proxies.title' => 'Proxys',
@@ -3538,10 +3542,10 @@ extension on TranslationsFr {
 			'pages.settings.routing.appBasedRouting.outsideVpn' => 'Hors du VPN',
 			'pages.settings.routing.appBasedRouting.ruleWontApply' => 'Hors du VPN · la règle ne s’appliquera pas',
 			'pages.settings.routing.appBasedRouting.notInstalled' => 'Non installée',
-			'pages.settings.routing.appBasedRouting.share.invite' => 'Aidez à améliorer la sélection automatique',
-			'pages.settings.routing.appBasedRouting.share.removed' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(n, one: '${n} supprimée', other: '${n} supprimées', ), 
 			_ => null,
 		} ?? switch (path) {
+			'pages.settings.routing.appBasedRouting.share.invite' => 'Aidez à améliorer la sélection automatique',
+			'pages.settings.routing.appBasedRouting.share.removed' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(n, one: '${n} supprimée', other: '${n} supprimées', ), 
 			'pages.settings.routing.appBasedRouting.share.added' => ({required num n}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('fr'))(n, one: '${n} ajoutée', other: '${n} ajoutées', ), 
 			'pages.settings.routing.appBasedRouting.share.title' => 'Partagez vos modifications',
 			'pages.settings.routing.appBasedRouting.share.action' => 'Continuer sur GitHub',
@@ -4052,10 +4056,10 @@ extension on TranslationsFr {
 			'dialogs.dbNewerThanApp.msg' => 'Vos profils et réglages ont été enregistrés par une version plus récente de Hiddify, et cette version plus ancienne ne peut pas les lire. Installez la dernière version pour les garder, ou effacez-les pour utiliser cette version.',
 			'dialogs.dbNewerThanApp.deleteData' => 'Effacer les données',
 			'dialogs.dbNewerThanApp.deleteConfirm' => 'Les données enregistrées sont effacées. Vos abonnements et profils locaux sont rajoutés quand c\'est possible ; tout le reste enregistré par la version plus récente est perdu.',
-			'dialogs.dbNewerThanApp.downloadLatest' => 'Télécharger la dernière version',
-			'dialogs.dbBroken.title' => 'Impossible d\'ouvrir les données enregistrées',
 			_ => null,
 		} ?? switch (path) {
+			'dialogs.dbNewerThanApp.downloadLatest' => 'Télécharger la dernière version',
+			'dialogs.dbBroken.title' => 'Impossible d\'ouvrir les données enregistrées',
 			'dialogs.dbBroken.msg' => 'Hiddify n\'a pas pu ouvrir ses profils enregistrés. Effacez les données enregistrées pour repartir de zéro : vos abonnements et profils locaux sont rajoutés quand c\'est possible, et vos réglages sont conservés.',
 			'dialogs.dbBroken.wipeData' => 'Effacer les données',
 			'dialogs.dbBroken.wipeConfirm' => 'Les données enregistrées sont effacées et Hiddify redémarre. Les profils encore lisibles sont rajoutés ; le reste ne peut pas être récupéré.',

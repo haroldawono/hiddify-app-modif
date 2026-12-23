@@ -19,7 +19,8 @@
 - 2026-12-20 — Les tests d'intégration activent les trois clés EXPR/QUOT/SUSP avec le service simulé réel — vérifier les libellés finaux, la navigation et la conservation de l'identifiant appareil.
 - 2026-12-22 — `flutter_secure_storage` reste en ^11.2.0 dans pubspec.yaml : déjà présent, le conflit avec `win32` est géré par l'override `launch_at_startup` (third_party) qui force win32 3 sur Windows uniquement. Aucun changement nécessaire.
 - 2026-12-22 — Pas de sous-revendeur, pas de parrainage : les fonctions MockAccountService (clone, referral) restent dans le code mais ne sont pas exposées dans l'interface. Retirées des écrans publics.
-- 2026-12-22 — L'application affiche l'accueil directement au lancement. L'écran de clé n'apparaît que lorsque l'utilisateur touche le bouton de connexion sans forfait actif.
+- 2026-12-22 — L'application demande l'activation avant l'accueil : `signedOut` mène à `/activation`, pas directement à `/home`. L'écran de clé est la route publique ; le bouton d'accueil ne l'ouvre plus comme premier écran.
 - 2026-12-22 — `ZephyrFlags.useMockServices` reste à false : l'API Zéphyr live est utilisée. Les mocks ne sont pas activés en production.
 - 2026-12-22 — Démarrage : aucun appel réseau avant le premier écran. La restauration de session en cache est bornée à 800ms et ne bloque pas runApp. Le rafraîchissement serveur se fait après le premier frame.
 - 2026-12-22 — Le bouton de connexion sur l'accueil ouvre une fenêtre d'activation uniquement si aucun forfait n'est actif. Sinon il connecte/déconnecte directement.
+- 2026-12-23 — Limite d'essais d'activation par appareil : 5 échecs puis verrou 10 minutes, stocké dans `activation_attempts` (migration v3) ; l'app affiche « Trop d'essais. Attends 10 minutes. » et bloque la soumission pendant le verrou. Un succès efface le compteur.

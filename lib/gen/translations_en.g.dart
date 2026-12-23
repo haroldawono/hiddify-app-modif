@@ -746,6 +746,9 @@ class Translations$pages$activation$en {
 	/// en: 'Contact us'
 	String get contactUs => 'Contact us';
 
+	/// en: 'Contact my seller'
+	String get contactSeller => 'Contact my seller';
+
 	/// en: 'Activating'
 	String get loading => 'Activating';
 
@@ -2821,8 +2824,8 @@ class Translations$pages$activation$errors$en {
 
 	// Translations
 
-	/// en: 'This key doesn't exist. Check it and try again.'
-	String get invalidKey => 'This key doesn\'t exist. Check it and try again.';
+	/// en: 'This key doesn't exist. Check it.'
+	String get invalidKey => 'This key doesn\'t exist. Check it.';
 
 	/// en: 'This key has expired.'
 	String get expiredKey => 'This key has expired.';
@@ -2830,11 +2833,14 @@ class Translations$pages$activation$errors$en {
 	/// en: 'This key is already in use on another phone.'
 	String get alreadyBoundToAnotherDevice => 'This key is already in use on another phone.';
 
-	/// en: 'This key is suspended. Contact support.'
-	String get suspendedKey => 'This key is suspended. Contact support.';
+	/// en: 'This key is suspended. Contact my seller.'
+	String get suspendedKey => 'This key is suspended. Contact my seller.';
 
-	/// en: 'This key has used up its quota.'
-	String get quotaExhausted => 'This key has used up its quota.';
+	/// en: 'The data for this plan is exhausted.'
+	String get quotaExhausted => 'The data for this plan is exhausted.';
+
+	/// en: 'Too many attempts. Wait 10 minutes.'
+	String get tooManyAttempts => 'Too many attempts. Wait 10 minutes.';
 
 	/// en: 'No internet connection. Try again.'
 	String get network => 'No internet connection. Try again.';
@@ -9120,13 +9126,15 @@ extension on Translations {
 			'pages.activation.activateButton' => 'Activate',
 			'pages.activation.needKey' => 'Need a key?',
 			'pages.activation.contactUs' => 'Contact us',
+			'pages.activation.contactSeller' => 'Contact my seller',
 			'pages.activation.loading' => 'Activating',
 			'pages.activation.success' => 'Activation successful',
-			'pages.activation.errors.invalidKey' => 'This key doesn\'t exist. Check it and try again.',
+			'pages.activation.errors.invalidKey' => 'This key doesn\'t exist. Check it.',
 			'pages.activation.errors.expiredKey' => 'This key has expired.',
 			'pages.activation.errors.alreadyBoundToAnotherDevice' => 'This key is already in use on another phone.',
-			'pages.activation.errors.suspendedKey' => 'This key is suspended. Contact support.',
-			'pages.activation.errors.quotaExhausted' => 'This key has used up its quota.',
+			'pages.activation.errors.suspendedKey' => 'This key is suspended. Contact my seller.',
+			'pages.activation.errors.quotaExhausted' => 'The data for this plan is exhausted.',
+			'pages.activation.errors.tooManyAttempts' => 'Too many attempts. Wait 10 minutes.',
 			'pages.activation.errors.network' => 'No internet connection. Try again.',
 			'pages.activation.errors.server' => 'The service isn\'t responding. Try again in a moment.',
 			'pages.homeWidget.openApp' => 'Open Hiddify',
@@ -9478,10 +9486,10 @@ extension on Translations {
 			'pages.profiles.share.mode.miniAfter' => 'Text after the code',
 			'pages.profiles.share.mode.miniHint' => 'The code goes between them. Empty for a ready-made sentence.',
 			'pages.profiles.share.mode.carrierTitle' => 'Carrier text',
-			'pages.profiles.share.mode.carrierZwcHint' => 'The visible message; the data hides invisibly inside it. Empty for a ready-made one.',
-			'pages.profiles.share.mode.carrierStealthHint' => 'Ordinary text whose look-alike letters carry the data; the longer, the more it holds. Empty for a ready-made one.',
 			_ => null,
 		} ?? switch (path) {
+			'pages.profiles.share.mode.carrierZwcHint' => 'The visible message; the data hides invisibly inside it. Empty for a ready-made one.',
+			'pages.profiles.share.mode.carrierStealthHint' => 'Ordinary text whose look-alike letters carry the data; the longer, the more it holds. Empty for a ready-made one.',
 			'pages.profiles.share.mode.langTitle' => 'Language of the text',
 			'pages.profiles.share.mode.langRu' => 'Russian',
 			'pages.profiles.share.mode.langZh' => 'Chinese',
@@ -9992,10 +10000,10 @@ extension on Translations {
 			'pages.settings.inbound.proxySecret' => 'Proxy secret',
 			'pages.settings.inbound.noSecret' => 'No secret: any app or device that reaches the port can use it',
 			'pages.settings.inbound.generateSecret' => 'Generate new',
-			'pages.settings.inbound.removeSecret' => 'Remove the secret?',
-			'pages.settings.inbound.removeSecretMsg' => 'Without a secret, any app on this device, and any device on the network while sharing, can use the proxy with no user or password. Remove it at your own risk.',
 			_ => null,
 		} ?? switch (path) {
+			'pages.settings.inbound.removeSecret' => 'Remove the secret?',
+			'pages.settings.inbound.removeSecretMsg' => 'Without a secret, any app on this device, and any device on the network while sharing, can use the proxy with no user or password. Remove it at your own risk.',
 			'pages.settings.inbound.localProxy' => 'Local proxy',
 			'pages.settings.inbound.localProxyInVpn' => 'Keep open in VPN mode',
 			'pages.settings.inbound.localProxyInVpnHint' => 'Apps already use the VPN; only for apps set to use the proxy',
@@ -10506,10 +10514,10 @@ extension on Translations {
 			'dialogs.confirmation.routeRule.delete.msg' => ({required Object rulename}) => 'Delete the “${rulename}” rule? You can’t undo this.',
 			'dialogs.confirmation.addProfileByDeepLinkWarning.title' => 'Add profile?',
 			'dialogs.confirmation.addProfileByDeepLinkWarning.message' => ({required Object host}) => 'An external link from “${host}” wants to add a new profile. Import it?',
-			'dialogs.confirmation.addProfileFromFilesWarning.title' => 'Add profiles from files?',
-			'dialogs.confirmation.addProfileFromFilesWarning.message' => ({required Object names}) => 'These files were opened with Hiddify:\n${names}\nAdd them as profiles?',
 			_ => null,
 		} ?? switch (path) {
+			'dialogs.confirmation.addProfileFromFilesWarning.title' => 'Add profiles from files?',
+			'dialogs.confirmation.addProfileFromFilesWarning.message' => ({required Object names}) => 'These files were opened with Hiddify:\n${names}\nAdd them as profiles?',
 			'dialogs.confirmation.importRouteRuleByDeepLinkWarning.title' => 'Import route rule?',
 			'dialogs.confirmation.importRouteRuleByDeepLinkWarning.message' => 'Route rules decide where your traffic goes.\nOnly import them from a source you trust.',
 			'dialogs.adminBgService.vpnNeedsAdmin.title' => 'Send all apps through the VPN?',
@@ -11020,10 +11028,10 @@ extension on Translations {
 			'errors.singbox.serviceNotRunning' => 'Service is not running',
 			'errors.singbox.missingPrivilege' => 'Missing privilege',
 			'errors.singbox.missingPrivilegeMsg' => 'VPN mode can’t start. Relaunch the app as administrator or change service mode.',
-			'errors.singbox.tunAddressInUse' => 'Another VPN is active',
-			'errors.singbox.tunAddressInUseMsg' => 'VPN mode can’t start. Turn off the other VPN or change service mode.',
 			_ => null,
 		} ?? switch (path) {
+			'errors.singbox.tunAddressInUse' => 'Another VPN is active',
+			'errors.singbox.tunAddressInUseMsg' => 'VPN mode can’t start. Turn off the other VPN or change service mode.',
 			'errors.singbox.invalidConfigOptions' => 'Invalid configuration options',
 			'errors.singbox.invalidConfig' => 'Invalid configuration',
 			'errors.singbox.missingConfig' => 'This profile\'s configuration is missing. Update the profile, or add it again.',

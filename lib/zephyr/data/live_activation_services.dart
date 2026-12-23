@@ -15,10 +15,14 @@ const _profileIdPreferenceKey = 'zephyr_xnet_profile_id';
 const _planIdPreferenceKey = 'zephyr_xnet_plan_id';
 
 class LiveLicenseService implements LicenseService {
-  LiveLicenseService(this.preferences, this.profiles, this.deviceActivation,
-      {Dio? client, FlutterSecureStorage? secureStorage})
-      : _client = client ?? Dio(),
-        _secureStorage = secureStorage ?? const FlutterSecureStorage();
+  LiveLicenseService(
+    this.preferences,
+    this.profiles,
+    this.deviceActivation, {
+    Dio? client,
+    FlutterSecureStorage? secureStorage,
+  }) : _client = client ?? Dio(),
+       _secureStorage = secureStorage ?? const FlutterSecureStorage();
 
   final SharedPreferences preferences;
   final ProfileRepository profiles;
@@ -36,10 +40,7 @@ class LiveLicenseService implements LicenseService {
       final response = await _client.post<Map<String, dynamic>>(
         '${ZephyrConfig.apiBaseUrl}/v1/activate',
         data: {'key': licenseKey, 'deviceCode': deviceCode},
-        options: Options(
-          receiveTimeout: const Duration(seconds: 20),
-          sendTimeout: const Duration(seconds: 20),
-        ),
+        options: Options(receiveTimeout: const Duration(seconds: 20), sendTimeout: const Duration(seconds: 20)),
       );
       final data = response.data ?? const <String, dynamic>{};
       final session = _session(data);
@@ -165,25 +166,28 @@ class LiveLicenseService implements LicenseService {
 
   Future<void> _saveSession(LicenseSession session) async {
     await _secureStorage.write(key: _ticketStorageKey, value: session.ticket);
-    await preferences.setString(_snapshotPreferenceKey, jsonEncode({
-      'userId': session.userId,
-      'sessionId': session.sessionId,
-      'ticketExpiresAt': session.ticketExpiresAt.toUtc().toIso8601String(),
-      'activeKey': session.activeKey,
-      'plans': [for (final plan in session.plans) _planJson(plan)],
-    }));
+    await preferences.setString(
+      _snapshotPreferenceKey,
+      jsonEncode({
+        'userId': session.userId,
+        'sessionId': session.sessionId,
+        'ticketExpiresAt': session.ticketExpiresAt.toUtc().toIso8601String(),
+        'activeKey': session.activeKey,
+        'plans': [for (final plan in session.plans) _planJson(plan)],
+      }),
+    );
   }
 
   Map<String, dynamic> _planJson(PlanSnapshot plan) => {
-        'subscriptionKey': plan.subscriptionKey,
-        'planName': plan.planName,
-        'network': plan.networkName,
-        'status': _statusName(plan.status),
-        'quotaBytes': plan.quotaTotalBytes,
-        'usedBytes': plan.quotaUsedBytes,
-        'expiresAt': plan.expiresAt?.toUtc().toIso8601String(),
-        'speedLimitKbps': plan.speedLimitKbps,
-      };
+    'subscriptionKey': plan.subscriptionKey,
+    'planName': plan.planName,
+    'network': plan.networkName,
+    'status': _statusName(plan.status),
+    'quotaBytes': plan.quotaTotalBytes,
+    'usedBytes': plan.quotaUsedBytes,
+    'expiresAt': plan.expiresAt?.toUtc().toIso8601String(),
+    'speedLimitKbps': plan.speedLimitKbps,
+  };
 
   Future<void> _acceptProfile(Map<String, dynamic> data, LicenseSession session) async {
     final link = data['connectionProfile']?.toString();
@@ -213,10 +217,7 @@ class LiveLicenseService implements LicenseService {
   // Hiddify's ProfileRepository converts the authenticated X-Net URI to its internal sing-box config.
   Future<String> _importProfile(String link) async {
     final result = await profiles.addLocal(link).run();
-    return result.match(
-      (_) => throw const ActivationException(ActivationError.server),
-      (id) => id,
-    );
+    return result.match((_) => throw const ActivationException(ActivationError.server), (id) => id);
   }
 
   LicenseSession _session(Map<String, dynamic> data, {String? ticketOverride}) {
@@ -232,16 +233,18 @@ class LiveLicenseService implements LicenseService {
       final map = Map<String, dynamic>.from(raw);
       final quota = (map['quotaBytes'] ?? map['quotaTotalBytes']) as num?;
       final used = (map['usedBytes'] ?? map['quotaUsedBytes'] ?? 0) as num;
-      plans.add(PlanSnapshot(
-        subscriptionKey: map['subscriptionKey']?.toString() ?? map['id']?.toString() ?? '',
-        planName: map['planName']?.toString() ?? 'Forfait Zéphyr',
-        networkName: map['network']?.toString() ?? map['networkName']?.toString() ?? '',
-        status: _status(map['status']?.toString()),
-        quotaTotalBytes: quota?.toInt(),
-        quotaUsedBytes: used.toInt(),
-        expiresAt: DateTime.tryParse(map['expiresAt']?.toString() ?? ''),
-        speedLimitKbps: (map['speedLimitKbps'] as num?)?.toInt(),
-      ));
+      plans.add(
+        PlanSnapshot(
+          subscriptionKey: map['subscriptionKey']?.toString() ?? map['id']?.toString() ?? '',
+          planName: map['planName']?.toString() ?? 'Forfait Zéphyr',
+          networkName: map['network']?.toString() ?? map['networkName']?.toString() ?? '',
+          status: _status(map['status']?.toString()),
+          quotaTotalBytes: quota?.toInt(),
+          quotaUsedBytes: used.toInt(),
+          expiresAt: DateTime.tryParse(map['expiresAt']?.toString() ?? ''),
+          speedLimitKbps: (map['speedLimitKbps'] as num?)?.toInt(),
+        ),
+      );
     }
     if (plans.isEmpty) throw const ActivationException(ActivationError.server);
     return LicenseSession(
@@ -255,24 +258,24 @@ class LiveLicenseService implements LicenseService {
   }
 
   PlanStatus _status(String? value) => switch (value) {
-        'available' => PlanStatus.available,
-        'selected' => PlanStatus.selected,
-        'expired' => PlanStatus.expired,
-        'quotaExhausted' => PlanStatus.quotaExhausted,
-        'suspended' => PlanStatus.suspended,
-        'revoked' || 'deleted' => PlanStatus.revoked,
-        _ => PlanStatus.active,
-      };
+    'available' => PlanStatus.available,
+    'selected' => PlanStatus.selected,
+    'expired' => PlanStatus.expired,
+    'quotaExhausted' => PlanStatus.quotaExhausted,
+    'suspended' => PlanStatus.suspended,
+    'revoked' || 'deleted' => PlanStatus.revoked,
+    _ => PlanStatus.active,
+  };
 
   String _statusName(PlanStatus value) => switch (value) {
-        PlanStatus.active => 'active',
-        PlanStatus.available => 'available',
-        PlanStatus.selected => 'selected',
-        PlanStatus.expired => 'expired',
-        PlanStatus.quotaExhausted => 'quotaExhausted',
-        PlanStatus.suspended => 'suspended',
-        PlanStatus.revoked => 'revoked',
-      };
+    PlanStatus.active => 'active',
+    PlanStatus.available => 'available',
+    PlanStatus.selected => 'selected',
+    PlanStatus.expired => 'expired',
+    PlanStatus.quotaExhausted => 'quotaExhausted',
+    PlanStatus.suspended => 'suspended',
+    PlanStatus.revoked => 'revoked',
+  };
 
   ActivationError _mapDioError(DioException error) {
     if (_isOffline(error)) return ActivationError.network;
@@ -284,17 +287,18 @@ class LiveLicenseService implements LicenseService {
       'expired_key' || 'expired' => ActivationError.expiredKey,
       'quota_exhausted' || 'quotaExhausted' => ActivationError.quotaExhausted,
       'suspended_key' || 'suspended' => ActivationError.suspendedKey,
+      'too_many_attempts' || 'tooManyAttempts' => ActivationError.tooManyAttempts,
       _ => ActivationError.server,
     };
   }
 
   bool _isOffline(DioException error) => switch (error.type) {
-        DioExceptionType.connectionTimeout ||
-        DioExceptionType.sendTimeout ||
-        DioExceptionType.receiveTimeout ||
-        DioExceptionType.connectionError => true,
-        _ => error.response == null,
-      };
+    DioExceptionType.connectionTimeout ||
+    DioExceptionType.sendTimeout ||
+    DioExceptionType.receiveTimeout ||
+    DioExceptionType.connectionError => true,
+    _ => error.response == null,
+  };
 }
 
 /// Concrete identity for activation. Device proof is deliberately unavailable until the API exposes a challenge route.

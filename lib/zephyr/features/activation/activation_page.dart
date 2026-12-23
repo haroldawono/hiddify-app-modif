@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
+import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/zephyr/core/zephyr_config.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/data/activation_service_providers.dart';
@@ -33,8 +35,15 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
   late final AnimationController _successController;
   _ActivationState _state = _ActivationState.idle;
   ActivationError? _activationError;
+  DateTime? _lockedUntil;
+  Timer? _lockTimer;
 
   bool get _isComplete => LicenseKeyFormatter.isComplete(_keyController.text);
+
+  bool get _isLocked => _lockedUntil?.isAfter(DateTime.now()) ?? false;
+
+  bool get _canSubmit =>
+      _isComplete && !_isLocked && _state != _ActivationState.loading && _state != _ActivationState.success;
 
   @override
   void initState() {
@@ -45,6 +54,7 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
 
   @override
   void dispose() {
+    _lockTimer?.cancel();
     _keyController.dispose();
     _keyFocusNode.dispose();
     _shakeController.dispose();
@@ -82,7 +92,7 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
   }
 
   Future<void> _submit() async {
-    if (!_isComplete || _state == _ActivationState.loading || _state == _ActivationState.success) return;
+    if (!_canSubmit) return;
     FocusScope.of(context).unfocus();
     setState(() {
       _state = _ActivationState.loading;
@@ -93,7 +103,9 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
       final service = await ref.read(licenseServiceProvider.future);
       final licenseSession = await service.activate(_keyController.text);
       if (!mounted) return;
-      final selectedPlan = licenseSession.plans.where((plan) => plan.subscriptionKey == licenseSession.activeKey).firstOrNull;
+      final selectedPlan = licenseSession.plans
+          .where((plan) => plan.subscriptionKey == licenseSession.activeKey)
+          .firstOrNull;
       final status = selectedPlan?.status ?? PlanStatus.active;
       if (status != PlanStatus.active) {
         final reason = switch (status) {
@@ -113,7 +125,10 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
       await _successController.forward(from: 0);
       if (!mounted) return;
       await ref.read(zephyrSessionRepositoryProvider).setActive(licenseSession: licenseSession);
-      if (mounted) context.go('/home');
+      if (mounted) {
+        ref.read(connectionNotifierProvider.notifier).toggleConnection();
+        context.go('/home');
+      }
     } on ActivationException catch (error) {
       await _showError(error.error);
     } catch (_) {
@@ -123,6 +138,13 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
 
   Future<void> _showError(ActivationError error) async {
     if (!mounted) return;
+    if (error == ActivationError.tooManyAttempts) {
+      _lockedUntil = DateTime.now().add(const Duration(minutes: 10));
+      _lockTimer?.cancel();
+      _lockTimer = Timer(_lockedUntil!.difference(DateTime.now()), () {
+        if (mounted) setState(() {});
+      });
+    }
     setState(() {
       _state = _ActivationState.error;
       _activationError = error;
@@ -137,6 +159,7 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
     ActivationError.alreadyBoundToAnotherDevice => t.pages.activation.errors.alreadyBoundToAnotherDevice,
     ActivationError.suspendedKey => t.pages.activation.errors.suspendedKey,
     ActivationError.quotaExhausted => t.pages.activation.errors.quotaExhausted,
+    ActivationError.tooManyAttempts => t.pages.activation.errors.tooManyAttempts,
     ActivationError.network => t.pages.activation.errors.network,
     ActivationError.server => t.pages.activation.errors.server,
   };
@@ -177,7 +200,7 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
                       const SizedBox(height: 8),
                       Column(
                         children: [
-                          const ZLogoMark(size: 72),
+                          const ZLogoMark(size: 72, isSpinning: false),
                           const SizedBox(height: 24),
                           Text(
                             t.pages.activation.title,
@@ -294,7 +317,7 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
                   label: t.pages.activation.activateButton,
                   loadingLabel: t.pages.activation.loading,
                   successLabel: t.pages.activation.success,
-                  onPressed: _isComplete && !isLoading && !isSuccess ? _submit : null,
+                  onPressed: _canSubmit ? _submit : null,
                   isLoading: isLoading,
                   isSuccess: isSuccess,
                 ),
@@ -370,5 +393,6 @@ class _SuccessRingPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _SuccessRingPainter oldDelegate) => oldDelegate.progress != progress || oldDelegate.color != color;
+  bool shouldRepaint(covariant _SuccessRingPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.color != color;
 }

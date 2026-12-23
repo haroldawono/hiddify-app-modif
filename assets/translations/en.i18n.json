@@ -185,14 +185,16 @@
       "activateButton": "Activate",
       "needKey": "Need a key?",
       "contactUs": "Contact us",
+      "contactSeller": "Contact my seller",
       "loading": "Activating",
       "success": "Activation successful",
       "errors": {
-        "invalidKey": "This key doesn't exist. Check it and try again.",
+        "invalidKey": "This key doesn't exist. Check it.",
         "expiredKey": "This key has expired.",
         "alreadyBoundToAnotherDevice": "This key is already in use on another phone.",
-        "suspendedKey": "This key is suspended. Contact support.",
-        "quotaExhausted": "This key has used up its quota.",
+        "suspendedKey": "This key is suspended. Contact my seller.",
+        "quotaExhausted": "The data for this plan is exhausted.",
+        "tooManyAttempts": "Too many attempts. Wait 10 minutes.",
         "network": "No internet connection. Try again.",
         "server": "The service isn't responding. Try again in a moment."
       }

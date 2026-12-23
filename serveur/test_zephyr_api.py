@@ -207,6 +207,16 @@ class ApiTests(unittest.TestCase):
             api.handle("/v1/activate", "POST", {"key": "AAAA-BBBB-CCCC", "deviceCode": "ZP-GHI456"})
         self.assertEqual(unknown.exception.code, "invalid_key")
 
+    def test_activation_rate_locks_device_after_five_failures(self):
+        sold = self.create_plan(self.ra_token, "ZP-RATEZY")
+        for index in range(api._ACTIVATION_MAX_ATTEMPTS):
+            with self.assertRaises(api.ApiError) as failed:
+                api.handle("/v1/activate", "POST", {"key": f"ZZZZ-0000-{index:04d}", "deviceCode": "ZP-RATEZY"})
+            self.assertEqual(failed.exception.code, "invalid_key")
+        with self.assertRaises(api.ApiError) as locked:
+            api.handle("/v1/activate", "POST", {"key": sold["activationKey"], "deviceCode": "ZP-RATEZY"})
+        self.assertEqual(locked.exception.code, "too_many_attempts")
+
     def test_multiple_plans_share_profile_and_reseller_isolation(self):
         ids = [self.create_plan(self.ra_token, "ZP-MNO678", gb=1)["plan"]["id"] for _ in range(5)]
         own = api.handle("/v1/reseller/customers", "GET", {}, auth_headers(self.ra_token))

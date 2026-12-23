@@ -1,52 +1,99 @@
 # SUIVI ZÉPHYR — État réel de chaque fonction
 
-Établi le 22/12/2026 après lecture complète du code. États : **fait**, **simulé**, **cassé**, **absent**.
+Établi le 23/12/2026. États : **fait**, **simulé**, **cassé**, **absent**.
+Un état « cassé » signifie que l'élément existe mais ne répond pas encore au comportement demandé.
+
+## État au départ de cette reprise
+
+Branche : `feature/zephyr-business-app` (correcte).
+
+Modifications non enregistrées présentes au départ, conservées et non écrasées :
+- `lib/features/connection/notifier/connection_notifier.dart` : état `Connecting` posé avant l'attente du profil, timeout 10 s.
+- `lib/zephyr/core/zephyr_router.dart` : `signedOut` → `/activation` (test du routeur), pas d'accueil sans session.
+- `lib/zephyr/data/connection_controller_providers.dart` : `liveConnectionControllerProvider` branche sur le vrai notifier de connexion.
+- `lib/zephyr/features/home/live_home_page.dart` : accueil qui consomme le vrai état VPN.
+- `lib/zephyr/features/activation/activation_key_dialog.dart` : fenêtre de clé depuis l'accueil.
+- `test/zephyr/features/home/live_home_page_test.dart` : test du montage de l'accueil.
+- `docs/zephyr/SUIVI.md` : ce document.
+
+Ces fichiers compilaient (`flutter analyze` : 0 erreur, 0 warning) et le test d'accueil passait après correction du `Localizations` du test.
+
+## 1. Rôles et chaîne unique
 
 | Fonction | État | Fichier concerné | Commentaire |
 |---|---|---|---|
-| Branche `feature/zephyr-business-app` | fait | git | Branche correcte, 1 dossier non suivi `android/.kotlin/` |
-| Démarrage < 3 s | partiel | lib/bootstrap.dart | runApp avant les opérations lentes, mais hiddify-core attend 2200ms, translations/DB/profils en série. Aucune mesure réelle faite. |
-| Aucun appel réseau avant premier écran | fait | lib/bootstrap.dart | Restauration session cache bornée 800ms, rafraîchissement serveur après premier frame (`unawaited`) |
-| Écran de démarrage logo rotation | corrigé | lib/zephyr/features/splash/splash_page.dart, lib/zephyr/widgets/z_logo_mark.dart | Logo tourne au démarrage (isSpinning=true), nom en fondu fluide (AnimatedOpacity 400ms). Logo fixe sur l'accueil (isSpinning:false) |
-| Activation clé (fenêtre) | fait | lib/zephyr/features/activation/activation_page.dart | Page existe, format clé OK, collage OK |
-| Activation clé (messages erreurs) | partiel | activation_page.dart | Messages invalidKey, expiredKey, alreadyBound, suspended, quotaExhausted, network, server. Manquent : "trop d'essais" (rate limiting absent) |
-| Activation : bouton tourne sans résultat | simulé | activation_page.dart | Avec mock, succès simulé 1,5s. Avec live : `liveConnectionControllerProvider` lance `UnimplementedError` |
-| Connexion VPN réelle | **absent** | lib/zephyr/data/connection_controller_providers.dart | `liveConnectionControllerProvider` = `UnimplementedError('A live ConnectionController is not configured yet.')` — à implémenter (lot 1) |
-| Code appareil ZP-XXXXXX | partiel | lib/zephyr/data/device_activation_service.dart | Généré **localement** (aléatoire), pas attribué par le serveur. Format OK. |
-| Code appareil : pas d'accès seul | fait | device_activation_service.dart | Commentaire : code confirme l'association, n'authentifie pas |
-| Sessions après redémarrage | partiel | lib/bootstrap.dart, zephyr_session_repository.dart | Cache restauré, validation serveur après premier frame. État réel à vérifier |
-| flutter_secure_storage ^11.2.0 | fait | pubspec.yaml | Déjà en ^11.2.0, conflit win32 géré par override |
-| No MaterialLocalizations | fait | lib/features/app/widget/app.dart | Délegués retirés (décision antérieure) |
-| Accueil direct (pas écran clé au lancement) | fait | lib/zephyr/core/zephyr_router.dart | Splash → home si session active, sinon /welcome |
-| Bouton connexion taille 148dp | fait | lib/zephyr/features/home/live_home_page.dart | Taille calculée `min(220, width*0.62)` — à vérifier contre 148dp spec |
-| États bouton (repos/connexion/connecté/échec) | fait | z_connection_button.dart | 5 états impliqués, connecté affiche durée |
-| Réaction au toucher < 0.1 s | **corrigé** | lib/features/connection/notifier/connection_notifier.dart | `state = Connecting()` défini immédiatement avant d'attendre le profil |
-| Connexion « Connecté » < 3 s | à mesurer | — | Dépend du core et de la config (pas de téléphone connecté pour mesurer) |
-| Timeout 10 s + « Réessayer » | **corrigé** | connection_notifier.dart | `_startConnectTimeout()` avec Timer 10s, message « Le service ne répond pas » |
-| Annulation au toucher pendant connexion | fait | connection_notifier.dart | `toggleConnection()` gère déjà `Connecting()` → `_disconnect()` |
-| Démarrage application < 3 s | partiel | lib/bootstrap.dart | Opérations lentes déjà après `runApp()`. hiddify-core lancé avec `unawaited` (timeout 2200ms) |
-| Cartes Quota/Temps/Réseau/Appareils | fait | live_home_page.dart + widgets | 4 cartes présentes sur l'accueil |
-| Vitesse réception/envoi | fait | live_home_page.dart | Stats affichées si connecté |
-| Barre du bas Accueil/Journal/Profils | partiel | home_bottom_bar.dart | Existe, mais écran "Profils" absent (liste de forfaits) |
-| Écran Profils (liste de forfaits) | **absent** | — | Aucun écran de liste de forfaits dans le router |
-| Journal de connexion | fait partiel | lib/zephyr/features/home/connection_journal_page.dart | Existe, contenu à vérifier contre spec |
-| Menu (Acheter/Compte/Appareils/Partage/Support/Paramètres) | partiel | account_page, settings_page, sharing_page, support_page | Existent, mais fonctions non toutes câblées |
-| Espace revendeur | fait partiel | lib/zephyr/features/business/business_portal_page.dart | Page existe, fonctions à vérifier |
-| Administration | **absent** | — | Aucune page admin dans zephyr_router.dart |
-| Achats et preuves (capture MoMo) | **absent** | — | Aucune page d'achat/preuve |
-| Notifications | **absent** | — | Aucune page de notifications |
-| Appareils (Mes appareils) | **absent** | — | Aucune page de gestion d'appareils |
-| Clonage (code CL-XXXX-XXXX) | simulé | lib/zephyr/data/mock_account_service.dart | Uniquement en mock, pas relié à l'API |
-| Partage de connexion | partiel | lib/zephyr/features/sharing/sharing_page.dart | Page existe, faisabilité hiddify-core non vérifiée |
-| Style « Flamme » | **absent** | — | Pas de disque dégradé, pas de textes CONNECTER/ARRÊTER |
-| Texte en dur (pas de slang) | à vérifier | plusieurs widgets | Plusieurs `Text(...)` littéraux dans live_home_page, activation_page, welcome_page |
-| Couleurs thème spec (#0B1020, etc.) | **absent** | lib/zephyr/core/zephyr_theme.dart | ZColors utilise d'autres valeurs (bg0 #050A18, accent #3E8BFF) |
-| Parrainage | retiré | mock_account_service.dart | Code présent mais non exposé (décision antérieure) |
-| Sous-revendeur | absent | — | Aucune référence |
-| flutter analyze | fait | — | 11 issues info-level, 0 erreurs, 0 warnings (état antérieur à revalider) |
-| API Zéphyr routes | fait | serveur/zephyr_api.py | Routes v1 implémentées (activate, refresh, usage, select, plans, admin, reseller) |
-| API : contrôle rôle/propriétaire | fait | zephyr_api.py | `_account_from_token` vérifie le rôle, les plans filtrés par owner_account |
-| API : idempotence / verrouillage | fait | zephyr_api.py | `LOCK` (RLock), `BEGIN IMMEDIATE` sur création |
-| API : détection modification X-NET | absent | zephyr_api.py | Aucune détection automatique (polling 1 min) des changements X-NET |
-| Tests API | fait | serveur/test_zephyr_api.py | Tests unitaires avec FakeXnet, passent en local |
-| Migration base (conservation données) | fait | zephyr_api.py `migrate()` | Ajouts non destructifs, pas de remise à zéro |
+| Trois rôles : client, revendeur, administrateur | fait | `serveur/zephyr_api.py`, `lib/zephyr/features/business/business_portal_page.dart` | Rôle vérifié par l'API ; le portail distingue admin et revendeur. |
+| Chaîne admin → revendeur → client, pas de sous-revendeur, pas de parrainage | cassé | `serveur/zephyr_api.py`, `lib/zephyr/data/mock_account_service.dart` | L'API n'a pas de sous-revendeur ni de parrainage. Le mock contient encore du clonage/parrainage non exposé ; à retirer du code de test si nécessaire. |
+| L'application ne parle pas à X-NET ; l'API parle à X-NET | fait | `lib/zephyr/data/live_activation_services.dart`, `serveur/zephyr_api.py` | L'app appelle l'API ; l'API appelle le panel X-Net. |
+| Clés, appareils, rôles, boutiques, prix, preuves, ventes, notifications, audit dans l'API Zéphyr | cassé | `serveur/zephyr_api.py` | Rôles, clés, appareils, stock, ventes et audit existent. Boutiques, prix, preuves, ventes et notifications centre ne sont pas encore modélisés. |
+
+## 3.1 Démarrage et activation
+
+| Fonction | État | Fichier concerné | Commentaire |
+|---|---|---|---|
+| Activation avant accueil : sans session, écran clé | fait | `lib/zephyr/core/zephyr_router.dart`, `lib/zephyr/features/splash/splash_page.dart` | `signedOut` → `/activation` ; le test du routeur l'oblige. |
+| Premier lancement : enregistrement appareil + secret chiffré (Keystore) | cassé | `lib/zephyr/data/device_activation_service.dart`, `serveur/zephyr_api.py` | Le code `ZP-XXXXXX` est généré localement et conservé dans SharedPreferences ; aucun endpoint d'enregistrement, aucun secret. |
+| Sans forfait : fenêtre clé + Coller + Activer + Contacter mon vendeur (masqué sans numéro) | fait | `lib/zephyr/features/activation/activation_key_dialog.dart` | Libellés traduits, bouton vendeur masqué sans URL, Activer désactivé sur clé incomplète ; limite d'essais et connexion auto ci-dessous. |
+| Clé `XXXX-XXXX-XXXX`, majuscules, tirets automatiques, collage accepte minuscules/espaces | fait | `lib/zephyr/features/activation/license_key_formatter.dart`, `lib/zephyr/widgets/z_key_field.dart` | 12 caractères en 3 groupes de 4 ; normaliser retire tirets/espaces et met en majuscules. |
+| Messages : inconnue, expirée, autre téléphone, suspendue, Go épuisés, hors ligne, serveur, trop d'essais | fait | `lib/zephyr/features/activation/activation_key_dialog.dart`, `lib/zephyr/features/activation/activation_page.dart`, `lib/zephyr/data/live_activation_services.dart` | Les huit messages sont câblés, y compris « Trop d'essais. Attends 10 minutes. » ; quota et suspension utilisent les nouvelles formulations. |
+| Message « Trop d'essais. Attends 10 minutes. » | fait | `serveur/zephyr_api.py`, `lib/zephyr/domain/activation_models.dart`, `lib/zephyr/features/activation/activation_key_dialog.dart`, `activation_page.dart` | 5 échecs / 10 min par appareil, 429 `too_many_attempts` ; l'app bloque 10 min. Table `activation_attempts` (migration v3), test API. |
+| Activation réussie : configuration enregistrée sans affichage, connexion automatique | fait (non testé sur appareil) | `lib/zephyr/data/live_activation_services.dart`, `lib/zephyr/features/activation/activation_key_dialog.dart`, `activation_page.dart` | Après succès, l'app enregistre la session et appelle `toggleConnection` avant de revenir à `/home` ; le parcours VPN réel reste à vérifier sur appareil. |
+| Clé liée à un seul appareil, date de fin à la première activation | fait | `serveur/zephyr_api.py` (`/v1/activate`) | `device_mismatch` si autre appareil ; `starts_at` posé à la première activation. |
+| Autorisation VPN Android gérée, refus compris | cassé | `lib/features/connection/notifier/connection_notifier.dart`, socle Android | Le refus est traité par le socle Hiddify ; le parcours Zéphyr complet sur appareil n'est pas vérifié. |
+
+## 3.2 Accueil
+
+| Fonction | État | Fichier concerné | Commentaire |
+|---|---|---|---|
+| Menu à gauche, « Zéphyr » au centre, cloche avec compteur non lu | cassé | `lib/zephyr/features/home/live_home_page.dart`, `lib/zephyr/features/support/support_ui.dart` | Le menu existe dans le drawer mais le header a des icônes supplémentaires ; pas de cloche ni de centre de notifications. |
+| Code appareil copiable et état du service (stable, perturbé, injoignable) | cassé | `lib/zephyr/features/home/live_home_page.dart` | Le code est un `ActionChip` copiable ; pas d'état de service explicite. |
+| Grand bouton : repos bleu, connexion ambre, connecté vert + durée, déconnexion, échec rouge + cause en une phrase | cassé | `lib/zephyr/features/home/widgets/z_connection_button.dart`, `lib/zephyr/features/home/live_home_page.dart` | Les états existent, mais les couleurs ne suivent pas la charte (connecté = cyan, repos = bleu thème) et l'échec n'affiche pas la cause. |
+| Deux styles : actuel par défaut et « Flamme » (disque dégradé chaud, débit en direct, CONNECTER/ARRÊTER) | absent | — | Aucun style Flamme. |
+| Cartes Quota, Temps, Réseau, Appareils avec teinte propre : Go restants/utilisés, barre 80 % ambre / 95 % rouge, nom du forfait, date de fin, temps restant, vendeur, appareils | cassé | `lib/zephyr/features/home/live_home_page.dart`, widgets `home_*_card.dart` | Quatre cartes existent mais sont Formule/Réseau/Données/Temps ; pas d'appareils, pas de vendeur, pas de teintes distinctes. |
+| Vitesse réception/envoi et total de session | fait | `lib/zephyr/features/home/live_home_page.dart`, `lib/features/stats/notifier/stats_notifier.dart` | Section « Trafic en direct » quand connecté. |
+| Barre du bas : Accueil, Journal, Profils | cassé | `lib/zephyr/features/support/support_ui.dart` | Barre actuelle : Accueil, Appareils, Aide, Profil ; pas d'écran Profils. |
+| Profil actif toujours visible (nom, Go restants, date de fin), toucher ouvre Profils | cassé | `lib/zephyr/features/home/live_home_page.dart` | Le nom est dans une carte, les Go et la date ailleurs ; aucun accès direct à une liste de forfaits. |
+| Rafraîchissement retour premier plan, toutes les 30 s, tir vers le bas | cassé | `lib/zephyr/features/home/live_home_page.dart` | Timer 30 s et reprise existent ; pas de `RefreshIndicator`, pas de coupure VPN sur quota/expiration/suspension/révocation. |
+
+## 3.3 Profils
+
+| Fonction | État | Fichier concerné | Commentaire |
+|---|---|---|---|
+| Liste de cartes compactes, forfait actif en premier, bordure bleue + « Actif » | absent | — | Aucun écran de liste de forfaits. |
+| Ordre carte : nom/état, Go restants en chiffre principal, barre fine, « Expire le … » + temps restant, vendeur | absent | — | Idem. |
+| Toucher un forfait valide le sélectionne immédiatement ; bascule de connexion sans manipulation | absent | — | La sélection existe dans `account_page.dart` mais demande une confirmation et coupe la connexion. |
+| Forfait terminé/suspendu grisé, raison, bouton « Recharger » | absent | — | Idem. |
+| Bas : « Ajouter une clé » ; aucun forfait : phrase + bouton | absent | — | Idem. |
+| Aucune édition, import, lien ou détail technique | absent | — | L'écran n'existe pas ; `account_page.dart` affiche des détails techniques. |
+
+## 3.4 Journal
+
+| Fonction | État | Fichier concerné | Commentaire |
+|---|---|---|---|
+| Phrases simples avec heure : connexion demandée, connecté, déconnecté, réseau perdu, reconnecté en X s, forfait terminé, erreur et cause probable | cassé | `lib/zephyr/features/home/connection_journal_page.dart` | Le journal lit le buffer de logs ; il ne produit pas de façon fiable tous les événements ni la durée de reconnexion. |
+| Aucune adresse, aucun identifiant | fait partiel | idem | Les messages sont traduits et n'affichent pas de config ; à vérifier sur tous les cas. |
+
+## 3.5 Menu
+
+| Fonction | État | Fichier concerné | Commentaire |
+|---|---|---|---|
+| Acheter un forfait, Mon compte, Mes appareils, Partage, Service client, Paramètres | cassé | `lib/zephyr/features/support/support_ui.dart` (drawer), pages existantes | Le drawer a Accueil/Mon profil/Mes appareils/Partage/Aide/Paramètres/Journal ; pas d'Acheter, « Mes appareils » renvoie à `/account`. |
+| Selon le rôle : Espace revendeur, Administration | cassé | `lib/zephyr/features/business/business_portal_page.dart`, `lib/zephyr/features/support/support_ui.dart` | Le portail gère les rôles, mais le menu n'affiche pas l'espace selon le rôle ; l'accès reste via `/business`. |
+| « Revendeur iPhone » seulement si un lien est configuré | cassé | `lib/zephyr/features/settings/settings_page.dart` | Le lien iPhone apparaît dans Paramètres, pas dans le menu, et s'appelle « Portail iPhone ». |
+
+## Fonctions complémentaires de la section 1
+
+| Fonction | État | Fichier concerné | Commentaire |
+|---|---|---|---|
+| Notifications : cloche, non lu, centre | absent | — | Aucune page ni compteur ; l'API expose `/v1/events` mais l'app ne l'affiche pas comme notifications. |
+| Achat : offre → Mobile Money → capture → validation vendeur → forfait ajouté | absent | — | Aucune API d'offre/paiement/preuve, aucun écran. |
+| Mes appareils : liste, code, changement de téléphone | absent | — | Aucun écran dédié ; le code appareil est dans `/account`. |
+| Espace revendeur : boutique une fois, générer une clé, valider une capture, suivre les clients, rechargement stock | cassé | `lib/zephyr/features/business/business_portal_page.dart` | Le portail permet de créer un forfait et de suspendre/réactiver/révoquer ; pas de boutique, pas de capture, pas de demande de rechargement. |
+| Administration : créer un revendeur, stocker, traiter demandes/preuves, contrôler clients/revendeurs/serveurs/annonces | cassé | `serveur/zephyr_api.py`, `lib/zephyr/features/business/business_portal_page.dart` | Gestion des revendeurs, stock, clients, sessions et audit existe ; demandes/preuves et annonces absentes. |
+
+## Vérifications
+
+- `flutter analyze --no-fatal-infos --no-fatal-warnings` : 0 erreur, 0 warning (22 infos existants, dont le test corrigé).
+- `flutter test test/zephyr/features/home/live_home_page_test.dart` : OK après correction du test (`material_ui` localisations).
+- `python3 -m unittest -v serveur/test_zephyr_api.py` : 16 tests OK.
+- Aucun test réel sur téléphone, X-Net ou tunnel.

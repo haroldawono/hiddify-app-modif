@@ -181,14 +181,16 @@
       "activateButton": "Activer",
       "needKey": "Besoin d'une clé ?",
       "contactUs": "Contacte-nous",
+      "contactSeller": "Contacter mon vendeur",
       "loading": "Activation en cours",
       "success": "Activation réussie",
       "errors": {
-        "invalidKey": "Cette clé n'existe pas. Vérifie-la et réessaie.",
+        "invalidKey": "Cette clé n'existe pas. Vérifie-la.",
         "expiredKey": "Cette clé est expirée.",
         "alreadyBoundToAnotherDevice": "Cette clé est déjà utilisée sur un autre téléphone.",
-        "suspendedKey": "Cette clé est suspendue. Contacte le support.",
-        "quotaExhausted": "Cette clé a atteint son quota.",
+        "suspendedKey": "Cette clé est suspendue. Contacte ton vendeur.",
+        "quotaExhausted": "Les Go de ce forfait sont épuisés.",
+        "tooManyAttempts": "Trop d'essais. Attends 10 minutes.",
         "network": "Pas de connexion internet. Réessaie.",
         "server": "Le service ne répond pas. Réessaie dans un instant."
       }

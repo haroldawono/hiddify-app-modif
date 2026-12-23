@@ -160,6 +160,11 @@ def migrate() -> None:
         CREATE TABLE IF NOT EXISTS user_events(
           id INTEGER PRIMARY KEY, device_id INTEGER NOT NULL REFERENCES devices(id), level TEXT NOT NULL,
           title TEXT NOT NULL, message TEXT NOT NULL, metadata TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS activation_attempts(
+          device_code TEXT PRIMARY KEY,
+          attempts INTEGER NOT NULL DEFAULT 0,
+          locked_until TEXT,
+          updated_at TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS plans_device_idx ON plans(device_id, id);
         CREATE INDEX IF NOT EXISTS plans_owner_idx ON plans(owner_account, id);
         CREATE INDEX IF NOT EXISTS tickets_device_idx ON tickets(device_id);
@@ -224,6 +229,7 @@ def migrate() -> None:
             DB.execute("PRAGMA foreign_keys=ON")
         DB.execute("INSERT OR IGNORE INTO schema_migrations(version,applied_at) VALUES(1,?)", (iso(now()),))
         DB.execute("INSERT OR IGNORE INTO schema_migrations(version,applied_at) VALUES(2,?)", (iso(now()),))
+        DB.execute("INSERT OR IGNORE INTO schema_migrations(version,applied_at) VALUES(3,?)", (iso(now()),))
         # PANEL_ADMIN_* sont exclusivement les identifiants de l'API du panel VPN.
         # Ils ne doivent jamais créer implicitement un compte de connexion Zéphyr.
         DB.commit()
@@ -542,6 +548,36 @@ def _new_key() -> str:
     return "-".join(raw[i:i+4] for i in (0, 4, 8))
 
 
+_ACTIVATION_MAX_ATTEMPTS = 5
+_ACTIVATION_LOCK_SECONDS = 10 * 60
+
+
+def _assert_activation_lock(device_code: str) -> None:
+    row = DB.execute("SELECT locked_until FROM activation_attempts WHERE device_code=?", (device_code,)).fetchone()
+    if row is None or not row["locked_until"]:
+        return
+    locked_until = parse_time(row["locked_until"])
+    if locked_until is not None and locked_until > now():
+        raise ApiError(429, "too_many_attempts", "Trop d'essais. Attends 10 minutes.")
+
+
+def _register_activation_failure(device_code: str) -> None:
+    row = DB.execute("SELECT attempts FROM activation_attempts WHERE device_code=?", (device_code,)).fetchone()
+    attempts = int(row["attempts"]) + 1 if row else 1
+    locked_until = iso(now() + timedelta(seconds=_ACTIVATION_LOCK_SECONDS)) if attempts >= _ACTIVATION_MAX_ATTEMPTS else None
+    DB.execute(
+        "INSERT INTO activation_attempts(device_code,attempts,locked_until,updated_at) VALUES(?,?,?,?) "
+        "ON CONFLICT(device_code) DO UPDATE SET attempts=excluded.attempts, locked_until=excluded.locked_until, updated_at=excluded.updated_at",
+        (device_code, attempts, locked_until, iso(now())),
+    )
+    DB.commit()
+
+
+def _clear_activation_failures(device_code: str) -> None:
+    DB.execute("DELETE FROM activation_attempts WHERE device_code=?", (device_code,))
+    DB.commit()
+
+
 def _create_plan(account: sqlite3.Row, body: dict) -> dict:
     device_code = valid_device(body.get("deviceCode"))
     customer_name = str(body.get("customerName", "")).strip()[:120]
@@ -712,57 +748,69 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
     if route == "/v1/activate" and method == "POST":
         license_key = normalize_key(body.get("key") or body.get("licenseKey"))
         device_code = valid_device(body.get("deviceCode") or headers.get("X-Device"))
-        if len(license_key) != 12:
-            raise ApiError(400, "invalid_key", "Format de clé invalide.")
+        key = key_hash(license_key)
         if not device_code:
             raise ApiError(400, "device_required", "Code appareil ZP-XXXXXX requis.")
-        with LOCK:
-            row = DB.execute("SELECT p.*,d.code device_code FROM plans p JOIN devices d ON d.id=p.device_id WHERE p.activation_key_hash=? AND p.deleted_at IS NULL", (key_hash(license_key),)).fetchone()
-            if not row:
-                raise ApiError(404, "invalid_key", "Clé d’activation inconnue.")
-            if row["device_code"] != device_code:
-                raise ApiError(409, "device_mismatch", "Cette clé est préparée pour un autre appareil.")
-            if not row["xnet_client_id"]:
-                raise ApiError(409, "legacy_unverified", "Ce forfait historique n’a pas de client X-Net vérifié et ne peut pas être activé.")
-            if row["status"] == "suspended": raise ApiError(403, "suspended_key", "Ce forfait est suspendu.")
-            if row["status"] == "revoked": raise ApiError(403, "revoked", "Ce forfait a été révoqué.")
-            if row["status"] == "active" and parse_time(row["expires_at"]) and parse_time(row["expires_at"]) <= now():
-                DB.execute("UPDATE plans SET status='expired' WHERE id=?", (row["id"],)); DB.commit()
-                raise ApiError(403, "expired_key", "Ce forfait est expiré.")
-            try:
-                usage = XNET.usage(row["xnet_client_id"])
-                used = usage["usedBytes"]
-                if used >= int(row["quota_bytes"]):
-                    XNET.update_client(row["xnet_client_id"], status="disabled")
-                    DB.execute("UPDATE plans SET status='quotaExhausted',used_bytes=? WHERE id=?", (used, row["id"])); DB.commit()
-                    raise ApiError(403, "quota_exhausted", "Le quota de ce forfait est épuisé.")
-                # Le lien provient de X-Net, jamais d'une URI construite par Zéphyr.
-                config = XNET.config_link(row["xnet_client_id"], row["plan_name"])
-                expiry = parse_time(row["expires_at"]) if row["starts_at"] else now()+timedelta(days=int(row["duration_days"]))
-                if not expiry or expiry <= now(): raise ApiError(403, "expired_key", "Ce forfait est expiré.")
-                XNET.update_client(row["xnet_client_id"], status="active", expireDate=iso(expiry), autoDisableOnExpiration=True,
-                                   trafficLimitBytes=int(row["quota_bytes"]), autoDisableOnTrafficExhaust=True)
-                # Une seule formule est sélectionnée; l'ancienne est fermée avant émission du ticket.
-                current = DB.execute("SELECT selected_plan_id FROM tickets WHERE device_id=? AND expires_at>? ORDER BY created_at DESC LIMIT 1", (row["device_id"], iso(now()))).fetchone()
-                if current and int(current["selected_plan_id"]) != int(row["id"]):
-                    previous = DB.execute("SELECT xnet_client_id FROM plans WHERE id=?", (current["selected_plan_id"],)).fetchone()
-                    if previous:
-                        XNET.kick(previous["xnet_client_id"])
-                        XNET.update_client(previous["xnet_client_id"], status="disabled")
-                DB.execute("UPDATE plans SET status='selected',starts_at=COALESCE(starts_at,?),expires_at=?,used_bytes=? WHERE id=?",
-                           (iso(now()), iso(expiry), used, row["id"]))
-                DB.execute("UPDATE devices SET last_seen=? WHERE id=?", (iso(now()), row["device_id"]))
-                DB.execute("DELETE FROM tickets WHERE device_id=?", (row["device_id"],))
-                ticket, ticket_expiry = _new_ticket(int(row["device_id"]), int(row["id"]))
-                record_event(int(row["device_id"]), "success", "Activation réussie", f"{row['plan_name']} activé.", {"planId": row["id"]})
-                audit(device_code, "activate_plan", f"plan:{row['id']}")
-                DB.commit()
-                return _session_payload(ticket, ticket_expiry, int(row["device_id"]), int(row["id"]), config, live_usage=True)
-            except ApiError:
-                raise
-            except XnetUnavailable as error:
-                DB.rollback()
-                raise ApiError(503, "vpn_unavailable", str(error)) from None
+        _assert_activation_lock(device_code)
+        try:
+            if len(license_key) != 12:
+                raise ApiError(400, "invalid_key", "Format de clé invalide.")
+            with LOCK:
+                row = DB.execute("SELECT p.*,d.code device_code FROM plans p JOIN devices d ON d.id=p.device_id WHERE p.activation_key_hash=? AND p.deleted_at IS NULL", (key,)).fetchone()
+                if not row:
+                    raise ApiError(404, "invalid_key", "Clé d’activation inconnue.")
+                if row["device_code"] != device_code:
+                    raise ApiError(409, "device_mismatch", "Cette clé est préparée pour un autre appareil.")
+                if not row["xnet_client_id"]:
+                    raise ApiError(409, "legacy_unverified", "Ce forfait historique n’a pas de client X-Net vérifié et ne peut pas être activé.")
+                if row["status"] == "suspended": raise ApiError(403, "suspended_key", "Ce forfait est suspendu.")
+                if row["status"] == "revoked": raise ApiError(403, "revoked", "Ce forfait a été révoqué.")
+                if row["status"] == "active" and parse_time(row["expires_at"]) and parse_time(row["expires_at"]) <= now():
+                    DB.execute("UPDATE plans SET status='expired' WHERE id=?", (row["id"],)); DB.commit()
+                    raise ApiError(403, "expired_key", "Ce forfait est expiré.")
+                try:
+                    usage = XNET.usage(row["xnet_client_id"])
+                    used = usage["usedBytes"]
+                    if used >= int(row["quota_bytes"]):
+                        XNET.update_client(row["xnet_client_id"], status="disabled")
+                        DB.execute("UPDATE plans SET status='quotaExhausted',used_bytes=? WHERE id=?", (used, row["id"])); DB.commit()
+                        raise ApiError(403, "quota_exhausted", "Le quota de ce forfait est épuisé.")
+                    # Le lien provient de X-Net, jamais d'une URI construite par Zéphyr.
+                    config = XNET.config_link(row["xnet_client_id"], row["plan_name"])
+                    expiry = parse_time(row["expires_at"]) if row["starts_at"] else now()+timedelta(days=int(row["duration_days"]))
+                    if not expiry or expiry <= now(): raise ApiError(403, "expired_key", "Ce forfait est expiré.")
+                    XNET.update_client(row["xnet_client_id"], status="active", expireDate=iso(expiry), autoDisableOnExpiration=True,
+                                       trafficLimitBytes=int(row["quota_bytes"]), autoDisableOnTrafficExhaust=True)
+                    # Une seule formule est sélectionnée; l'ancienne est fermée avant émission du ticket.
+                    current = DB.execute("SELECT selected_plan_id FROM tickets WHERE device_id=? AND expires_at>? ORDER BY created_at DESC LIMIT 1", (row["device_id"], iso(now()))).fetchone()
+                    if current and int(current["selected_plan_id"]) != int(row["id"]):
+                        previous = DB.execute("SELECT xnet_client_id FROM plans WHERE id=?", (current["selected_plan_id"],)).fetchone()
+                        if previous:
+                            XNET.kick(previous["xnet_client_id"])
+                            XNET.update_client(previous["xnet_client_id"], status="disabled")
+                    DB.execute("UPDATE plans SET status='selected',starts_at=COALESCE(starts_at,?),expires_at=?,used_bytes=? WHERE id=?",
+                               (iso(now()), iso(expiry), used, row["id"]))
+                    DB.execute("UPDATE devices SET last_seen=? WHERE id=?", (iso(now()), row["device_id"]))
+                    DB.execute("DELETE FROM tickets WHERE device_id=?", (row["device_id"],))
+                    ticket, ticket_expiry = _new_ticket(int(row["device_id"]), int(row["id"]))
+                    record_event(int(row["device_id"]), "success", "Activation réussie", f"{row['plan_name']} activé.", {"planId": row["id"]})
+                    audit(device_code, "activate_plan", f"plan:{row['id']}")
+                    DB.commit()
+                    _clear_activation_failures(device_code)
+                    return _session_payload(ticket, ticket_expiry, int(row["device_id"]), int(row["id"]), config, live_usage=True)
+                except ApiError:
+                    raise
+                except XnetUnavailable as error:
+                    DB.rollback()
+                    raise ApiError(503, "vpn_unavailable", str(error)) from None
+        except ApiError:
+            DB.rollback()
+            _register_activation_failure(device_code)
+            raise
+        except XnetUnavailable as error:
+            DB.rollback()
+            _register_activation_failure(device_code)
+            raise ApiError(503, "vpn_unavailable", str(error)) from None
 
     if route == "/v1/refresh" and method == "POST":
         ticket = _ticket(headers)
