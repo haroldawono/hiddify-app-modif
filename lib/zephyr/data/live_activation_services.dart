@@ -187,6 +187,8 @@ class LiveLicenseService implements LicenseService {
     'usedBytes': plan.quotaUsedBytes,
     'expiresAt': plan.expiresAt?.toUtc().toIso8601String(),
     'speedLimitKbps': plan.speedLimitKbps,
+    'vendorName': plan.vendorName,
+    'deviceCode': plan.deviceCode,
   };
 
   Future<void> _acceptProfile(Map<String, dynamic> data, LicenseSession session) async {
@@ -243,6 +245,8 @@ class LiveLicenseService implements LicenseService {
           quotaUsedBytes: used.toInt(),
           expiresAt: DateTime.tryParse(map['expiresAt']?.toString() ?? ''),
           speedLimitKbps: (map['speedLimitKbps'] as num?)?.toInt(),
+          vendorName: map['customerName']?.toString(),
+          deviceCode: map['deviceCode']?.toString(),
         ),
       );
     }

@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$PlanSnapshot {
 
- String get subscriptionKey; String get planName; String get networkName; PlanStatus get status; int? get quotaTotalBytes; int get quotaUsedBytes; DateTime? get expiresAt; int? get speedLimitKbps;
+ String get subscriptionKey; String get planName; String get networkName; PlanStatus get status; int? get quotaTotalBytes; int get quotaUsedBytes; DateTime? get expiresAt; int? get speedLimitKbps; String? get vendorName; String? get deviceCode;
 /// Create a copy of PlanSnapshot
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,14 +27,14 @@ $PlanSnapshotCopyWith<PlanSnapshot> get copyWith => _$PlanSnapshotCopyWithImpl<P
 @override
 bool operator ==(Object other) {
   final _this = this as PlanSnapshot;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlanSnapshot&&(identical(other.subscriptionKey, _this.subscriptionKey) || other.subscriptionKey == _this.subscriptionKey)&&(identical(other.planName, _this.planName) || other.planName == _this.planName)&&(identical(other.networkName, _this.networkName) || other.networkName == _this.networkName)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.quotaTotalBytes, _this.quotaTotalBytes) || other.quotaTotalBytes == _this.quotaTotalBytes)&&(identical(other.quotaUsedBytes, _this.quotaUsedBytes) || other.quotaUsedBytes == _this.quotaUsedBytes)&&(identical(other.expiresAt, _this.expiresAt) || other.expiresAt == _this.expiresAt)&&(identical(other.speedLimitKbps, _this.speedLimitKbps) || other.speedLimitKbps == _this.speedLimitKbps));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlanSnapshot&&(identical(other.subscriptionKey, _this.subscriptionKey) || other.subscriptionKey == _this.subscriptionKey)&&(identical(other.planName, _this.planName) || other.planName == _this.planName)&&(identical(other.networkName, _this.networkName) || other.networkName == _this.networkName)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.quotaTotalBytes, _this.quotaTotalBytes) || other.quotaTotalBytes == _this.quotaTotalBytes)&&(identical(other.quotaUsedBytes, _this.quotaUsedBytes) || other.quotaUsedBytes == _this.quotaUsedBytes)&&(identical(other.expiresAt, _this.expiresAt) || other.expiresAt == _this.expiresAt)&&(identical(other.speedLimitKbps, _this.speedLimitKbps) || other.speedLimitKbps == _this.speedLimitKbps)&&(identical(other.vendorName, _this.vendorName) || other.vendorName == _this.vendorName)&&(identical(other.deviceCode, _this.deviceCode) || other.deviceCode == _this.deviceCode));
 }
 
 
 @override
 int get hashCode {
   final _this = this as PlanSnapshot;
-  return Object.hash(runtimeType,_this.subscriptionKey,_this.planName,_this.networkName,_this.status,_this.quotaTotalBytes,_this.quotaUsedBytes,_this.expiresAt,_this.speedLimitKbps);
+  return Object.hash(runtimeType,_this.subscriptionKey,_this.planName,_this.networkName,_this.status,_this.quotaTotalBytes,_this.quotaUsedBytes,_this.expiresAt,_this.speedLimitKbps,_this.vendorName,_this.deviceCode);
 }
 
 
@@ -46,7 +46,7 @@ abstract mixin class $PlanSnapshotCopyWith<$Res>  {
   factory $PlanSnapshotCopyWith(PlanSnapshot value, $Res Function(PlanSnapshot) _then) = _$PlanSnapshotCopyWithImpl;
 @useResult
 $Res call({
- String subscriptionKey, String planName, String networkName, PlanStatus status, int? quotaTotalBytes, int quotaUsedBytes, DateTime? expiresAt, int? speedLimitKbps
+ String subscriptionKey, String planName, String networkName, PlanStatus status, int? quotaTotalBytes, int quotaUsedBytes, DateTime? expiresAt, int? speedLimitKbps, String? vendorName, String? deviceCode
 });
 
 
@@ -63,7 +63,7 @@ class _$PlanSnapshotCopyWithImpl<$Res>
 
 /// Create a copy of PlanSnapshot
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? subscriptionKey = null,Object? planName = null,Object? networkName = null,Object? status = null,Object? quotaTotalBytes = freezed,Object? quotaUsedBytes = null,Object? expiresAt = freezed,Object? speedLimitKbps = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? subscriptionKey = null,Object? planName = null,Object? networkName = null,Object? status = null,Object? quotaTotalBytes = freezed,Object? quotaUsedBytes = null,Object? expiresAt = freezed,Object? speedLimitKbps = freezed,Object? vendorName = freezed,Object? deviceCode = freezed,}) {
   return _then(PlanSnapshot(
 subscriptionKey: null == subscriptionKey ? _self.subscriptionKey : subscriptionKey // ignore: cast_nullable_to_non_nullable
 as String,planName: null == planName ? _self.planName : planName // ignore: cast_nullable_to_non_nullable
@@ -73,7 +73,9 @@ as PlanStatus,quotaTotalBytes: freezed == quotaTotalBytes ? _self.quotaTotalByte
 as int?,quotaUsedBytes: null == quotaUsedBytes ? _self.quotaUsedBytes : quotaUsedBytes // ignore: cast_nullable_to_non_nullable
 as int,expiresAt: freezed == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,speedLimitKbps: freezed == speedLimitKbps ? _self.speedLimitKbps : speedLimitKbps // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,vendorName: freezed == vendorName ? _self.vendorName : vendorName // ignore: cast_nullable_to_non_nullable
+as String?,deviceCode: freezed == deviceCode ? _self.deviceCode : deviceCode // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -158,10 +160,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String subscriptionKey,  String planName,  String networkName,  PlanStatus status,  int? quotaTotalBytes,  int quotaUsedBytes,  DateTime? expiresAt,  int? speedLimitKbps)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String subscriptionKey,  String planName,  String networkName,  PlanStatus status,  int? quotaTotalBytes,  int quotaUsedBytes,  DateTime? expiresAt,  int? speedLimitKbps,  String? vendorName,  String? deviceCode)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PlanSnapshot() when $default != null:
-return $default(_that.subscriptionKey,_that.planName,_that.networkName,_that.status,_that.quotaTotalBytes,_that.quotaUsedBytes,_that.expiresAt,_that.speedLimitKbps);case _:
+return $default(_that.subscriptionKey,_that.planName,_that.networkName,_that.status,_that.quotaTotalBytes,_that.quotaUsedBytes,_that.expiresAt,_that.speedLimitKbps,_that.vendorName,_that.deviceCode);case _:
   return orElse();
 
 }
@@ -179,10 +181,10 @@ return $default(_that.subscriptionKey,_that.planName,_that.networkName,_that.sta
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String subscriptionKey,  String planName,  String networkName,  PlanStatus status,  int? quotaTotalBytes,  int quotaUsedBytes,  DateTime? expiresAt,  int? speedLimitKbps)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String subscriptionKey,  String planName,  String networkName,  PlanStatus status,  int? quotaTotalBytes,  int quotaUsedBytes,  DateTime? expiresAt,  int? speedLimitKbps,  String? vendorName,  String? deviceCode)  $default,) {final _that = this;
 switch (_that) {
 case _PlanSnapshot():
-return $default(_that.subscriptionKey,_that.planName,_that.networkName,_that.status,_that.quotaTotalBytes,_that.quotaUsedBytes,_that.expiresAt,_that.speedLimitKbps);case _:
+return $default(_that.subscriptionKey,_that.planName,_that.networkName,_that.status,_that.quotaTotalBytes,_that.quotaUsedBytes,_that.expiresAt,_that.speedLimitKbps,_that.vendorName,_that.deviceCode);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -199,10 +201,10 @@ return $default(_that.subscriptionKey,_that.planName,_that.networkName,_that.sta
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String subscriptionKey,  String planName,  String networkName,  PlanStatus status,  int? quotaTotalBytes,  int quotaUsedBytes,  DateTime? expiresAt,  int? speedLimitKbps)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String subscriptionKey,  String planName,  String networkName,  PlanStatus status,  int? quotaTotalBytes,  int quotaUsedBytes,  DateTime? expiresAt,  int? speedLimitKbps,  String? vendorName,  String? deviceCode)?  $default,) {final _that = this;
 switch (_that) {
 case _PlanSnapshot() when $default != null:
-return $default(_that.subscriptionKey,_that.planName,_that.networkName,_that.status,_that.quotaTotalBytes,_that.quotaUsedBytes,_that.expiresAt,_that.speedLimitKbps);case _:
+return $default(_that.subscriptionKey,_that.planName,_that.networkName,_that.status,_that.quotaTotalBytes,_that.quotaUsedBytes,_that.expiresAt,_that.speedLimitKbps,_that.vendorName,_that.deviceCode);case _:
   return null;
 
 }
@@ -214,7 +216,7 @@ return $default(_that.subscriptionKey,_that.planName,_that.networkName,_that.sta
 
 
 class _PlanSnapshot extends PlanSnapshot {
-  const _PlanSnapshot({required this.subscriptionKey, required this.planName, required this.networkName, required this.status, required this.quotaTotalBytes, required this.quotaUsedBytes, required this.expiresAt, required this.speedLimitKbps}): super._();
+  const _PlanSnapshot({required this.subscriptionKey, required this.planName, required this.networkName, required this.status, required this.quotaTotalBytes, required this.quotaUsedBytes, required this.expiresAt, required this.speedLimitKbps, this.vendorName, this.deviceCode}): super._();
   
 
 @override final  String subscriptionKey;
@@ -225,6 +227,8 @@ class _PlanSnapshot extends PlanSnapshot {
 @override final  int quotaUsedBytes;
 @override final  DateTime? expiresAt;
 @override final  int? speedLimitKbps;
+@override final  String? vendorName;
+@override final  String? deviceCode;
 
 /// Create a copy of PlanSnapshot
 /// with the given fields replaced by the non-null parameter values.
@@ -236,13 +240,13 @@ _$PlanSnapshotCopyWith<_PlanSnapshot> get copyWith => __$PlanSnapshotCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlanSnapshot&&(identical(other.subscriptionKey, subscriptionKey) || other.subscriptionKey == subscriptionKey)&&(identical(other.planName, planName) || other.planName == planName)&&(identical(other.networkName, networkName) || other.networkName == networkName)&&(identical(other.status, status) || other.status == status)&&(identical(other.quotaTotalBytes, quotaTotalBytes) || other.quotaTotalBytes == quotaTotalBytes)&&(identical(other.quotaUsedBytes, quotaUsedBytes) || other.quotaUsedBytes == quotaUsedBytes)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt)&&(identical(other.speedLimitKbps, speedLimitKbps) || other.speedLimitKbps == speedLimitKbps));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlanSnapshot&&(identical(other.subscriptionKey, subscriptionKey) || other.subscriptionKey == subscriptionKey)&&(identical(other.planName, planName) || other.planName == planName)&&(identical(other.networkName, networkName) || other.networkName == networkName)&&(identical(other.status, status) || other.status == status)&&(identical(other.quotaTotalBytes, quotaTotalBytes) || other.quotaTotalBytes == quotaTotalBytes)&&(identical(other.quotaUsedBytes, quotaUsedBytes) || other.quotaUsedBytes == quotaUsedBytes)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt)&&(identical(other.speedLimitKbps, speedLimitKbps) || other.speedLimitKbps == speedLimitKbps)&&(identical(other.vendorName, vendorName) || other.vendorName == vendorName)&&(identical(other.deviceCode, deviceCode) || other.deviceCode == deviceCode));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,subscriptionKey,planName,networkName,status,quotaTotalBytes,quotaUsedBytes,expiresAt,speedLimitKbps);
+    return Object.hash(runtimeType,subscriptionKey,planName,networkName,status,quotaTotalBytes,quotaUsedBytes,expiresAt,speedLimitKbps,vendorName,deviceCode);
 }
 
 
@@ -254,7 +258,7 @@ abstract mixin class _$PlanSnapshotCopyWith<$Res> implements $PlanSnapshotCopyWi
   factory _$PlanSnapshotCopyWith(_PlanSnapshot value, $Res Function(_PlanSnapshot) _then) = __$PlanSnapshotCopyWithImpl;
 @override @useResult
 $Res call({
- String subscriptionKey, String planName, String networkName, PlanStatus status, int? quotaTotalBytes, int quotaUsedBytes, DateTime? expiresAt, int? speedLimitKbps
+ String subscriptionKey, String planName, String networkName, PlanStatus status, int? quotaTotalBytes, int quotaUsedBytes, DateTime? expiresAt, int? speedLimitKbps, String? vendorName, String? deviceCode
 });
 
 
@@ -271,7 +275,7 @@ class __$PlanSnapshotCopyWithImpl<$Res>
 
 /// Create a copy of PlanSnapshot
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? subscriptionKey = null,Object? planName = null,Object? networkName = null,Object? status = null,Object? quotaTotalBytes = freezed,Object? quotaUsedBytes = null,Object? expiresAt = freezed,Object? speedLimitKbps = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? subscriptionKey = null,Object? planName = null,Object? networkName = null,Object? status = null,Object? quotaTotalBytes = freezed,Object? quotaUsedBytes = null,Object? expiresAt = freezed,Object? speedLimitKbps = freezed,Object? vendorName = freezed,Object? deviceCode = freezed,}) {
   return _then(_PlanSnapshot(
 subscriptionKey: null == subscriptionKey ? _self.subscriptionKey : subscriptionKey // ignore: cast_nullable_to_non_nullable
 as String,planName: null == planName ? _self.planName : planName // ignore: cast_nullable_to_non_nullable
@@ -281,7 +285,9 @@ as PlanStatus,quotaTotalBytes: freezed == quotaTotalBytes ? _self.quotaTotalByte
 as int?,quotaUsedBytes: null == quotaUsedBytes ? _self.quotaUsedBytes : quotaUsedBytes // ignore: cast_nullable_to_non_nullable
 as int,expiresAt: freezed == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,speedLimitKbps: freezed == speedLimitKbps ? _self.speedLimitKbps : speedLimitKbps // ignore: cast_nullable_to_non_nullable
-as int?,
+as int?,vendorName: freezed == vendorName ? _self.vendorName : vendorName // ignore: cast_nullable_to_non_nullable
+as String?,deviceCode: freezed == deviceCode ? _self.deviceCode : deviceCode // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

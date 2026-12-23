@@ -27,8 +27,14 @@ class ZColors {
 
   // États
   static const Color connected = Color(0xFF5DE0FF);
+  static const Color success = Color(0xFF35D07F);
   static const Color warning = Color(0xFFFFC261);
   static const Color error = Color(0xFFFF7A7A);
+  static const Color flamme1 = Color(0xFFFF7A1A);
+  static const Color flamme2 = Color(0xFFFF5C9A);
+  static const Color flamme3 = Color(0xFFFFC23D);
+  static const Color violet = Color(0xFFA78BFA);
+  static const Color rose = Color(0xFFFF5C9A);
 
   // Thème clair « givré »
   static const Color lightBg0 = Color(0xFFF4F7FF);
@@ -95,9 +101,8 @@ class ZephyrTheme {
   };
 
   static Color accentFor(String name) => accents[name] ?? accents['ocean']!;
-  static Color accentHighlight(Color color) => HSLColor.fromColor(color)
-      .withLightness((HSLColor.fromColor(color).lightness + 0.18).clamp(0.0, 0.92))
-      .toColor();
+  static Color accentHighlight(Color color) =>
+      HSLColor.fromColor(color).withLightness((HSLColor.fromColor(color).lightness + 0.18).clamp(0.0, 0.92)).toColor();
 
   static ThemeData lightTheme({ColorScheme? systemColorScheme, Color? accent}) {
     final primary = accent ?? ZColors.accent;

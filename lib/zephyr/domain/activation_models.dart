@@ -44,6 +44,8 @@ abstract class PlanSnapshot with _$PlanSnapshot {
     required int quotaUsedBytes,
     required DateTime? expiresAt,
     required int? speedLimitKbps,
+    String? vendorName,
+    String? deviceCode,
   }) = _PlanSnapshot;
 
   @override

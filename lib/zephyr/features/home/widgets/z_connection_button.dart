@@ -5,6 +5,9 @@ import 'package:hiddify/zephyr/domain/activation_models.dart';
 import 'package:hiddify/zephyr/widgets/z_logo_mark.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Style visuel du bouton : le rendu actuel ou le style « Flamme » chaud.
+enum ConnectionStyle { classic, flamme }
+
 /// Bouton de connexion circulaire avec tous les états (déconnecté, connexion,
 /// connecté, déconnexion, erreur).
 class ZConnectionButton extends StatefulWidget {
@@ -14,6 +17,8 @@ class ZConnectionButton extends StatefulWidget {
     required this.connectedDuration,
     required this.text,
     required this.subtext,
+    this.style = ConnectionStyle.classic,
+    this.liveThroughput,
     this.size = 220.0,
     super.key,
   });
@@ -23,23 +28,21 @@ class ZConnectionButton extends StatefulWidget {
   final Duration? connectedDuration;
   final String text;
   final String subtext;
+  final ConnectionStyle style;
+  final String? liveThroughput;
   final double size;
 
   @override
   State<ZConnectionButton> createState() => _ZConnectionButtonState();
 }
 
-class _ZConnectionButtonState extends State<ZConnectionButton>
-    with SingleTickerProviderStateMixin {
+class _ZConnectionButtonState extends State<ZConnectionButton> with SingleTickerProviderStateMixin {
   late final AnimationController _waveController;
 
   @override
   void initState() {
     super.initState();
-    _waveController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 6),
-    )..repeat(reverse: true);
+    _waveController = AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat(reverse: true);
   }
 
   @override
@@ -53,6 +56,12 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
     widget.onPressed();
   }
 
+  String _displayText() {
+    if (widget.style != ConnectionStyle.flamme) return widget.text;
+    final active = widget.status == ConnectionStatus.connected || widget.status == ConnectionStatus.disconnecting;
+    return active ? 'ARRÊTER' : 'CONNECTER';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -60,7 +69,29 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
       children: [
         _buttonCircle(),
         const SizedBox(height: 10),
-        Text(widget.subtext, style: const TextStyle(fontFamily: 'Sora', fontSize: 18, fontWeight: FontWeight.w600, color: ZColors.text)),
+        Text(
+          _displayText(),
+          style: const TextStyle(fontFamily: 'Sora', fontSize: 20, fontWeight: FontWeight.w700, color: ZColors.text),
+        ),
+        if (widget.subtext.isNotEmpty && widget.subtext != _displayText()) ...[
+          const SizedBox(height: 2),
+          Text(
+            widget.subtext,
+            style: const TextStyle(fontFamily: 'Sora', fontSize: 14, fontWeight: FontWeight.w500, color: ZColors.textSecondary),
+          ),
+        ],
+        if (widget.liveThroughput != null) ...[
+          const SizedBox(height: 2),
+          Text(
+            widget.liveThroughput!,
+            style: const TextStyle(
+              fontFamily: 'Sora',
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: ZColors.textSecondary,
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -81,10 +112,11 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
   }
 
   Widget _disconnectedCircle() {
-    final accent = Theme.of(context).colorScheme.primary;
+    final flamme = widget.style == ConnectionStyle.flamme;
+    final accent = flamme ? ZColors.flamme1 : Theme.of(context).colorScheme.primary;
     return Semantics(
       button: true,
-      label: widget.text,
+      label: _displayText(),
       child: GestureDetector(
         onTap: _onTap,
         child: Container(
@@ -92,28 +124,35 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
           height: widget.size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [ZColors.bg1, ZColors.bg2],
-            ),
+            gradient: flamme
+                ? const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [ZColors.flamme1, ZColors.flamme2],
+                  )
+                : const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [ZColors.bg1, ZColors.bg2],
+                  ),
             border: Border.all(color: Colors.white.withValues(alpha: 0.12), width: 1.5),
-            boxShadow: [
-              BoxShadow(color: accent.withValues(alpha: 0.15), blurRadius: 30, spreadRadius: 2),
-            ],
+            boxShadow: [BoxShadow(color: accent.withValues(alpha: 0.15), blurRadius: 30, spreadRadius: 2)],
           ),
-          child: Center(child: Opacity(opacity: 0.92, child: ZLogoMark(size: widget.size * 0.42))),
+          child: Center(
+            child: Opacity(opacity: 0.92, child: ZLogoMark(size: widget.size * 0.42)),
+          ),
         ),
       ),
     );
   }
 
   Widget _connectingCircle() {
-    final accent = Theme.of(context).colorScheme.primary;
-    final accent2 = Theme.of(context).colorScheme.secondary;
+    final flamme = widget.style == ConnectionStyle.flamme;
+    final accent = flamme ? ZColors.flamme3 : ZColors.warning;
+    final accent2 = flamme ? ZColors.flamme2 : Theme.of(context).colorScheme.secondary;
     return Semantics(
       button: true,
-      label: widget.text,
+      label: _displayText(),
       child: GestureDetector(
         onTap: _onTap,
         child: Container(
@@ -123,22 +162,19 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
             shape: BoxShape.circle,
             color: ZColors.bg1,
             border: Border.all(color: Colors.white.withValues(alpha: 0.12), width: 1.5),
-            boxShadow: [
-              BoxShadow(color: accent.withValues(alpha: 0.2), blurRadius: 40, spreadRadius: 2),
-            ],
+            boxShadow: [BoxShadow(color: accent.withValues(alpha: 0.2), blurRadius: 40, spreadRadius: 2)],
           ),
           child: ClipOval(
             child: SizedBox.expand(
               child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: SweepGradient(
-                    colors: [accent, accent2, accent],
-                  ),
+                decoration: BoxDecoration(gradient: SweepGradient(colors: [accent, accent2, accent])),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    const IgnorePointer(child: ColoredBox(color: Colors.transparent)),
+                    Opacity(opacity: 0.9, child: ZLogoMark(size: widget.size * 0.42)),
+                  ],
                 ),
-                child: Stack(alignment: Alignment.center, children: [
-                  const IgnorePointer(child: ColoredBox(color: Colors.transparent)),
-                  Opacity(opacity: 0.9, child: ZLogoMark(size: widget.size * 0.42)),
-                ]),
               ),
             ),
           ).animate().rotate(duration: 2400.milliseconds, curve: Curves.linear),
@@ -148,15 +184,16 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
   }
 
   Widget _connectedCircle() {
-    final accent = Theme.of(context).colorScheme.primary;
-    final accent2 = Theme.of(context).colorScheme.secondary;
+    final flamme = widget.style == ConnectionStyle.flamme;
+    final accent = flamme ? ZColors.flamme1 : ZColors.success;
+    final accent2 = flamme ? ZColors.flamme2 : ZColors.connected;
     final d = widget.connectedDuration;
     final durationText = d != null
         ? '${d.inHours.toString().padLeft(2, '0')}:${d.inMinutes.remainder(60).toString().padLeft(2, '0')}:${d.inSeconds.remainder(60).toString().padLeft(2, '0')}'
         : '00:00:00';
     return Semantics(
       button: true,
-      label: widget.text,
+      label: _displayText(),
       child: GestureDetector(
         onTap: () {
           HapticFeedback.mediumImpact();
@@ -167,14 +204,8 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
           height: widget.size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [accent, accent2],
-            ),
-            boxShadow: [
-              BoxShadow(color: accent2.withValues(alpha: 0.45), blurRadius: 60, spreadRadius: 4),
-            ],
+            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [accent, accent2]),
+            boxShadow: [BoxShadow(color: accent2.withValues(alpha: 0.45), blurRadius: 60, spreadRadius: 4)],
           ),
           child: Stack(
             alignment: Alignment.center,
@@ -188,10 +219,7 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
                     height: widget.size * (0.6 + 0.5 * wave),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: accent2.withValues(alpha: 0.25 * (1.0 - wave)),
-                        width: 2,
-                      ),
+                      border: Border.all(color: accent2.withValues(alpha: 0.25 * (1.0 - wave)), width: 2),
                     ),
                   );
                 },
@@ -204,7 +232,12 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
                     padding: const EdgeInsets.only(bottom: 14),
                     child: Text(
                       durationText,
-                      style: const TextStyle(fontFamily: 'Sora', fontSize: 15, fontWeight: FontWeight.w600, color: ZColors.text),
+                      style: const TextStyle(
+                        fontFamily: 'Sora',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: ZColors.text,
+                      ),
                     ),
                   ),
                 ),
@@ -219,13 +252,10 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
   Widget _disconnectingCircle() {
     return Semantics(
       button: true,
-      label: widget.text,
+      label: _displayText(),
       child: GestureDetector(
         onTap: _onTap,
-        child: Opacity(
-          opacity: 0.5,
-          child: _connectedCircle(),
-        ),
+        child: Opacity(opacity: 0.5, child: _connectedCircle()),
       ),
     );
   }
@@ -233,7 +263,7 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
   Widget _errorCircle() {
     return Semantics(
       button: true,
-      label: widget.text,
+      label: _displayText(),
       child: GestureDetector(
         onTap: _onTap,
         child: Container(
@@ -243,11 +273,11 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
             shape: BoxShape.circle,
             color: ZColors.bg1,
             border: Border.all(color: ZColors.error, width: 6),
-            boxShadow: [
-              BoxShadow(color: ZColors.error.withValues(alpha: 0.3), blurRadius: 48),
-            ],
+            boxShadow: [BoxShadow(color: ZColors.error.withValues(alpha: 0.3), blurRadius: 48)],
           ),
-          child: Center(child: Opacity(opacity: 0.92, child: ZLogoMark(size: widget.size * 0.42))),
+          child: Center(
+            child: Opacity(opacity: 0.92, child: ZLogoMark(size: widget.size * 0.42)),
+          ),
         ),
       ),
     );

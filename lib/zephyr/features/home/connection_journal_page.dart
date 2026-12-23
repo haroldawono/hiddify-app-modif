@@ -1,67 +1,145 @@
-import 'dart:async';
-
-import 'package:hiddify/core/logger/logger_setup.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
+import 'package:hiddify/zephyr/data/connection_journal_service.dart';
+import 'package:hiddify/zephyr/domain/connection_journal.dart';
 import 'package:hiddify/zephyr/features/support/support_ui.dart';
 import 'package:hiddify/zephyr/widgets/z_glass_card.dart';
-import 'package:logging/logging.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-class ConnectionJournalPage extends StatefulWidget {
+class ConnectionJournalPage extends ConsumerWidget {
   const ConnectionJournalPage({super.key});
-  @override
-  State<ConnectionJournalPage> createState() => _ConnectionJournalPageState();
-}
 
-class _ConnectionJournalPageState extends State<ConnectionJournalPage> {
-  Timer? _timer;
-  @override
-  void initState() { super.initState(); _timer = Timer.periodic(const Duration(seconds: 1), (_) { if (mounted) setState(() {}); }); }
-  @override
-  void dispose() { _timer?.cancel(); super.dispose(); }
+  static Color _kindColor(ConnectionJournalEvent kind) => switch (kind) {
+    ConnectionJournalEvent.connectDemande => ZColors.warning,
+    ConnectionJournalEvent.connecte => ZColors.success,
+    ConnectionJournalEvent.deconnecte => ZColors.textSecondary,
+    ConnectionJournalEvent.reseauPerdu => ZColors.warning,
+    ConnectionJournalEvent.reconnecte => ZColors.success,
+    ConnectionJournalEvent.forfaitTermine => ZColors.error,
+    ConnectionJournalEvent.erreur => ZColors.error,
+  };
+
+  static IconData _kindIcon(ConnectionJournalEvent kind) => switch (kind) {
+    ConnectionJournalEvent.connectDemande => Icons.schedule_outlined,
+    ConnectionJournalEvent.connecte => Icons.check_circle_outline,
+    ConnectionJournalEvent.deconnecte => Icons.logout_rounded,
+    ConnectionJournalEvent.reseauPerdu => Icons.wifi_off_outlined,
+    ConnectionJournalEvent.reconnecte => Icons.refresh_rounded,
+    ConnectionJournalEvent.forfaitTermine => Icons.event_busy_outlined,
+    ConnectionJournalEvent.erreur => Icons.error_outline,
+  };
 
   @override
-  Widget build(BuildContext context) {
-    final entries = logRing.records.where(_isRelevantVpnEntry).toList().reversed.take(100).toList();
-    return SupportScaffold(title: 'Journal de connexion', children: [
-      const SizedBox(height: 8),
-      const ZGlassCard(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(Icons.shield_outlined, color: ZColors.connected), SizedBox(width: 12), Expanded(child: Text('Ce journal affiche les changements de connexion VPN. Il ne montre ni clé, ni adresse de serveur, ni configuration.', style: TextStyle(color: ZColors.textSecondary, height: 1.45)))])),
-      const SizedBox(height: 14),
-      if (entries.isEmpty) const ZGlassCard(child: Column(children: [Icon(Icons.receipt_long_outlined, size: 34, color: ZColors.textSecondary), SizedBox(height: 10), Text('Aucun événement de connexion pour le moment.', textAlign: TextAlign.center, style: TextStyle(color: ZColors.textSecondary))]))
-      else ...[for (final entry in entries) ZGlassCard(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(entry.level.value >= 900 ? Icons.error_outline : Icons.circle, size: 16, color: entry.level.value >= 900 ? ZColors.error : Theme.of(context).colorScheme.secondary), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(_friendly(entry.message), style: const TextStyle(fontWeight: FontWeight.w600)), const SizedBox(height: 4), Text(_time(entry.time), style: const TextStyle(color: ZColors.textSecondary, fontSize: 12))]))]))],
-    ]);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final entries = ref.watch(connectionJournalProvider);
+    return SupportScaffold(
+      title: 'Journal de connexion',
+      children: [
+        if (entries.isEmpty)
+          ZGlassCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Aucun événement pour le moment.',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ZColors.text),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Le journal se remplit dès que vous vous connectez ou qu’un forfait change d’état.',
+                  style: TextStyle(color: ZColors.textSecondary),
+                ),
+              ],
+            ),
+          )
+        else ...[
+          for (final entry in entries) ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: ZGlassCard(
+                glowColor: _kindColor(entry.kind),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: _kindColor(entry.kind).withValues(alpha: .14),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(_kindIcon(entry.kind), color: _kindColor(entry.kind), size: 18),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  entry.title,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: ZColors.text,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  ConnectionJournalEntry.formatAt(entry.at),
+                                  style: const TextStyle(fontSize: 11, color: ZColors.textSecondary),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(entry.detail, style: const TextStyle(fontSize: 13, color: ZColors.textSecondary)),
+                      if (entry.duration != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          'Reconnecté en ${entry.duration!.inSeconds} s',
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: ZColors.success),
+                        ),
+                      ],
+                      if (entry.planStatus != null && entry.planStatus!.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          'Forfait : ${entry.planStatus}',
+                          style: const TextStyle(fontSize: 12, color: ZColors.textSecondary),
+                        ),
+                      ],
+                      if (entry.cause != null && entry.cause!.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text('Cause : ${entry.cause}', style: const TextStyle(fontSize: 12, color: ZColors.warning)),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
+          ZGlassCard(
+            child: Row(
+              children: [
+                const Icon(Icons.info_outline, size: 16, color: ZColors.textSecondary),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Les 200 derniers événements sont conservés.',
+                    style: TextStyle(fontSize: 11, color: ZColors.textSecondary),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
   }
-
-  bool _isRelevantVpnEntry(LogRecord record) {
-    final message = record.message.toLowerCase();
-    if (message.contains('connection status:')) return true;
-    final vpnContext = RegExp('vpn|tunnel|proxy|core|connection|network|handshake').hasMatch(message);
-    return vpnContext && record.level.value >= 900;
-  }
-
-  String _friendly(String message) {
-    final normalized = message.toLowerCase();
-    if (normalized.contains('permission') || normalized.contains('authoriz')) return 'Autorisation VPN refusée';
-    if (normalized.contains('quota') || normalized.contains('traffic limit')) return 'Le quota de données est épuisé';
-    if (normalized.contains('certificate') || normalized.contains('tls')) return 'La vérification sécurisée du serveur a échoué';
-    if (normalized.contains('handshake')) return 'Impossible d’établir le tunnel sécurisé';
-    if (normalized.contains('timeout') || normalized.contains('timed out')) return 'Le serveur VPN ne répond pas';
-    if (normalized.contains('network is unreachable') || normalized.contains('no internet') || normalized.contains('network unavailable')) return 'Réseau indisponible';
-    if (normalized.contains('connection refused')) return 'Le serveur VPN refuse la connexion';
-    if (normalized.contains('service lost') || normalized.contains('service stopped')) return 'Le service VPN a été interrompu';
-    if (normalized.contains('configuration') || normalized.contains('invalid config') || normalized.contains('profile')) return 'La configuration VPN doit être vérifiée';
-    if (normalized.contains('connection status:')) {
-      final value = normalized.split('connection status:').last.trim();
-      if (value.contains('disconnected')) return 'Connexion arrêtée';
-      if (value.contains('connection failure')) return 'Interruption de la connexion';
-      if (value.contains('disconnecting')) return 'Déconnexion en cours';
-      if (value.contains('connecting')) return 'Connexion en cours';
-      if (value.contains('connected')) return 'Connexion établie';
-    }
-    if (normalized.contains('failed') || normalized.contains('error') || normalized.contains('exception')) {
-      return 'Une erreur technique a interrompu la connexion VPN';
-    }
-    return 'État de connexion mis à jour';
-  }
-  String _time(DateTime value) { final d = value.toLocal(); return '${d.day.toString().padLeft(2,'0')}/${d.month.toString().padLeft(2,'0')} ${d.hour.toString().padLeft(2,'0')}:${d.minute.toString().padLeft(2,'0')}:${d.second.toString().padLeft(2,'0')}'; }
 }

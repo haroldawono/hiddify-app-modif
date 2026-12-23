@@ -6,9 +6,8 @@ void main() {
   test('registers the required Zephyr routes and no Hiddify routes', () {
     final paths = ZephyrRouter.zephyrRoutes.map((route) => route.path).toSet();
 
-    expect(paths, containsAll({'/splash', '/activation', '/home', '/blocked', '/settings', '/about'}));
+    expect(paths, containsAll({'/splash', '/activation', '/home', '/profiles', '/blocked', '/settings', '/about'}));
     expect(paths, contains('/zephyr-gallery'));
-    expect(paths, isNot(contains('/profiles')));
     expect(paths, isNot(contains('/intro')));
   });
 

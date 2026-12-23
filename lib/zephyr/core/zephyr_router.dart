@@ -13,6 +13,7 @@ import 'package:hiddify/zephyr/features/home/connection_journal_page.dart';
 import 'package:hiddify/zephyr/features/home/live_home_page.dart';
 import 'package:hiddify/zephyr/features/onboarding/iphone_portal_page.dart';
 import 'package:hiddify/zephyr/features/onboarding/welcome_page.dart';
+import 'package:hiddify/zephyr/features/account/profiles_page.dart';
 import 'package:hiddify/zephyr/features/settings/legal_pages.dart';
 import 'package:hiddify/zephyr/features/settings/settings_page.dart';
 import 'package:hiddify/zephyr/features/sharing/sharing_page.dart';
@@ -51,7 +52,14 @@ class ZephyrRedirect {
         return target;
       case ZephyrSessionStatus.active:
         // Les pages Zéphyr secondaires sont disponibles une fois la session active.
-        if (location == '/home' || location == '/settings' || location == '/journal' || location == '/legal/terms' || location == '/legal/privacy' || location == '/about' || location == '/zephyr-gallery') {
+        if (location == '/home' ||
+            location == '/profiles' ||
+            location == '/settings' ||
+            location == '/journal' ||
+            location == '/legal/terms' ||
+            location == '/legal/privacy' ||
+            location == '/about' ||
+            location == '/zephyr-gallery') {
           return null;
         }
         return target;
@@ -82,6 +90,7 @@ class ZephyrRouter {
     GoRoute(path: '/iphone', builder: (context, state) => const IphonePortalPage()),
     GoRoute(path: '/business', builder: (context, state) => const BusinessPortalPage()),
     GoRoute(path: '/home', builder: (context, state) => const LiveHomePage()),
+    GoRoute(path: '/profiles', builder: (context, state) => const ProfilesPage()),
     GoRoute(path: '/blocked', builder: (context, state) => const BlockedPage()),
     GoRoute(path: '/settings', builder: (context, state) => const SettingsPage()),
     GoRoute(path: '/journal', builder: (context, state) => const ConnectionJournalPage()),

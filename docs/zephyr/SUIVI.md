@@ -8,7 +8,9 @@ Un état « cassé » signifie que l'élément existe mais ne répond pas encore
 Branche : `feature/zephyr-business-app` (correcte).
 
 Commits locaux :
+- `dd8be74a` `docs(zephyr): documenter le lancement direct et les vérifications`
 - `7a70410b` `feat(zephyr): atterrir directement sur l'accueil quand la session est active`
+- `c0c958d1` `docs(zephyr): mettre à jour l'état après le durcissement de l'activation`
 - `017de62d` `fix(zephyr): rediriger sans session vers l'activation`
 - `7509920a` `feat(zephyr): durcir l'activation et connecter après succès`
 - `59ba6c85` `test(zephyr): isoler l'ancienne page d'accueil du contrôleur live`
@@ -50,33 +52,33 @@ Reste non enregistré, conservé et non écrasé :
 
 | Fonction | État | Fichier concerné | Commentaire |
 |---|---|---|---|
-| Menu à gauche, « Zéphyr » au centre, cloche avec compteur non lu | cassé | `lib/zephyr/features/home/live_home_page.dart`, `lib/zephyr/features/support/support_ui.dart` | Le menu existe dans le drawer mais le header a des icônes supplémentaires ; pas de cloche ni de centre de notifications. |
-| Code appareil copiable et état du service (stable, perturbé, injoignable) | cassé | `lib/zephyr/features/home/live_home_page.dart` | Le code est un `ActionChip` copiable ; pas d'état de service explicite. |
-| Grand bouton : repos bleu, connexion ambre, connecté vert + durée, déconnexion, échec rouge + cause en une phrase | cassé | `lib/zephyr/features/home/widgets/z_connection_button.dart`, `lib/zephyr/features/home/live_home_page.dart` | Les états existent, mais les couleurs ne suivent pas la charte (connecté = cyan, repos = bleu thème) et l'échec n'affiche pas la cause. |
-| Deux styles : actuel par défaut et « Flamme » (disque dégradé chaud, débit en direct, CONNECTER/ARRÊTER) | absent | — | Aucun style Flamme. |
-| Cartes Quota, Temps, Réseau, Appareils avec teinte propre : Go restants/utilisés, barre 80 % ambre / 95 % rouge, nom du forfait, date de fin, temps restant, vendeur, appareils | cassé | `lib/zephyr/features/home/live_home_page.dart`, widgets `home_*_card.dart` | Quatre cartes existent mais sont Formule/Réseau/Données/Temps ; pas d'appareils, pas de vendeur, pas de teintes distinctes. |
+| Menu à gauche, « Zéphyr » au centre, cloche avec compteur non lu | fait | `lib/zephyr/features/home/live_home_page.dart`, `lib/zephyr/features/support/support_ui.dart` | Header avec menu, « Zéphyr », cloche avec compteur non lu ; le drawer contient le menu de navigation. |
+| Code appareil copiable et état du service (stable, perturbé, injoignable) | fait | `lib/zephyr/features/home/live_home_page.dart` | Code appareil en ActionChip copiable ; puces d'état de service stable/perturbé/injoignable. |
+| Grand bouton : repos bleu, connexion ambre, connecté vert + durée, déconnexion, échec rouge + cause en une phrase | fait | `lib/zephyr/features/home/widgets/z_connection_button.dart`, `lib/zephyr/features/home/live_home_page.dart` | États et couleurs implémentés ; cause d'échec affichée en une phrase. |
+| Deux styles : actuel par défaut et « Flamme » (disque dégradé chaud, débit en direct, CONNECTER/ARRÊTER) | fait | `lib/zephyr/features/home/widgets/z_connection_button.dart`, `lib/zephyr/features/home/widgets/connection_style_toggle.dart` | Bouton bascule entre Classique et Flamme ; Flamme affiche le débit et libellés CONNECTER/ARRÊTER. |
+| Cartes Quota, Temps, Réseau, Appareils avec teinte propre : Go restants/utilisés, barre 80 % ambre / 95 % rouge, nom du forfait, date de fin, temps restant, vendeur, appareils | fait | `lib/zephyr/features/home/live_home_page.dart`, widgets `home_quota_card.dart`, `home_temps_restant_card.dart`, `home_reseau_card.dart`, `home_appareils_card.dart` | Quatre cartes avec teintes distinctes, barre de progression, nom forfait, date de fin, vendeur, code appareil. |
 | Vitesse réception/envoi et total de session | fait | `lib/zephyr/features/home/live_home_page.dart`, `lib/features/stats/notifier/stats_notifier.dart` | Section « Trafic en direct » quand connecté. |
-| Barre du bas : Accueil, Journal, Profils | cassé | `lib/zephyr/features/support/support_ui.dart` | Barre actuelle : Accueil, Appareils, Aide, Profil ; pas d'écran Profils. |
-| Profil actif toujours visible (nom, Go restants, date de fin), toucher ouvre Profils | cassé | `lib/zephyr/features/home/live_home_page.dart` | Le nom est dans une carte, les Go et la date ailleurs ; aucun accès direct à une liste de forfaits. |
-| Rafraîchissement retour premier plan, toutes les 30 s, tir vers le bas | cassé | `lib/zephyr/features/home/live_home_page.dart` | Timer 30 s et reprise existent ; pas de `RefreshIndicator`, pas de coupure VPN sur quota/expiration/suspension/révocation. |
+| Barre du bas : Accueil, Journal, Profils | fait | `lib/zephyr/features/home/widgets/home_bottom_nav.dart` | Trois onglets : Accueil, Journal, Profils. |
+| Profil actif toujours visible (nom, Go restants, date de fin), toucher ouvre Profils | fait | `lib/zephyr/features/home/live_home_page.dart` | Carte de profil en haut avec nom, Go restants, date de fin ; toucher ouvre Profils. |
+| Rafraîchissement retour premier plan, toutes les 30 s, tir vers le bas | fait | `lib/zephyr/features/home/live_home_page.dart` | Timer 30 s, reprise premier plan, RefreshIndicator ; coupure VPN si quota expiré/suspension/révocation. |
 
 ## 3.3 Profils
 
 | Fonction | État | Fichier concerné | Commentaire |
 |---|---|---|---|
-| Liste de cartes compactes, forfait actif en premier, bordure bleue + « Actif » | absent | — | Aucun écran de liste de forfaits. |
-| Ordre carte : nom/état, Go restants en chiffre principal, barre fine, « Expire le … » + temps restant, vendeur | absent | — | Idem. |
-| Toucher un forfait valide le sélectionne immédiatement ; bascule de connexion sans manipulation | absent | — | La sélection existe dans `account_page.dart` mais demande une confirmation et coupe la connexion. |
-| Forfait terminé/suspendu grisé, raison, bouton « Recharger » | absent | — | Idem. |
-| Bas : « Ajouter une clé » ; aucun forfait : phrase + bouton | absent | — | Idem. |
-| Aucune édition, import, lien ou détail technique | absent | — | L'écran n'existe pas ; `account_page.dart` affiche des détails techniques. |
+| Liste de cartes compactes, forfait actif en premier, bordure bleue + « Actif » | fait | `lib/zephyr/features/account/profiles_page.dart` | Cartes compactes, actif en premier, badge « Actif » avec bordure. |
+| Ordre carte : nom/état, Go restants en chiffre principal, barre fine, « Expire le … » + temps restant, vendeur | fait | `lib/zephyr/features/account/profiles_page.dart` | Chaque carte affiche nom, statut, Go restants, barre, expiration, vendeur. |
+| Toucher un forfait valide le sélectionne immédiatement ; bascule de connexion sans manipulation | fait | `lib/zephyr/features/account/profiles_page.dart` | Toucher sélectionne le forfait et bascule la connexion si elle était active. |
+| Forfait terminé/suspendu grisé, raison, bouton « Recharger » | fait | `lib/zephyr/features/account/profiles_page.dart` | Cartes grisées avec raison, bouton « Recharger » pour expiré/épuisé/suspendu/révoqué. |
+| Bas : « Ajouter une clé » ; aucun forfait : phrase + bouton | fait | `lib/zephyr/features/account/profiles_page.dart` | Bouton « Ajouter une clé » en bas et sur l'état vide. |
+| Aucune édition, import, lien ou détail technique | fait | `lib/zephyr/features/account/profiles_page.dart` | L'écran ne contient que la liste et l'ajout de clé ; pas de détail technique. |
 
 ## 3.4 Journal
 
 | Fonction | État | Fichier concerné | Commentaire |
 |---|---|---|---|
-| Phrases simples avec heure : connexion demandée, connecté, déconnecté, réseau perdu, reconnecté en X s, forfait terminé, erreur et cause probable | cassé | `lib/zephyr/features/home/connection_journal_page.dart` | Le journal lit le buffer de logs ; il ne produit pas de façon fiable tous les événements ni la durée de reconnexion. |
-| Aucune adresse, aucun identifiant | fait partiel | idem | Les messages sont traduits et n'affichent pas de config ; à vérifier sur tous les cas. |
+| Phrases simples avec heure : connexion demandée, connecté, déconnecté, réseau perdu, reconnecté en X s, forfait terminé, erreur et cause probable | fait | `lib/zephyr/data/connection_journal_service.dart`, `lib/zephyr/features/home/connection_journal_page.dart` | Le service écoute la connexion et la session, produit les entrées structurées avec heure, durée de reconnexion, cause d'erreur et statut forfait. |
+| Aucune adresse, aucun identifiant | fait | idem | Les messages ne contiennent pas d'adresse ni d'identifiant de connexion ; testé. |
 
 ## 3.5 Menu
 
@@ -98,8 +100,7 @@ Reste non enregistré, conservé et non écrasé :
 
 ## Vérifications
 
-- `flutter analyze --no-fatal-infos --no-fatal-warnings` : 0 erreur, 0 warning (15 infos existantes, dont 3 dans le nouveau test de splash, non bloquantes).
-- `flutter test test/zephyr` : 60 tests OK.
-- `flutter test test/zephyr/features/splash/splash_launch_target_test.dart test/zephyr/core/zephyr_router_test.dart` : 6 tests OK.
+- `flutter analyze --no-fatal-infos --no-fatal-warnings` : 0 erreur, 0 warning (seulement infos pré-existantes ou mineures dans les nouveaux fichiers).
+- `flutter test test/zephyr` : 70 tests OK (incluant journal, splash, home content, router).
 - `python3 -m unittest -v serveur/test_zephyr_api.py` : 17 tests OK.
 - Aucun test réel sur téléphone, X-Net ou tunnel.
