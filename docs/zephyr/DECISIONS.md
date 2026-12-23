@@ -24,3 +24,4 @@
 - 2026-12-22 — Démarrage : aucun appel réseau avant le premier écran. La restauration de session en cache est bornée à 800ms et ne bloque pas runApp. Le rafraîchissement serveur se fait après le premier frame.
 - 2026-12-22 — Le bouton de connexion sur l'accueil ouvre une fenêtre d'activation uniquement si aucun forfait n'est actif. Sinon il connecte/déconnecte directement.
 - 2026-12-23 — Limite d'essais d'activation par appareil : 5 échecs puis verrou 10 minutes, stocké dans `activation_attempts` (migration v3) ; l'app affiche « Trop d'essais. Attends 10 minutes. » et bloque la soumission pendant le verrou. Un succès efface le compteur.
+- 2026-12-23 — Le lancement affiche le splash logo, puis `/home` dès que la session est active, sans écran d'introduction ni d'import. `signedOut` va directement sur `/activation` (la fenêtre de clé), car il n'existe aucun forfait à afficher ; `/welcome` n'est plus une cible de démarrage.

@@ -9,6 +9,17 @@ import 'package:material_ui/material_ui.dart';
 
 /// Écran de splash Zéphyr : le logo tourne au démarrage, le nom apparaît
 /// en fondu fluide dès qu'il est prêt, puis redirection selon la session.
+/// Cible de démarrage selon l'état de session : l'utilisateur connecté
+/// arrive directement à l'accueil, sans écran d'introduction ni d'import.
+String launchTargetFor(ZephyrSession session) {
+  return switch (session.status) {
+    ZephyrSessionStatus.unknown => '/splash',
+    ZephyrSessionStatus.signedOut => '/activation',
+    ZephyrSessionStatus.active => '/home',
+    ZephyrSessionStatus.blocked => '/blocked',
+  };
+}
+
 class SplashPage extends ConsumerStatefulWidget {
   const SplashPage({super.key});
 
@@ -24,21 +35,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
     final session = ref.read(zephyrSessionProvider).maybeWhen(data: (s) => s, orElse: () => null);
     if (session == null || session.isUnknown) return;
     _redirected = true;
-    final target = _targetForSession(session);
-    context.go(target);
-  }
-
-  String _targetForSession(ZephyrSession session) {
-    switch (session.status) {
-      case ZephyrSessionStatus.unknown:
-        return '/splash';
-      case ZephyrSessionStatus.signedOut:
-        return '/welcome';
-      case ZephyrSessionStatus.active:
-        return '/home';
-      case ZephyrSessionStatus.blocked:
-        return '/blocked';
-    }
+    context.go(launchTargetFor(session));
   }
 
   @override
@@ -68,16 +65,13 @@ class _SplashPageState extends ConsumerState<SplashPage> {
               const ZLogoMark(size: 100),
               const SizedBox(height: 24),
               AnimatedOpacity(
-                opacity: 1.0,
+                opacity: t == null ? 0.0 : 1.0,
                 duration: const Duration(milliseconds: 400),
                 child: Text(
                   t?.common.appTitle ?? 'Zéphyr',
                   style: Theme.of(
                     context,
-                  ).textTheme.displayMedium?.copyWith(
-                    color: ZColors.text,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  ).textTheme.displayMedium?.copyWith(color: ZColors.text, fontWeight: FontWeight.w600),
                 ),
               ),
             ],

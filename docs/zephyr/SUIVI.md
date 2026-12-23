@@ -35,6 +35,7 @@ Reste non enregistré, conservé et non écrasé :
 | Fonction | État | Fichier concerné | Commentaire |
 |---|---|---|---|
 | Activation avant accueil : sans session, écran clé | fait | `lib/zephyr/core/zephyr_router.dart`, `lib/zephyr/features/splash/splash_page.dart` | `signedOut` → `/activation` ; le test du routeur l'oblige. |
+| Lancement : logo puis accueil dès que la session est active, sans écran clé/import au démarrage | fait | `lib/zephyr/features/splash/splash_page.dart` | `active` → `/home` ; `signedOut` → `/activation` directement (plus de `/welcome` au lancement). Le splash attend la session restaurée/rafraîchie, bornée par le bootstrap. |
 | Premier lancement : enregistrement appareil + secret chiffré (Keystore) | cassé | `lib/zephyr/data/device_activation_service.dart`, `serveur/zephyr_api.py` | Le code `ZP-XXXXXX` est généré localement et conservé dans SharedPreferences ; aucun endpoint d'enregistrement, aucun secret. |
 | Sans forfait : fenêtre clé + Coller + Activer + Contacter mon vendeur (masqué sans numéro) | fait | `lib/zephyr/features/activation/activation_key_dialog.dart` | Libellés traduits, bouton vendeur masqué sans URL, Activer désactivé sur clé incomplète ; limite d'essais et connexion auto ci-dessous. |
 | Clé `XXXX-XXXX-XXXX`, majuscules, tirets automatiques, collage accepte minuscules/espaces | fait | `lib/zephyr/features/activation/license_key_formatter.dart`, `lib/zephyr/widgets/z_key_field.dart` | 12 caractères en 3 groupes de 4 ; normaliser retire tirets/espaces et met en majuscules. |
