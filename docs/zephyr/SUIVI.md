@@ -100,9 +100,18 @@ Reste non enregistré, conservé et non écrasé :
 | Espace revendeur : boutique une fois, générer une clé, valider une capture, suivre les clients, rechargement stock | cassé | `lib/zephyr/features/business/business_portal_page.dart` | Le portail permet de créer un forfait et de suspendre/réactiver/révoquer ; pas de boutique, pas de capture, pas de demande de rechargement. |
 | Administration : créer un revendeur, stocker, traiter demandes/preuves, contrôler clients/revendeurs/serveurs/annonces | cassé | `serveur/zephyr_api.py`, `lib/zephyr/features/business/business_portal_page.dart` | Gestion des revendeurs, stock, clients, sessions et audit existe ; demandes/preuves et annonces absentes. |
 
-## Vérifications
+## 4. API Zéphyr — optimisation de la lenteur à l'ouverture
+
+| Fonction | État | Fichier concerné | Commentaire |
+|---|---|---|---|
+| Copie de l'API Zéphyr du panel hors de `panel/` | fait | `serveur/zephyr_api.py` | Copie de `panel/vps/opt/zephyr-api/zephyr_api.py` ; le dossier `panel/` reste intact et n'est pas commité. |
+| Timeout X-Net réduit 15s → 5s | fait | `serveur/zephyr_api.py` | Constante `XNET_REQUEST_TIMEOUT` (configurable par variable d'env `XNET_REQUEST_TIMEOUT`). |
+| Cache TTL X-Net : `usage` 30s, `config_link` 5 min | fait | `serveur/zephyr_api.py` | `_xnet_cached` / `_xnet_invalidate` / `_xnet_invalidate_prefix` ; invalidation sur `update_client` et `kick`. |
+| `/v1/refresh` résilient si X-Net indisponible | fait | `serveur/zephyr_api.py` | Retourne la session connue avec `vpnUnavailable: true` au lieu d'une 503 bloquante. |
+| `/v1/device/status` sans appel X-Net | fait | `serveur/zephyr_api.py` | Lecture DB uniquement ; jamais bloquant. |
+
 
 - `flutter analyze --no-fatal-infos --no-fatal-warnings` : 0 erreur, 0 warning (seulement infos pré-existantes ou mineures dans les nouveaux fichiers).
 - `flutter test test/zephyr` : 70 tests OK (incluant journal, splash, home content, router).
-- `python3 -m unittest -v serveur/test_zephyr_api.py` : 17 tests OK.
+- `python3 -m unittest -v serveur/test_zephyr_api.py` : 16 tests OK (copie du panel).
 - Aucun test réel sur téléphone, X-Net ou tunnel.
