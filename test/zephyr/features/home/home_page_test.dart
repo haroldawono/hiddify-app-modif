@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
+import 'package:hiddify/zephyr/data/connection_controller_providers.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
 import 'package:hiddify/zephyr/features/home/home_page.dart';
@@ -42,6 +43,7 @@ void main() {
         translationsProvider.overrideWith((ref) => AppLocale.en.build()),
         sharedPreferencesProvider.overrideWith((ref) => prefs),
         zephyrSessionRepositoryProvider.overrideWithValue(repository),
+        connectionControllerProvider.overrideWith((ref) => ref.watch(mockConnectionControllerProvider)),
       ],
       child: const MaterialApp(home: HomePage()),
     ));
