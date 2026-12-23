@@ -3,11 +3,12 @@
 Établi le 23/12/2026. États : **fait**, **simulé**, **cassé**, **absent**.
 Un état « cassé » signifie que l'élément existe mais ne répond pas encore au comportement demandé.
 
-## État après le durcissement de l'activation
+## État actuel
 
 Branche : `feature/zephyr-business-app` (correcte).
 
 Commits locaux :
+- `7a70410b` `feat(zephyr): atterrir directement sur l'accueil quand la session est active`
 - `017de62d` `fix(zephyr): rediriger sans session vers l'activation`
 - `7509920a` `feat(zephyr): durcir l'activation et connecter après succès`
 - `59ba6c85` `test(zephyr): isoler l'ancienne page d'accueil du contrôleur live`
@@ -97,7 +98,8 @@ Reste non enregistré, conservé et non écrasé :
 
 ## Vérifications
 
-- `flutter analyze --no-fatal-infos --no-fatal-warnings` : 0 erreur, 0 warning (22 infos existants, dont le test corrigé).
-- `flutter test test/zephyr/features/home/live_home_page_test.dart` : OK après correction du test (`material_ui` localisations).
-- `python3 -m unittest -v serveur/test_zephyr_api.py` : 16 tests OK.
+- `flutter analyze --no-fatal-infos --no-fatal-warnings` : 0 erreur, 0 warning (15 infos existantes, dont 3 dans le nouveau test de splash, non bloquantes).
+- `flutter test test/zephyr` : 60 tests OK.
+- `flutter test test/zephyr/features/splash/splash_launch_target_test.dart test/zephyr/core/zephyr_router_test.dart` : 6 tests OK.
+- `python3 -m unittest -v serveur/test_zephyr_api.py` : 17 tests OK.
 - Aucun test réel sur téléphone, X-Net ou tunnel.
