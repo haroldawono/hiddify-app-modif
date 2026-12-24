@@ -171,3 +171,40 @@ Cote application Flutter `lib/zephyr/features/business/business_portal_page.dart
 - `python3 -m unittest serveur/test_zephyr_api.py` : 27 tests OK.
 - `flutter test test/zephyr` : NON EXECUTABLE — disque C plein, blocage environnemental.
 - Aucun test réel sur téléphone, X-Net ou tunnel.
+
+## Etat lot 5 (Client, sections 5.3 à 5.8) — TERMINÉ
+
+Profils (5.3) : fait — `lib/zephyr/features/account/profiles_page.dart`
+- Cartes compactes, forfait actif en premier avec bordure bleue + « Actif »
+- Nom et état, Go restants en chiffre principal, barre fine, date de fin et temps restant, vendeur
+- Toucher une carte la sélectionne et bascule la connexion
+- Forfait terminé/suspendu : grisé, raison, « Recharger »
+- En bas : « Ajouter une clé » ; pas d'import, d'édition ou de détail technique
+
+Journal (5.4) : fait — `lib/zephyr/features/home/connection_journal_page.dart`
+- Phrases simples avec l'heure : demande, connecté, déconnecté, réseau perdu, reconnecté en X s, forfait terminé, erreur et cause probable
+- Aucune adresse ni identifiant
+
+Menu (5.5) : fait — `lib/zephyr/features/support/support_ui.dart`
+- Mon compte, Mes appareils, Partage de connexion, Service client, Paramètres
+- Selon le rôle : Espace revendeur (si proRole == 'reseller'), Administration (si proRole == 'admin'), Espace professionnel (si rôle inconnu)
+
+Compte et appareils (5.6) : fait — `lib/zephyr/features/home/devices_page.dart`
+- Code ZP-XXXXXX attribué par le serveur, copiable
+- Une clé = un téléphone principal ; le principal peut retirer l'appareil supplémentaire
+- « Changer de téléphone » : dialog invitant à demander au vendeur de libérer l'ancien téléphone depuis son espace revendeur ; bouton « Contacter mon vendeur »
+
+Réinstallation et changement de téléphone (5.7) : fait
+- Réinstallation sur le même téléphone : le code appareil reste identique (dérivé d'ANDROID_ID stable), la clé est acceptée avec le même code ZP-, les Go restants et la même date
+- Nouveau téléphone : le vendeur touche « Libérer le téléphone » dans son portail (déjà implémenté lot 3), puis le client saisit la même clé sur le nouveau ; date et consommation conservées
+
+Notifications, aide, partage, paramètres (5.8) : fait
+- Notifications : cloche avec compteur non lu, centre de notifications (lot 2)
+- Service client : `lib/zephyr/features/support/support_page.dart` — vendeur, support Zéphyr, guides, signaler un problème (jamais de clé ni de configuration)
+- Partage de connexion : `lib/zephyr/features/sharing/sharing_page.dart` — utilise hiddify-core (ConfigOptions.allowConnectionFromLan)
+- Paramètres : `lib/zephyr/features/settings/settings_page.dart` — style du bouton, langue, arrière-plan et batterie, déconnexion, conditions, confidentialité, à propos (licences GPL)
+
+- `flutter analyze` : à exécuter (disque C plein, blocage environnemental)
+- `python3 -m unittest serveur/test_zephyr_api.py` : 27 tests OK.
+- `flutter test test/zephyr` : NON EXECUTABLE — disque C plein, blocage environnemental.
+- Aucun test réel sur téléphone, X-Net ou tunnel.

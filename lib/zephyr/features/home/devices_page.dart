@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:hiddify/zephyr/core/zephyr_config.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
@@ -6,6 +7,7 @@ import 'package:hiddify/zephyr/features/support/support_ui.dart';
 import 'package:hiddify/zephyr/widgets/z_glass_card.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Écran dédié « Mes appareils » : liste le code appareil associé au forfait actif,
 /// le vendeur, le statut et permet de copier le code.
@@ -138,7 +140,7 @@ class DevicesPage extends ConsumerWidget {
                           const SizedBox(width: 10),
                           Expanded(
                             child: OutlinedButton.icon(
-                              onPressed: () {},
+                              onPressed: _askSellerToRelease,
                               icon: const Icon(Icons.phone_android_rounded, size: 18),
                               label: const Text('Changer de téléphone'),
                             ),
@@ -192,5 +194,36 @@ class DevicesPage extends ConsumerWidget {
     await Clipboard.setData(ClipboardData(text: code));
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Code appareil copié')));
+  }
+
+  Future<void> _askSellerToRelease() async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Changer de téléphone'),
+        content: const Text(
+          'Cette opération est faite par ton vendeur. Demande-lui de libérer ton ancien téléphone depuis son espace revendeur.\n\n'
+          'Une fois libéré, tu pourras saisir ta même clé sur le nouveau téléphone : la date de fin et ta consommation sont conservées.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fermer')),
+          if (ZephyrConfig.supportWhatsApp.isNotEmpty)
+            TextButton(
+              onPressed: () async {
+                Navigator.pop(dialogContext);
+                final number = ZephyrConfig.supportWhatsApp.startsWith('http')
+                    ? ZephyrConfig.supportWhatsApp
+                    : 'https://wa.me/${ZephyrConfig.supportWhatsApp.replaceAll(RegExp('[^0-9]'), '')}';
+                final uri = Uri.tryParse(number);
+                if (uri != null) {
+                  // ignore: unawaited_futures
+                  launchUrl(uri, mode: LaunchMode.externalApplication);
+                }
+              },
+              child: const Text('Contacter mon vendeur'),
+            ),
+        ],
+      ),
+    );
   }
 }
