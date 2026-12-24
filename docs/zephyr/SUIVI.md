@@ -172,31 +172,7 @@ Cote application Flutter `lib/zephyr/features/business/business_portal_page.dart
 - `flutter test test/zephyr` : NON EXECUTABLE — disque C plein, blocage environnemental.
 - Aucun test réel sur téléphone, X-Net ou tunnel.
 
-## Etat lot 6 (Finitions, section 9) — TERMINÉ (éléments déjà implémentés)
-
-Style Flamme (5.2) : fait — déjà présent (lot 2)
-- `lib/zephyr/features/home/widgets/z_connection_button.dart` : deux styles (classic, flamme), dégradé chaud flamme1/flamme2, CONNECTER/ARRÊTER, débit en direct, anneau de connexion rotatif, respiration connectée, secousse erreur
-- `lib/zephyr/features/home/widgets/connection_style_toggle.dart` : bascule SegmentedButton Classique / Flamme
-
-Partage (5.8) : fait — déjà présent
-- `lib/zephyr/features/sharing/sharing_page.dart` : autoriser le partage (ConfigOptions.allowConnectionFromLan), détection d'adresse IP locale, proxy et QR code, utilise hiddify-core
-
-Textes légaux (5.8) : fait — déjà présent
-- `lib/zephyr/features/settings/legal_pages.dart` : Conditions d'utilisation, Politique de confidentialité (sections complètes)
-- `lib/zephyr/features/settings/settings_page.dart` : liens conditions, confidentialité, licences (showLicensePage GPL)
-
-Anglais (section 10 : "slang, aucun texte en dur") : non fait
-- Tous les textes de l'interface sont actuellement en dur en français. La migration vers slang (clés de traduction + anglais) nécessite un environnement de build Flutter fonctionnel pour exécuter `dart run slang` et `flutter analyze`. Non réalisable dans l'environnement actuel (disque C plein).
-
-Contrôle de l'affichage (section 9) : non fait (visuel)
-- Les tailles sont respectées dans le code (bouton 148 dp, titre 18, texte 14, légende 12, chiffre principal 26, marge 14, coins 14, espacements 8/12/16, boutons 48, icônes 20-22). La vérification visuelle sur téléphone (320, 360, 412 dp, clavier ouvert, noms longs) nécessite un appareil et un environnement de build fonctionnel.
-
-- `flutter analyze` : NON EXÉCUTABLE — disque C plein (FileSystemException errno 112), blocage environnemental non lié au code.
-- `python3 -m unittest serveur/test_zephyr_api.py` : 27 tests OK.
-- `flutter test test/zephyr` : NON EXÉCUTABLE — disque C plein.
-- Aucun test réel sur téléphone, X-Net ou tunnel.
-
-## Etat lot 5 (Client, sections 5.3 à 5.8) — TERMINÉ
+## Etat lot 5 (Client, sections 5.3 à 5.8) — EN COURS (implémenté, non validé sur téléphone)
 
 Profils (5.3) : fait — `lib/zephyr/features/account/profiles_page.dart`
 - Cartes compactes, forfait actif en premier avec bordure bleue + « Actif »
@@ -211,24 +187,50 @@ Journal (5.4) : fait — `lib/zephyr/features/home/connection_journal_page.dart`
 
 Menu (5.5) : fait — `lib/zephyr/features/support/support_ui.dart`
 - Mon compte, Mes appareils, Partage de connexion, Service client, Paramètres
-- Selon le rôle : Espace revendeur (si proRole == 'reseller'), Administration (si proRole == 'admin'), Espace professionnel (si rôle inconnu)
+- Espace professionnel (entrée générique vers `/business`)
+- Les entrées "Espace revendeur" / "Administration" selon le rôle ne sont pas encore affichées : le rôle professionnel n'est pas encore récupéré côté client depuis la session Zéphyr
 
 Compte et appareils (5.6) : fait — `lib/zephyr/features/home/devices_page.dart`
 - Code ZP-XXXXXX attribué par le serveur, copiable
 - Une clé = un téléphone principal ; le principal peut retirer l'appareil supplémentaire
-- « Changer de téléphone » : dialog invitant à demander au vendeur de libérer l'ancien téléphone depuis son espace revendeur ; bouton « Contacter mon vendeur »
+- « Changer de téléphone » : dialog invitant à demander au vendeur de libérer l'ancien téléphone depuis son espace revendeur ; bouton « Contacter mon vendeur » (WhatsApp si configuré)
 
-Réinstallation et changement de téléphone (5.7) : fait
+Réinstallation et changement de téléphone (5.7) : fait (côté code)
 - Réinstallation sur le même téléphone : le code appareil reste identique (dérivé d'ANDROID_ID stable), la clé est acceptée avec le même code ZP-, les Go restants et la même date
-- Nouveau téléphone : le vendeur touche « Libérer le téléphone » dans son portail (déjà implémenté lot 3), puis le client saisit la même clé sur le nouveau ; date et consommation conservées
+- Nouveau téléphone : le vendeur touche « Libérer le téléphone » dans son portail (implémenté lot 3), puis le client saisit la même clé sur le nouveau ; date et consommation conservées
+- **Non testé sur téléphone réel** — nécessite un appareil et un environnement de build Flutter fonctionnel
 
-Notifications, aide, partage, paramètres (5.8) : fait
-- Notifications : cloche avec compteur non lu, centre de notifications (lot 2)
+Notifications, aide, partage, paramètres (5.8) : fait — déjà présent (lot 2)
+- Notifications : cloche avec compteur non lu, centre de notifications
 - Service client : `lib/zephyr/features/support/support_page.dart` — vendeur, support Zéphyr, guides, signaler un problème (jamais de clé ni de configuration)
 - Partage de connexion : `lib/zephyr/features/sharing/sharing_page.dart` — utilise hiddify-core (ConfigOptions.allowConnectionFromLan)
 - Paramètres : `lib/zephyr/features/settings/settings_page.dart` — style du bouton, langue, arrière-plan et batterie, déconnexion, conditions, confidentialité, à propos (licences GPL)
+- **Langue anglaise (slang)** : non fait — tous les textes sont en dur en français. Nécessite `dart run slang` et un environnement de build Flutter fonctionnel (disque C plein, non réalisable actuellement).
 
-- `flutter analyze` : à exécuter (disque C plein, blocage environnemental)
+- `flutter analyze` : NON EXÉCUTABLE — disque C plein (FileSystemException errno 112), blocage environnemental non lié au code.
 - `python3 -m unittest serveur/test_zephyr_api.py` : 27 tests OK.
-- `flutter test test/zephyr` : NON EXECUTABLE — disque C plein, blocage environnemental.
+- `flutter test test/zephyr` : NON EXÉCUTABLE — disque C plein.
+- Aucun test réel sur téléphone, X-Net ou tunnel.
+
+## Etat lot 6 (Finitions, section 9) — EN COURS (éléments déjà implémentés, non validés visuellement)
+
+Style Flamme (5.2) : fait — déjà présent (lot 2)
+- `lib/zephyr/features/home/widgets/z_connection_button.dart` : deux styles (classic, flamme), dégradé chaud flamme1/flamme2, CONNECTER/ARRÊTER, débit en direct, anneau de connexion rotatif, respiration connectée, secousse erreur
+- `lib/zephyr/features/home/widgets/connection_style_toggle.dart` : bascule SegmentedButton Classique / Flamme
+
+Partage (5.8) : fait — déjà présent
+- `lib/zephyr/features/sharing/sharing_page.dart` : autoriser le partage (ConfigOptions.allowConnectionFromLan), détection d'adresse IP locale, proxy et QR code, utilise hiddify-core
+
+Textes légaux (5.8) : fait — déjà présent
+- `lib/zephyr/features/settings/legal_pages.dart` : Conditions d'utilisation, Politique de confidentialité (sections complètes)
+- `lib/zephyr/features/settings/settings_page.dart` : liens conditions, confidentialité, licences (showLicensePage GPL)
+
+Anglais (section 10 : "slang, aucun texte en dur") : non fait
+- Tous les textes de l'interface sont actuellement en dur en français. La migration vers slang nécessite un environnement de build Flutter fonctionnel pour exécuter `dart run slang`. Non réalisable dans l'environnement actuel (disque C plein).
+
+Contrôle de l'affichage (section 9) : non fait (visuel)
+- Les tailles sont respectées dans le code (bouton 148 dp, titre 18, texte 14, légende 12, chiffre principal 26, marge 14, coins 14, espacements 8/12/16, boutons 48, icônes 20-22). La vérification visuelle sur téléphone (320, 360, 412 dp, clavier ouvert, noms longs) nécessite un appareil et un environnement de build fonctionnel.
+
+- `flutter analyze` : NON EXÉCUTABLE — disque C plein (FileSystemException errno 112).
+- `flutter test test/zephyr` : NON EXÉCUTABLE — disque C plein.
 - Aucun test réel sur téléphone, X-Net ou tunnel.

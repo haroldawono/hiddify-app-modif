@@ -5,13 +5,10 @@ import 'package:material_ui/material_ui.dart';
 const muted = ZColors.textSecondary;
 
 class SupportScaffold extends StatelessWidget {
-  const SupportScaffold({required this.title, required this.children, this.showBar = true, this.proRole, super.key});
+  const SupportScaffold({required this.title, required this.children, this.showBar = true, super.key});
   final String title;
   final bool showBar;
   final List<Widget> children;
-  /// Rôle professionnel de l'utilisateur, si connu : 'admin' ou 'reseller'.
-  /// Quand fourni, le drawer affiche l'entrée correspondante (Espace revendeur / Administration).
-  final String? proRole;
 
   void _go(BuildContext context, String route) {
     context.go(route);
@@ -72,9 +69,7 @@ class SupportScaffold extends StatelessWidget {
               _drawerTile(context, Icons.support_agent_rounded, 'Aide et diagnostic', '/support'),
               _drawerTile(context, Icons.settings_rounded, 'Paramètres', '/settings'),
               _drawerTile(context, Icons.receipt_long_rounded, 'Journal de connexion', '/journal'),
-              if (proRole == 'reseller') _drawerTile(context, Icons.business_rounded, 'Espace revendeur', '/business'),
-              if (proRole == 'admin') _drawerTile(context, Icons.admin_panel_settings_outlined, 'Administration', '/business'),
-              if (proRole == null) _drawerTile(context, Icons.business_rounded, 'Espace professionnel', '/business'),
+              _drawerTile(context, Icons.business_rounded, 'Espace professionnel', '/business'),
               const SizedBox(height: 20),
               Container(
                 padding: const EdgeInsets.all(14),
