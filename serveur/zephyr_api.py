@@ -196,6 +196,11 @@ def migrate() -> None:
         CREATE INDEX IF NOT EXISTS plans_owner_idx ON plans(owner_account, id);
         CREATE INDEX IF NOT EXISTS tickets_device_idx ON tickets(device_id);
         CREATE INDEX IF NOT EXISTS events_device_idx ON user_events(device_id, id DESC);
+        CREATE TABLE IF NOT EXISTS settings(
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
         """)
         # Ajouts non destructifs pour les bases Lot 2 plus anciennes, sans rÃ©initialiser les donnÃ©es.
         for table, additions in {
@@ -1239,6 +1244,22 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
         audit(admin["username"], "create_reseller", username)
         DB.commit(); return {"ok": True}
 
+    if route == "/v1/admin/administrators" and method == "POST":
+        admin = _account_from_token(headers, "admin")
+        username, password = str(body.get("username", "")).strip(), str(body.get("password", ""))
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{3,64}", username) or len(password) < 12:
+            raise ApiError(400, "bad_request", "Identifiant invalide ou mot de passe de 12 caracteres minimum.")
+        try:
+            DB.execute("INSERT INTO accounts(username,password_hash,role,stock_bytes,received_bytes,active,created_at) VALUES(?,?,'admin',0,0,1,?)",
+                       (username, password_hash(password), iso(now())))
+        except sqlite3.IntegrityError: raise ApiError(409, "exists", "Cet identifiant existe deja.") from None
+        audit(admin["username"], "create_administrator", username)
+        DB.commit(); return {"ok": True}
+
+    if route == "/v1/admin/administrators" and method == "GET":
+        admin = _account_from_token(headers, "admin")
+        return [dict(row) for row in DB.execute("SELECT id,username,role,stock_bytes stockBytes,received_bytes receivedBytes,active,created_at createdAt FROM accounts WHERE role='admin' ORDER BY username").fetchall()]
+
     if route == "/v1/admin/resellers/action" and method == "POST":
         admin = _account_from_token(headers, "admin")
         try: reseller_id = int(body.get("id"))
@@ -1293,6 +1314,84 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
     if route == "/v1/reseller/audit" and method == "GET":
         account = _account_from_token(headers, "reseller")
         return [dict(row) for row in DB.execute("SELECT * FROM audit WHERE actor=? ORDER BY id DESC LIMIT 200", (account["username"],)).fetchall()]
+
+    if route == "/v1/admin/settings" and method == "GET":
+        admin = _account_from_token(headers, "admin")
+        return [dict(row) for row in DB.execute("SELECT * FROM settings ORDER BY key").fetchall()]
+
+    if route == "/v1/admin/settings" and method == "POST":
+        admin = _account_from_token(headers, "admin")
+        key = str(body.get("key", "")).strip()
+        value = str(body.get("value", ""))
+        if not key:
+            raise ApiError(400, "bad_request", "Clé de réglage obligatoire.")
+        DB.execute("INSERT INTO settings(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+                   (key, value, iso(now())))
+        audit(admin["username"], "update_setting", key, detail=value[:200])
+        DB.commit()
+        return {"ok": True}
+
+    if route == "/v1/admin/announce" and method == "GET":
+        _account_from_token(headers, "admin")
+        row = DB.execute("SELECT value FROM settings WHERE key='announce_message'").fetchone()
+        return {"message": row["value"] if row else ""}
+
+    if route == "/v1/admin/announce" and method == "POST":
+        admin = _account_from_token(headers, "admin")
+        message = str(body.get("message", "")).strip()[:1000]
+        DB.execute("INSERT INTO settings(key,value,updated_at) VALUES('announce_message',?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+                   (message, iso(now())))
+        audit(admin["username"], "set_announce", "announce_message", detail=message[:200])
+        DB.commit()
+        return {"ok": True}
+
+    if route == "/v1/admin/maintenance" and method == "GET":
+        _account_from_token(headers, "admin")
+        row = DB.execute("SELECT value FROM settings WHERE key='maintenance_mode'").fetchone()
+        return {"maintenance": row["value"] == "1" if row else False}
+
+    if route == "/v1/admin/maintenance" and method == "POST":
+        admin = _account_from_token(headers, "admin")
+        maintenance = bool(body.get("maintenance", False))
+        DB.execute("INSERT INTO settings(key,value,updated_at) VALUES('maintenance_mode',?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+                   ("1" if maintenance else "0", iso(now())))
+        audit(admin["username"], "set_maintenance", "maintenance_mode", detail="1" if maintenance else "0")
+        DB.commit()
+        return {"ok": True}
+
+    if route == "/v1/admin/resellers/reset-password" and method == "POST":
+        admin = _account_from_token(headers, "admin")
+        try: reseller_id = int(body.get("id"))
+        except (TypeError, ValueError): raise ApiError(400, "bad_request", "Revendeur invalide.") from None
+        new_password = str(body.get("newPassword", ""))
+        if len(new_password) < 12:
+            raise ApiError(400, "bad_request", "Le nouveau mot de passe doit contenir 12 caractères minimum.")
+        reseller = DB.execute("SELECT * FROM accounts WHERE id=? AND role='reseller'", (reseller_id,)).fetchone()
+        if not reseller:
+            raise ApiError(404, "not_found", "Revendeur introuvable.")
+        DB.execute("UPDATE accounts SET password_hash=? WHERE id=?", (password_hash(new_password), reseller_id))
+        DB.execute("DELETE FROM panel_sessions WHERE account_id=?", (reseller_id,))
+        audit(admin["username"], "reset_password", reseller["username"])
+        DB.commit()
+        return {"ok": True}
+
+    if route.startswith("/v1/admin/administrators/") and method == "DELETE":
+        admin = _account_from_token(headers, "admin")
+        try: target_id = int(route.rsplit("/", 1)[1])
+        except (ValueError, IndexError): raise ApiError(400, "bad_request", "Administrateur invalide.") from None
+        if target_id == admin["id"]:
+            raise ApiError(403, "forbidden", "Vous ne pouvez pas supprimer votre propre compte.")
+        target = DB.execute("SELECT * FROM accounts WHERE id=? AND role='admin'", (target_id,)).fetchone()
+        if not target:
+            raise ApiError(404, "not_found", "Administrateur introuvable.")
+        admin_count = DB.execute("SELECT COUNT(*) n FROM accounts WHERE role='admin' AND active=1").fetchone()["n"]
+        if admin_count <= 1:
+            raise ApiError(409, "protected", "Le dernier administrateur ne peut pas être supprimé.")
+        DB.execute("UPDATE accounts SET active=0 WHERE id=?", (target_id,))
+        DB.execute("DELETE FROM panel_sessions WHERE account_id=?", (target_id,))
+        audit(admin["username"], "delete_administrator", target["username"])
+        DB.commit()
+        return {"ok": True, "active": False}
 
     raise ApiError(404, "not_found", "Route inconnue.")
 

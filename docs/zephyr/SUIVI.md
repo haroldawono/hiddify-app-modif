@@ -143,3 +143,31 @@ Cote application Flutter `lib/zephyr/features/business/business_portal_page.dart
 - `python3 -m unittest serveur/test_zephyr_api.py` : 27 tests OK.
 - `flutter test test/zephyr` : NON EXECUTABLE — disque C plein (FileSystemException errno 112 dans flutter_tools compiler), blocage environnemental, non lie au code.
 - Aucun test réel sur téléphone, X-Net ou tunnel.
+
+## Etat lot 4 (Administration, section 7) — TERMINÉ
+
+API serveur `serveur/zephyr_api.py` :
+- provision_admin.py : créé (serveur/provision_admin.py) — vérifie l'admin existant avant de créer le premier
+- Tableau de bord admin : fait — `/v1/admin/overview`
+- Allouer stock : fait — `/v1/admin/stock`
+- Revendeurs : créer (`/v1/admin/resellers` POST), stock, suspendre/réactiver (`/v1/admin/resellers/action`), réinitialiser mot de passe (`/v1/admin/resellers/reset-password` POST), historique (audit)
+- Administrateurs : créer (`/v1/admin/administrators` POST), désactiver/supprimer (`DELETE /v1/admin/administrators/{id}`, dernier protégé)
+- Clients : recherche, détail, suspendre, réactiver, libérer téléphone, supprimer (via `/v1/reseller/action` accessible aussi aux admin)
+- Serveurs : fait — `/v1/admin/servers`
+- Sessions : fait — `/v1/admin/sessions`
+- Annonce à tous : fait — `/v1/admin/announce` (GET/POST, table settings)
+- Mode maintenance : fait — `/v1/admin/maintenance` (GET/POST, table settings)
+- Réglages : fait — `/v1/admin/settings` (GET/POST, version min, lien APK, etc.)
+- Journal d'audit : fait — `/v1/admin/audit` et `/v1/reseller/audit`
+- Table settings ajoutée (clé/valeur/updated_at) pour annonce, maintenance, réglages
+
+Cote application Flutter `lib/zephyr/features/business/business_portal_page.dart` :
+- Onglet "Administrateurs" pour l'admin (créer, désactiver, liste)
+- Code PIN 4-6 chiffres obligatoire pour l'accès admin (stocké SecureStorage, vérifié avant affichage)
+- Profil revendeur/admin déjà présent (lot 3)
+- `lib/zephyr/core/zephyr_router.dart` : route `/business` autorisée (lot 3)
+
+- `flutter analyze` : à exécuter (disque C plein, blocage environnemental)
+- `python3 -m unittest serveur/test_zephyr_api.py` : 27 tests OK.
+- `flutter test test/zephyr` : NON EXECUTABLE — disque C plein, blocage environnemental.
+- Aucun test réel sur téléphone, X-Net ou tunnel.

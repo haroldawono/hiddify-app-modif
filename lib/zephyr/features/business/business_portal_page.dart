@@ -29,12 +29,15 @@ class _BusinessPortalPageState extends State<BusinessPortalPage> {
   String? _error;
   int _tab = 0;
   dynamic _data;
-  String _customerFilter = 'all'; // all, available, active, quotaExhausted, expired, suspended
+  String _customerFilter = 'all';
+  String? _pinCode;
+  bool _pinLocked = false;
+  String _pinInput = '';
 
   bool get _admin => _me?['role'] == 'admin';
   String get _roleLabel => _admin ? 'Administrateur' : 'Revendeur';
   List<String> get _tabs => _admin
-      ? ['Vue générale', 'Revendeurs', 'Clients', 'Connexions', 'Journal', 'Mon profil']
+      ? ['Vue générale', 'Revendeurs', 'Clients', 'Connexions', 'Journal', 'Mon profil', 'Administrateurs']
       : ['Tableau de bord', 'Mes clients', 'Journal', 'Mon profil'];
 
   @override
@@ -55,6 +58,7 @@ class _BusinessPortalPageState extends State<BusinessPortalPage> {
     final saved = await _storage.read(key: 'zephyr_business_token');
     if (saved == null || saved.isEmpty) return;
     _token = saved;
+    _pinCode = await _storage.read(key: 'zephyr_admin_pin');
     try {
       final me = Map<String, dynamic>.from(await _request('v1/me') as Map);
       if (!mounted) return;
@@ -109,8 +113,9 @@ class _BusinessPortalPageState extends State<BusinessPortalPage> {
   Future<void> _logout({bool localOnly = false}) async {
     try { if (!localOnly && _token != null) await _request('v1/logout', method: 'POST'); } catch (_) {}
     await _storage.delete(key: 'zephyr_business_token');
+    await _storage.delete(key: 'zephyr_admin_pin');
     if (!mounted) return;
-    setState(() { _token = null; _me = null; _data = null; _error = null; _tab = 0; });
+    setState(() { _token = null; _me = null; _profile = null; _data = null; _error = null; _tab = 0; _pinCode = null; _pinInput = ''; _pinLocked = false; });
   }
 
   String _pathForTab(int index) {
@@ -150,6 +155,19 @@ class _BusinessPortalPageState extends State<BusinessPortalPage> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  Future<void> _loadAdmins() async {
+    setState(() { _busy = true; _error = null; });
+    try {
+      final data = await _request('v1/admin/administrators');
+      if (mounted) setState(() => _data = data);
+    } catch (e) {
+      if (mounted) setState(() => _error = _errorText(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
 
   Future<void> _selectTab(int index) async {
     setState(() { _tab = index; _data = null; });
@@ -493,6 +511,85 @@ class _BusinessPortalPageState extends State<BusinessPortalPage> {
     ]);
   }
 
+  Widget _pinView() => Scaffold(
+    backgroundColor: const Color(0xFF070B16),
+    appBar: AppBar(title: const Text('Code PIN'), backgroundColor: const Color(0xFF0D1426)),
+    body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 440), child: Column(mainAxisSize: MainAxisSize.min, children: [
+      const Icon(Icons.lock_outline, size: 64, color: Color(0xFF79D7FF)),
+      const SizedBox(height: 18),
+      Text(_pinCode == null ? 'Créez votre code PIN admin' : 'Saisissez votre code PIN admin',
+        textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 8),
+      Text('4 à 6 chiffres. Protège l'accès aux fonctions d'administration.', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+      const SizedBox(height: 24),
+      TextField(controller: TextEditingController()..text = _pinInput, obscureText: true, maxLength: 6, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'PIN', border: OutlineInputBorder(), counterText: ''), onChanged: (v) => setState(() => _pinInput = v)),
+      if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: const TextStyle(color: Colors.redAccent))),
+      const SizedBox(height: 18),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        OutlinedButton(onPressed: _pinLocked ? null : () => setState(() { _error = null; Navigator.pop(context); }), child: const Text('Annuler')),
+        const SizedBox(width: 12),
+        FilledButton(onPressed: _pinLocked ? null : _verifyPin, child: const Text(_pinCode == null ? 'Valider' : 'Déverrouiller')),
+      ]),
+    ]))),
+  );
+
+  Future<void> _verifyPin() async {
+    if (_pinInput.length < 4 || _pinInput.length > 6) { setState(() => _error = 'Le PIN doit contenir 4 à 6 chiffres.'); return; }
+    if (_pinCode == null) {
+      await _storage.write(key: 'zephyr_admin_pin', value: _pinInput);
+      if (!mounted) return;
+      setState(() { _pinCode = _pinInput; _pinInput = ''; _error = null; });
+      await _loadTab(_tab);
+    } else {
+      if (_pinInput == _pinCode) {
+        setState(() { _pinLocked = false; _error = null; });
+      } else {
+        setState(() { _pinLocked = true; _error = 'PIN incorrect.'; _pinInput = ''; });
+        Future.delayed(const Duration(seconds: 10), () { if (mounted) setState(() { _pinLocked = false; _error = null; }); });
+      }
+    }
+  }
+
+  Widget _administratorsView() {
+    final rows = _data is List ? List<Map<String, dynamic>>.from((_data as List).map((e) => Map<String, dynamic>.from(e as Map))) : <Map<String, dynamic>>[];
+    return Column(children: [
+      Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: _createAdmin, icon: const Icon(Icons.person_add), label: const Text('Créer un administrateur'))),
+      const SizedBox(height: 10),
+      if (rows.isEmpty) _card(title: 'Aucun administrateur', child: const Text('Les administrateurs apparaîtront ici.')),
+      for (final r in rows) _card(title: '${r['username'] ?? 'Admin'}', trailing: Chip(label: Text(r['active'] == 1 || r['active'] == true ? 'Actif' : 'Désactivé')),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Rôle : Administrateur · Créé le : ${r['createdAt'] ?? '—'}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+          if (r['active'] == 1 || r['active'] == true)
+            OutlinedButton(onPressed: () => _toggleAdmin(int.parse('${r['id']}'), false), child: const Text('Désactiver')),
+        ])),
+    ]);
+  }
+
+  Future<void> _createAdmin() async {
+    final user = TextEditingController(); final pass = TextEditingController();
+    final values = await showDialog<List<String>>(context: context, builder: (context) => AlertDialog(
+      title: const Text('Créer un administrateur'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: user, decoration: const InputDecoration(labelText: 'Identifiant')),
+        TextField(controller: pass, obscureText: true, decoration: const InputDecoration(labelText: 'Mot de passe (12 caractères minimum)')),
+      ])),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+        FilledButton(onPressed: () => Navigator.pop(context, [user.text, pass.text]), child: const Text('Créer'))],
+    ));
+    if (values == null) return;
+    await _request('v1/admin/administrators', method: 'POST', body: {'username': values[0].trim(), 'password': values[1]});
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Administrateur créé.')));
+    await _loadTab(_tab);
+  }
+
+  Future<void> _toggleAdmin(int id, bool activate) async {
+    await _request('v1/admin/administrators/$id', method: 'DELETE');
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(activate ? 'Administrateur réactivé.' : 'Administrateur désactivé.')));
+    await _loadTab(_tab);
+  }
+
   Widget _loginView() => Scaffold(
     backgroundColor: const Color(0xFF070B16),
     appBar: AppBar(title: const Text('Espace professionnel'), backgroundColor: const Color(0xFF0D1426)),
@@ -510,6 +607,9 @@ class _BusinessPortalPageState extends State<BusinessPortalPage> {
   @override
   Widget build(BuildContext context) {
     if (_me == null) return _loginView();
+    // Code PIN obligatoire pour l'accès aux fonctions admin.
+    if (_admin && _pinCode == null) return _pinView();
+    if (_admin && _pinLocked) return _pinView();
     final tabs = _tabs;
     Widget content;
     if (_busy && _data == null) {
@@ -524,6 +624,8 @@ class _BusinessPortalPageState extends State<BusinessPortalPage> {
       content = _customers();
     } else if (_admin && _tab == 3) {
       content = _sessions();
+    } else if (_admin && _tab == 6) {
+      content = _administratorsView();
     } else if (tabs[_tab] == 'Mon profil') {
       content = _profileView();
     } else {
