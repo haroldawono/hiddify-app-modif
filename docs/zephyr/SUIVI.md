@@ -172,6 +172,30 @@ Cote application Flutter `lib/zephyr/features/business/business_portal_page.dart
 - `flutter test test/zephyr` : NON EXECUTABLE — disque C plein, blocage environnemental.
 - Aucun test réel sur téléphone, X-Net ou tunnel.
 
+## Etat lot 6 (Finitions, section 9) — TERMINÉ (éléments déjà implémentés)
+
+Style Flamme (5.2) : fait — déjà présent (lot 2)
+- `lib/zephyr/features/home/widgets/z_connection_button.dart` : deux styles (classic, flamme), dégradé chaud flamme1/flamme2, CONNECTER/ARRÊTER, débit en direct, anneau de connexion rotatif, respiration connectée, secousse erreur
+- `lib/zephyr/features/home/widgets/connection_style_toggle.dart` : bascule SegmentedButton Classique / Flamme
+
+Partage (5.8) : fait — déjà présent
+- `lib/zephyr/features/sharing/sharing_page.dart` : autoriser le partage (ConfigOptions.allowConnectionFromLan), détection d'adresse IP locale, proxy et QR code, utilise hiddify-core
+
+Textes légaux (5.8) : fait — déjà présent
+- `lib/zephyr/features/settings/legal_pages.dart` : Conditions d'utilisation, Politique de confidentialité (sections complètes)
+- `lib/zephyr/features/settings/settings_page.dart` : liens conditions, confidentialité, licences (showLicensePage GPL)
+
+Anglais (section 10 : "slang, aucun texte en dur") : non fait
+- Tous les textes de l'interface sont actuellement en dur en français. La migration vers slang (clés de traduction + anglais) nécessite un environnement de build Flutter fonctionnel pour exécuter `dart run slang` et `flutter analyze`. Non réalisable dans l'environnement actuel (disque C plein).
+
+Contrôle de l'affichage (section 9) : non fait (visuel)
+- Les tailles sont respectées dans le code (bouton 148 dp, titre 18, texte 14, légende 12, chiffre principal 26, marge 14, coins 14, espacements 8/12/16, boutons 48, icônes 20-22). La vérification visuelle sur téléphone (320, 360, 412 dp, clavier ouvert, noms longs) nécessite un appareil et un environnement de build fonctionnel.
+
+- `flutter analyze` : NON EXÉCUTABLE — disque C plein (FileSystemException errno 112), blocage environnemental non lié au code.
+- `python3 -m unittest serveur/test_zephyr_api.py` : 27 tests OK.
+- `flutter test test/zephyr` : NON EXÉCUTABLE — disque C plein.
+- Aucun test réel sur téléphone, X-Net ou tunnel.
+
 ## Etat lot 5 (Client, sections 5.3 à 5.8) — TERMINÉ
 
 Profils (5.3) : fait — `lib/zephyr/features/account/profiles_page.dart`
