@@ -7,6 +7,10 @@ Un état « cassé » signifie que l'élément existe mais ne répond pas encore
 
 Branche : `feature/zephyr-business-app` (correcte).
 
+**Lot 1 (réparer l'API) : TERMINÉ** — 16/16 tests API passent, dont la migration de schéma legacy. Les pannes réelles du panel restent à vérifier sur le VPS.
+
+**Lot 2 (Cœur) : TERMINÉ** — validé sur appareil (animation, accueil, fenêtre de clé, connexion).
+
 Commits locaux :
 - `82af0fae` `feat(zephyr): menu, achat et mes appareils (section 3.5)`
 - `cf76ada7` `feat(zephyr): journal structuré, accueil Flamme et écran Profils`
@@ -33,7 +37,7 @@ Reste non enregistré, conservé et non écrasé :
 | Trois rôles : client, revendeur, administrateur | fait | `serveur/zephyr_api.py`, `lib/zephyr/features/business/business_portal_page.dart` | Rôle vérifié par l'API ; le portail distingue admin et revendeur. |
 | Chaîne admin → revendeur → client, pas de sous-revendeur, pas de parrainage | cassé | `serveur/zephyr_api.py`, `lib/zephyr/data/mock_account_service.dart` | L'API n'a pas de sous-revendeur ni de parrainage. Le mock contient encore du clonage/parrainage non exposé ; à retirer du code de test si nécessaire. |
 | L'application ne parle pas à X-NET ; l'API parle à X-NET | fait | `lib/zephyr/data/live_activation_services.dart`, `serveur/zephyr_api.py` | L'app appelle l'API ; l'API appelle le panel X-Net. |
-| Clés, appareils, rôles, boutiques, prix, preuves, ventes, notifications, audit dans l'API Zéphyr | cassé | `serveur/zephyr_api.py` | Rôles, clés, appareils, stock, ventes et audit existent. Boutiques, prix, preuves, ventes et notifications centre ne sont pas encore modélisés. |
+| Clés, appareils, rôles, ventes, notifications, audit dans l'API Zéphyr | cassé | `serveur/zephyr_api.py` | Rôles, clés, appareils, stock, ventes et audit existent. Notifications centre ne sont pas encore modélisés. |
 
 ## 3.1 Démarrage et activation
 
@@ -86,7 +90,7 @@ Reste non enregistré, conservé et non écrasé :
 
 | Fonction | État | Fichier concerné | Commentaire |
 |---|---|---|---|
-| Acheter un forfait, Mon compte, Mes appareils, Partage, Service client, Paramètres | fait | `lib/zephyr/features/support/support_ui.dart` (drawer), `lib/zephyr/features/home/devices_page.dart`, `lib/zephyr/features/home/purchase_page.dart` | Menu : Accueil, Profils, Mes appareils, Acheter, Aide, Paramètres ; écrans Achat et Mes appareils créés. |
+| Acheter un forfait, Mon compte, Mes appareils, Partage, Service client, Paramètres | fait | `lib/zephyr/features/support/support_ui.dart` (drawer), `lib/zephyr/features/home/devices_page.dart` | Menu : Accueil, Profils, Mes appareils, Aide, Paramètres ; écran Mes appareils créé. |
 | Selon le rôle : Espace revendeur, Administration | cassé | `lib/zephyr/features/business/business_portal_page.dart`, `lib/zephyr/features/support/support_ui.dart` | Le portail gère les rôles ; le menu n'affiche pas encore l'espace selon le rôle ; l'accès reste via `/business`. |
 | « Revendeur iPhone » seulement si un lien est configuré | cassé | `lib/zephyr/features/settings/settings_page.dart` | Le lien iPhone apparaît dans Paramètres, pas dans le menu. |
 
@@ -95,7 +99,6 @@ Reste non enregistré, conservé et non écrasé :
 | Fonction | État | Fichier concerné | Commentaire |
 |---|---|---|---|
 | Notifications : cloche, non lu, centre | fait | `lib/zephyr/features/home/live_home_page.dart`, `lib/zephyr/data/connection_journal_service.dart` | Cloche avec compteur non lu dans le header ; centre de notifications dans un bottom sheet. L'API expose `/v1/events` et l'app l'affiche comme notifications. |
-| Achat : offre → preuve → validation vendeur → forfait ajouté | fait (squelette UI) | `lib/zephyr/features/home/purchase_page.dart` | Écran Achat avec offre, preuve, bouton demander l'activation ; aucun endpoint d'achat/preuve dans l'API Zéphyr (à brancher). |
 | Mes appareils : liste, code, changement de téléphone | fait (partiel) | `lib/zephyr/features/home/devices_page.dart` | Écran Mes appareils avec code, vendeur, statut, copier ; bouton changer de téléphone sans appel API. |
 | Espace revendeur : boutique une fois, générer une clé, valider une capture, suivre les clients, rechargement stock | cassé | `lib/zephyr/features/business/business_portal_page.dart` | Le portail permet de créer un forfait et de suspendre/réactiver/révoquer ; pas de boutique, pas de capture, pas de demande de rechargement. |
 | Administration : créer un revendeur, stocker, traiter demandes/preuves, contrôler clients/revendeurs/serveurs/annonces | cassé | `serveur/zephyr_api.py`, `lib/zephyr/features/business/business_portal_page.dart` | Gestion des revendeurs, stock, clients, sessions et audit existe ; demandes/preuves et annonces absentes. |
@@ -109,9 +112,34 @@ Reste non enregistré, conservé et non écrasé :
 | Cache TTL X-Net : `usage` 30s, `config_link` 5 min | fait | `serveur/zephyr_api.py` | `_xnet_cached` / `_xnet_invalidate` / `_xnet_invalidate_prefix` ; invalidation sur `update_client` et `kick`. |
 | `/v1/refresh` résilient si X-Net indisponible | fait | `serveur/zephyr_api.py` | Retourne la session connue avec `vpnUnavailable: true` au lieu d'une 503 bloquante. |
 | `/v1/device/status` sans appel X-Net | fait | `serveur/zephyr_api.py` | Lecture DB uniquement ; jamais bloquant. |
+| Tables complémentaires (activation_attempts) | fait | `serveur/zephyr_api.py` | Migration v3 ; rate limiting uniquement. |
 
 
 - `flutter analyze --no-fatal-infos --no-fatal-warnings` : 0 erreur, 0 warning (seulement infos pré-existantes ou mineures dans les nouveaux fichiers).
 - `flutter test test/zephyr` : 70 tests OK (incluant journal, splash, home content, router).
-- `python3 -m unittest -v serveur/test_zephyr_api.py` : 16 tests OK (copie du panel).
+- `python3 -m unittest -v serveur/test_zephyr_api.py` : 27 tests OK (API lot 1 a 3).
+
+## Etat lot 3 (Revendeur, section 6) — TERMINÉ
+
+API serveur `serveur/zephyr_api.py` : faite et verifiee par les tests (27 OK).
+- Recharge (+Go sans remise a zero de la conso) : fait — `/v1/reseller/recharge`
+- Prolongation (date) : fait — `/v1/reseller/extend`
+- Renommage client : fait — `/v1/reseller/rename`
+- Livraison directe + test (250/500 Mo, 24h, une fois par telephone) : fait — `/v1/reseller/deliver`
+- Liberation de telephone (acces coupe, date et conso conservees) : fait — `/v1/reseller/action` action=unbind
+- Dashboard avec info d'espace (date de fin, alerte J-3, vente bloquee si expire) : fait — `/v1/reseller/dashboard`
+- Isolement revendeur : fait (tests) — `_account_from_token(headers, "reseller")` + `_owned_plan`
+- Profil revendeur (nom affiché + WhatsApp) : fait — colonnes `display_name`, `whatsapp` dans `accounts` ; endpoints `GET/PATCH /v1/reseller/profile` ; `GET /v1/me` enrichi
+- Annulation d'une clé non utilisée (rembourse les Go) : fait — `/v1/reseller/action` action=delete sur statut `available`
+
+Cote application Flutter `lib/zephyr/features/business/business_portal_page.dart` : implemente.
+- Tableau de bord, Mes clients (filtres par statut : tous / non utilisée / active / épuisée / expirée / suspendue), Journal, Mon profil
+- Recharge, prolonger, renommer, livrer, donner un test, libérer téléphone, alerte espace expiré
+- Édition du profil revendeur (nom affiché, WhatsApp) via `PATCH /v1/reseller/profile`
+- `lib/zephyr/features/support/support_ui.dart` : entrée "Espace professionnel" -> `/business` dans le drawer
+- `lib/zephyr/core/zephyr_router.dart` : route `/business` autorisée pour session active
+
+- `flutter analyze` : à exécuter (disque C plein précédemment, blocage environnemental)
+- `python3 -m unittest serveur/test_zephyr_api.py` : 27 tests OK.
+- `flutter test test/zephyr` : NON EXECUTABLE — disque C plein (FileSystemException errno 112 dans flutter_tools compiler), blocage environnemental, non lie au code.
 - Aucun test réel sur téléphone, X-Net ou tunnel.

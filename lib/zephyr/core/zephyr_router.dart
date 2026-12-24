@@ -63,6 +63,7 @@ class ZephyrRedirect {
             location == '/legal/terms' ||
             location == '/legal/privacy' ||
             location == '/about' ||
+            location == '/business' ||
             location == '/zephyr-gallery') {
           return null;
         }

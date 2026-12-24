@@ -24,16 +24,18 @@ class _BusinessPortalPageState extends State<BusinessPortalPage> {
   final _password = TextEditingController();
   String? _token;
   Map<String, dynamic>? _me;
+  Map<String, dynamic>? _profile;
   bool _busy = false;
   String? _error;
   int _tab = 0;
   dynamic _data;
+  String _customerFilter = 'all'; // all, available, active, quotaExhausted, expired, suspended
 
   bool get _admin => _me?['role'] == 'admin';
   String get _roleLabel => _admin ? 'Administrateur' : 'Revendeur';
   List<String> get _tabs => _admin
-      ? ['Vue générale', 'Revendeurs', 'Clients', 'Connexions', 'Journal']
-      : ['Tableau de bord', 'Mes clients', 'Journal'];
+      ? ['Vue générale', 'Revendeurs', 'Clients', 'Connexions', 'Journal', 'Mon profil']
+      : ['Tableau de bord', 'Mes clients', 'Journal', 'Mon profil'];
 
   @override
   void initState() {
@@ -120,11 +122,28 @@ class _BusinessPortalPageState extends State<BusinessPortalPage> {
 
   Future<void> _loadTab(int index) async {
     if (_me == null) return;
+    final isProfile = tabs[index] == 'Mon profil';
+    if (isProfile) {
+      await _loadProfile();
+      return;
+    }
     setState(() { _busy = true; _error = null; });
     try {
       final path = _pathForTab(index);
       final data = await _request(path);
       if (mounted) setState(() => _data = data);
+    } catch (e) {
+      if (mounted) setState(() => _error = _errorText(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _loadProfile() async {
+    setState(() { _busy = true; _error = null; });
+    try {
+      final p = Map<String, dynamic>.from(await _request('v1/reseller/profile') as Map);
+      if (mounted) setState(() => _profile = p);
     } catch (e) {
       if (mounted) setState(() => _error = _errorText(e));
     } finally {
@@ -217,6 +236,101 @@ class _BusinessPortalPageState extends State<BusinessPortalPage> {
     }
   }
 
+  Future<void> _recharge(Map<String, dynamic> row) async {
+    final id = row['id']; if (id is! num) return;
+    final gb = TextEditingController();
+    final value = await showDialog<String>(context: context, builder: (context) => AlertDialog(
+      title: const Text('Recharger le forfait'),
+      content: TextField(controller: gb, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Go a ajouter')),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')), FilledButton(onPressed: () => Navigator.pop(context, gb.text), child: const Text('Recharger'))],
+    ));
+    if (value == null) return;
+    await _mutate('v1/reseller/recharge', body: {'planId': id, 'gigabytes': double.tryParse(value) ?? -1}, success: 'Go ajoutes au forfait.');
+  }
+
+  Future<void> _extend(Map<String, dynamic> row) async {
+    final id = row['id']; if (id is! num) return;
+    final days = TextEditingController(text: '30');
+    final value = await showDialog<String>(context: context, builder: (context) => AlertDialog(
+      title: const Text('Prolonger le forfait'),
+      content: TextField(controller: days, autofocus: true, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Jours a ajouter')),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')), FilledButton(onPressed: () => Navigator.pop(context, days.text), child: const Text('Prolonger'))],
+    ));
+    if (value == null) return;
+    await _mutate('v1/reseller/extend', body: {'planId': id, 'days': int.tryParse(value) ?? -1}, success: 'Forfait prolonge.');
+  }
+
+  Future<void> _rename(Map<String, dynamic> row) async {
+    final id = row['id']; if (id is! num) return;
+    final name = TextEditingController(text: '${row['customerName'] ?? ''}');
+    final value = await showDialog<String>(context: context, builder: (context) => AlertDialog(
+      title: const Text('Renommer le client'),
+      content: TextField(controller: name, autofocus: true, decoration: const InputDecoration(labelText: 'Nouveau nom')),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')), FilledButton(onPressed: () => Navigator.pop(context, name.text), child: const Text('Renommer'))],
+    ));
+    if (value == null) return;
+    await _mutate('v1/reseller/rename', body: {'planId': id, 'customerName': value}, success: 'Client renomme.');
+  }
+
+  Future<void> _updateProfile() async {
+    final nameCtrl = TextEditingController(text: _profile?['displayName'] ?? '');
+    final waCtrl = TextEditingController(text: _profile?['whatsapp'] ?? '');
+    final ok = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      title: const Text('Mon profil revendeur'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Nom affiché')),
+        const SizedBox(height: 10),
+        TextField(controller: waCtrl, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'WhatsApp (ex. +237 6xx xxx xxx)')),
+      ])),
+      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuler')),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Enregistrer'))],
+    ));
+    if (ok != true) return;
+    await _request('v1/reseller/profile', method: 'PATCH', body: {
+      'displayName': nameCtrl.text.trim(),
+      'whatsapp': waCtrl.text.trim(),
+    });
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profil mis à jour.')));
+    await _loadProfile();
+  }
+
+  Future<void> _deliver({bool test = false}) async {
+    final device = TextEditingController(); final name = TextEditingController(); final plan = TextEditingController();
+    final gb = TextEditingController(text: test ? '0.25' : '3'); final days = TextEditingController(text: test ? '1' : '30');
+    final values = await showDialog<List<String>>(context: context, builder: (context) => AlertDialog(
+      title: Text(test ? 'Donner un test (24 h)' : 'Livrer directement'),
+      content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: device, decoration: const InputDecoration(labelText: 'Code appareil ZP-XXXXXX')),
+        TextField(controller: name, decoration: const InputDecoration(labelText: 'Nom du client')),
+        if (!test) TextField(controller: plan, decoration: const InputDecoration(labelText: 'Nom du forfait')),
+        TextField(controller: gb, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Go')),
+        TextField(controller: days, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Jours')),
+      ])),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')), FilledButton(onPressed: () => Navigator.pop(context, [device.text, name.text, plan.text, gb.text, days.text]), child: Text(test ? 'Tester' : 'Livrer'))],
+    ));
+    if (values == null) return;
+    setState(() { _busy = true; _error = null; });
+    try {
+      final result = Map<String, dynamic>.from(await _request('v1/reseller/deliver', method: 'POST', body: {
+        'deviceCode': values[0].trim().toUpperCase(), 'customerName': values[1].trim(), 'planName': values[2].trim(),
+        'gigabytes': double.tryParse(values[3]) ?? -1, 'days': int.tryParse(values[4]) ?? -1, 'isTest': test,
+      }) as Map);
+      final key = result['activationKey']?.toString() ?? '';
+      if (!mounted) return;
+      await showDialog<void>(context: context, builder: (context) => AlertDialog(
+        title: Text(test ? 'Test livre' : 'Forfait livré'),
+        content: SelectableText(key.isEmpty ? 'Livree sans cle affichee.' : 'Cle a transmettre :\n\n$key\n\nElle ne sera plus affichee.'),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Fermer'))],
+      ));
+      await _loadTab(_tab);
+    } catch (e) {
+      if (mounted) setState(() => _error = _errorText(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _planAction(Map<String, dynamic> row, String action) async {
     final id = row['id'];
     if (id is! num) return;
@@ -275,6 +389,8 @@ class _BusinessPortalPageState extends State<BusinessPortalPage> {
       _metric('Stock reçu au total', _bytes(d['receivedBytes'])),
       _metric('Clients gérés', d['customers'] ?? '—'),
       _metric('Forfaits actifs', d['activePlans'] ?? '—'),
+      if (d['spaceExpired'] == true) _card(title: 'Espace expire', child: const Text('Votre espace a expire. L’administrateur doit le prolonger avant toute nouvelle vente.')),
+      if ((d['spaceDaysRemaining'] as int?) != null && (d['spaceDaysRemaining'] as int?)! <= 3 && d['spaceExpired'] != true) _card(title: 'Espace bientot expire', child: Text('Il reste ${(d['spaceDaysRemaining'] as int?)} jour(s) avant la fin de votre espace.')),
       _card(title: 'État des ventes', child: Text(d['vpnConfigured'] == true ? 'La liaison VPN est configurée.' : 'La liaison X-Net doit être configurée par l’administrateur avant toute vente.')),
     ]);
   }
@@ -296,9 +412,26 @@ class _BusinessPortalPageState extends State<BusinessPortalPage> {
   }
 
   Widget _customers() {
-    final rows = _data is List ? List<Map<String, dynamic>>.from((_data as List).map((e) => Map<String, dynamic>.from(e as Map))) : <Map<String, dynamic>>[];
+    final allRows = _data is List ? List<Map<String, dynamic>>.from((_data as List).map((e) => Map<String, dynamic>.from(e as Map))) : <Map<String, dynamic>>[];
+    final rows = _customerFilter == 'all'
+        ? allRows
+        : allRows.where((r) => (r['status'] ?? '').toString() == _customerFilter).toList();
+    final labels = {'all': 'Tous', 'available': 'Non utilisée', 'active': 'Active', 'quotaExhausted': 'Épuisée', 'expired': 'Expirée', 'suspended': 'Suspendue'};
     return Column(children: [
-      Align(alignment: Alignment.centerRight, child: FilledButton.icon(onPressed: _createCustomer, icon: const Icon(Icons.add), label: const Text('Nouveau client'))),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final key in ['all', 'available', 'active', 'quotaExhausted', 'expired', 'suspended'])
+          ChoiceChip(
+            label: Text(labels[key]!),
+            selected: _customerFilter == key,
+            onSelected: (_) => setState(() => _customerFilter = key),
+          ),
+      ]),
+      const SizedBox(height: 10),
+      Align(alignment: Alignment.centerRight, child: Wrap(spacing: 8, children: [
+        FilledButton.icon(onPressed: _createCustomer, icon: const Icon(Icons.add), label: const Text('Nouveau client')),
+        OutlinedButton.icon(onPressed: () => _deliver(test: false), icon: const Icon(Icons.send), label: const Text('Livrer directement')),
+        OutlinedButton.icon(onPressed: () => _deliver(test: true), icon: const Icon(Icons.card_giftcard), label: const Text('Donner un test')),
+      ])),
       const SizedBox(height: 10),
       if (rows.isEmpty) _card(title: 'Aucun forfait', child: const Text('Les abonnements créés apparaîtront ici.')),
       for (final r in rows) _card(title: '${r['customerName'] ?? 'Client'}', trailing: Chip(label: Text('${r['status'] ?? 'inconnu'}')),
@@ -310,6 +443,10 @@ class _BusinessPortalPageState extends State<BusinessPortalPage> {
             if (r['status'] == 'suspended') OutlinedButton(onPressed: () => _planAction(r, 'resume'), child: const Text('Réactiver'))
             else OutlinedButton(onPressed: () => _planAction(r, 'suspend'), child: const Text('Suspendre')),
             OutlinedButton(onPressed: () => _planAction(r, 'delete'), child: const Text('Révoquer')),
+            OutlinedButton(onPressed: () => _recharge(r), child: const Text('Recharger')),
+            OutlinedButton(onPressed: () => _extend(r), child: const Text('Prolonger')),
+            OutlinedButton(onPressed: () => _rename(r), child: const Text('Renommer')),
+            OutlinedButton(onPressed: () => _planAction(r, 'unbind'), child: const Text('Liberer tel.')),
           ]),
         ])),
     ]);
@@ -325,6 +462,35 @@ class _BusinessPortalPageState extends State<BusinessPortalPage> {
     final rows = _data is List ? _data as List : const [];
     return Column(children: [for (final raw in rows) if (raw is Map) _card(title: '${raw['action'] ?? 'Événement'} · ${raw['result'] ?? ''}', child: Text('${raw['created_at'] ?? ''} · ${raw['actor'] ?? ''} → ${raw['target'] ?? ''}\n${raw['detail'] ?? ''}')),
       if (rows.isEmpty) _card(title: 'Journal vide', child: const Text('Les opérations effectuées seront inscrites ici.'))]);
+  }
+
+  Widget _profileView() {
+    final p = _profile is Map ? Map<String, dynamic>.from(_profile as Map) : <String, dynamic>{};
+    final until = p['spaceUntil'] as String?;
+    final days = p['spaceDaysRemaining'] as int?;
+    return Column(children: [
+      _card(title: 'Identité', child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Identifiant : ${p['username'] ?? '—'}', style: const TextStyle(color: Colors.white70)),
+        const SizedBox(height: 8),
+        Text('Rôle : ${p['role'] ?? '—'}', style: const TextStyle(color: Colors.white70)),
+      ])),
+      const SizedBox(height: 12),
+      _card(title: 'Informations de contact', child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Nom affiché : ${p['displayName'] ?? '(non renseigné)'}', style: const TextStyle(color: Colors.white70)),
+        const SizedBox(height: 8),
+        Text('WhatsApp : ${p['whatsapp'] ?? '(non renseigné)'}', style: const TextStyle(color: Colors.white70)),
+        const SizedBox(height: 12),
+        Align(alignment: Alignment.centerRight, child: OutlinedButton(onPressed: _updateProfile, child: const Text('Modifier'))),
+      ])),
+      const SizedBox(height: 12),
+      _card(title: 'Espace', child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Stock : ${_bytes(p['stockBytes'])} · Reçu : ${_bytes(p['receivedBytes'])}', style: const TextStyle(color: Colors.white70)),
+        const SizedBox(height: 8),
+        if (until != null) Text('Échéance : $until', style: const TextStyle(color: Colors.white70)),
+        if (days != null && days <= 3 && !(p['spaceExpired'] == true)) Text('Il reste $days jour(s) avant la fin de votre espace.', style: const TextStyle(color: Colors.orangeAccent)),
+        if (p['spaceExpired'] == true) const Text('Votre espace a expiré. L’administrateur doit le prolonger.', style: TextStyle(color: Colors.redAccent)),
+      ])),
+    ]);
   }
 
   Widget _loginView() => Scaffold(
@@ -358,6 +524,8 @@ class _BusinessPortalPageState extends State<BusinessPortalPage> {
       content = _customers();
     } else if (_admin && _tab == 3) {
       content = _sessions();
+    } else if (tabs[_tab] == 'Mon profil') {
+      content = _profileView();
     } else {
       content = _journal();
     }

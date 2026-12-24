@@ -69,6 +69,7 @@ class SupportScaffold extends StatelessWidget {
               _drawerTile(context, Icons.support_agent_rounded, 'Aide et diagnostic', '/support'),
               _drawerTile(context, Icons.settings_rounded, 'Paramètres', '/settings'),
               _drawerTile(context, Icons.receipt_long_rounded, 'Journal de connexion', '/journal'),
+              _drawerTile(context, Icons.business_rounded, 'Espace professionnel', '/business'),
               const SizedBox(height: 20),
               Container(
                 padding: const EdgeInsets.all(14),
