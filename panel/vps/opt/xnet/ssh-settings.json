@@ -1,0 +1,8 @@
+{
+  "openssh": {"enabled": true, "port": 22, "maxSessions": 3, "keepAlive": 60, "banner": ""},
+  "dropbear": {"enabled": true, "port": 444},
+  "websocket": {"enabled": true, "port": 80, "defaultPath": "/ws-ssh", "proxyMode": "Direct", "cdnGatewayIp": ""},
+  "tlsSsl": {"enabled": false, "port": 443, "sniHost": "", "certPath": "/etc/ssl/xnet/cert.pem", "keyPath": "/etc/ssl/xnet/key.pem"},
+  "slowdns": {"enabled": false, "port": 53, "nsDomain": "", "publicKey": "", "privateKey": "MASQUE"},
+  "udpgw": {"enabled": true, "port": 7300}
+}

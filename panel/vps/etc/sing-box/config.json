@@ -1,0 +1,129 @@
+{
+  "dns": {
+    "strategy": "prefer_ipv4"
+  },
+  "experimental": {
+    "clash_api": {
+      "default_mode": "rule",
+      "external_controller": "127.0.0.1:20091",
+      "secret": "MASQUE"
+    },
+    "session_admission": {
+      "enabled": true,
+      "failure_mode": "reject",
+      "manager_endpoint": "127.0.0.1:50051",
+      "node_id": "node-local",
+      "node_secret": "MASQUE",
+      "users": [
+        {
+          "max_devices": 0,
+          "uuid": "MASQUE"
+        },
+        {
+          "max_devices": 10,
+          "uuid": "MASQUE"
+        },
+        {
+          "max_devices": 2,
+          "uuid": "MASQUE"
+        },
+        {
+          "max_devices": 2,
+          "uuid": "MASQUE"
+        },
+        {
+          "max_devices": 5,
+          "uuid": "MASQUE"
+        },
+        {
+          "max_devices": 5,
+          "uuid": "MASQUE"
+        }
+      ]
+    },
+    "v2ray_api": {
+      "listen": "127.0.0.1:20092",
+      "stats": {
+        "enabled": true,
+        "users": [
+          "f77c5159-a75a-46fd-a9cf-43dcfb0728c5",
+          "5ac39c49-5508-4855-ace3-b14d817917f8",
+          "fc0d0d13-d09b-4261-9209-b6d46a1f648e",
+          "9074516a-ba52-4d47-a1a8-36dcea227179",
+          "008d7a71-2499-4232-af28-89ae33b55422",
+          "d9b3fbdd-8e53-42a6-8e19-b4c408bc18bf"
+        ]
+      }
+    }
+  },
+  "inbounds": [
+    {
+      "listen": "0.0.0.0",
+      "listen_port": 10001,
+      "tag": "vless-10001",
+      "transport": {
+        "path": "/vless",
+        "type": "ws"
+      },
+      "type": "vless",
+      "users": [
+        {
+          "name": "f77c5159-a75a-46fd-a9cf-43dcfb0728c5",
+          "uuid": "MASQUE"
+        },
+        {
+          "name": "5ac39c49-5508-4855-ace3-b14d817917f8",
+          "uuid": "MASQUE"
+        },
+        {
+          "name": "fc0d0d13-d09b-4261-9209-b6d46a1f648e",
+          "uuid": "MASQUE"
+        },
+        {
+          "name": "9074516a-ba52-4d47-a1a8-36dcea227179",
+          "uuid": "MASQUE"
+        },
+        {
+          "name": "008d7a71-2499-4232-af28-89ae33b55422",
+          "uuid": "MASQUE"
+        },
+        {
+          "name": "d9b3fbdd-8e53-42a6-8e19-b4c408bc18bf",
+          "uuid": "MASQUE"
+        }
+      ]
+    }
+  ],
+  "log": {
+    "level": "info",
+    "timestamp": true
+  },
+  "outbounds": [
+    {
+      "tag": "direct",
+      "type": "direct"
+    },
+    {
+      "tag": "block",
+      "type": "block"
+    }
+  ],
+  "route": {
+    "auto_detect_interface": true,
+    "rules": [
+      {
+        "action": "hijack-dns",
+        "protocol": "dns"
+      },
+      {
+        "ip_cidr": [
+          "10.0.0.0/8",
+          "172.16.0.0/12",
+          "192.168.0.0/16",
+          "127.0.0.0/8"
+        ],
+        "outbound": "direct"
+      }
+    ]
+  }
+}

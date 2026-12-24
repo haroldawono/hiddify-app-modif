@@ -1,0 +1,13 @@
+[Unit]
+Description=SlowDNS (dnstt) server (X-Net managed)
+After=network.target
+
+[Service]
+Type=simple
+EnvironmentFile=-/etc/xnet/slowdns.env
+ExecStart=/usr/local/bin/dns-server -udp :53 -privkey-file /etc/xnet/slowdns.key ${XNET_SLOWDNS_NSDOMAIN} 127.0.0.1:2224
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,17 @@
+[Unit]
+Description=X-NET Central Session Manager
+After=network.target
+Before=xnet.service
+
+[Service]
+Type=simple
+User=xnet
+Group=xnet
+EnvironmentFile=/etc/xnet/session-manager.env
+ExecStart=/usr/local/bin/xnet-session-manager
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

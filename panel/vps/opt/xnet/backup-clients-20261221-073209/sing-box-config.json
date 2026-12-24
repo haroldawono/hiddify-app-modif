@@ -1,0 +1,92 @@
+{
+  "dns": {
+    "strategy": "prefer_ipv4"
+  },
+  "experimental": {
+    "clash_api": {
+      "default_mode": "rule",
+      "external_controller": "127.0.0.1:20091",
+      "secret": "MASQUE"
+    },
+    "session_admission": {
+      "enabled": true,
+      "failure_mode": "reject",
+      "manager_endpoint": "127.0.0.1:50051",
+      "node_id": "node-local",
+      "node_secret": "MASQUE",
+      "users": [
+        {
+          "max_devices": 2,
+          "uuid": "MASQUE"
+        }
+      ]
+    },
+    "v2ray_api": {
+      "listen": "127.0.0.1:20092",
+      "stats": {
+        "enabled": true,
+        "users": [
+          "4a45f2af-6f3e-4027-ab1d-366eb3033338"
+        ]
+      }
+    }
+  },
+  "inbounds": [
+    {
+      "listen": "0.0.0.0",
+      "listen_port": 10001,
+      "tag": "vless-10001",
+      "transport": {
+        "path": "/vless",
+        "type": "ws"
+      },
+      "type": "vless",
+      "users": [
+        {
+          "name": "4a45f2af-6f3e-4027-ab1d-366eb3033338",
+          "uuid": "MASQUE"
+        },
+        {
+          "name": "existant1-761bf3a7",
+          "uuid": "MASQUE"
+        },
+        {
+          "name": "Spectre-01-e40bbee5",
+          "uuid": "MASQUE"
+        }
+      ]
+    }
+  ],
+  "log": {
+    "level": "info",
+    "timestamp": true
+  },
+  "outbounds": [
+    {
+      "tag": "direct",
+      "type": "direct"
+    },
+    {
+      "tag": "block",
+      "type": "block"
+    }
+  ],
+  "route": {
+    "auto_detect_interface": true,
+    "rules": [
+      {
+        "action": "hijack-dns",
+        "protocol": "dns"
+      },
+      {
+        "ip_cidr": [
+          "10.0.0.0/8",
+          "172.16.0.0/12",
+          "192.168.0.0/16",
+          "127.0.0.0/8"
+        ],
+        "outbound": "direct"
+      }
+    ]
+  }
+}

@@ -1,0 +1,99 @@
+# Inventaire du VPS
+
+## Dossiers liés à Zéphyr (API)
+/opt/zephyr-api
+
+## Services
+/etc/systemd/system/zephyr-api.service
+/etc/systemd/system/x-ui.service
+/etc/systemd/system/xnet-session-manager.service
+/etc/systemd/system/badvpn-udpgw.service
+/etc/systemd/system/dropbear.service
+/etc/systemd/system/xnet.service
+/etc/systemd/system/slowdns.service
+/etc/systemd/system/sing-box.service
+
+## Ports en écoute
+State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess                                  
+LISTEN 0      5          127.0.0.1:8190       0.0.0.0:*    users:(("python3",pid=683,fd=6))        
+LISTEN 0      4096       127.0.0.1:2019       0.0.0.0:*    users:(("caddy",pid=672,fd=4))          
+LISTEN 0      128        127.0.0.1:7100       0.0.0.0:*    users:(("badvpn-udpgw",pid=2667,fd=5))  
+LISTEN 0      4096       127.0.0.1:8081       0.0.0.0:*    users:(("xnet-session-ma",pid=667,fd=7))
+LISTEN 0      4096       127.0.0.1:50051      0.0.0.0:*    users:(("xnet-session-ma",pid=667,fd=4))
+LISTEN 0      128          0.0.0.0:22         0.0.0.0:*    users:(("sshd",pid=1752,fd=3))          
+LISTEN 0      1000         0.0.0.0:444        0.0.0.0:*    users:(("dropbear",pid=2652,fd=3))      
+LISTEN 0      128        127.0.0.1:2222       0.0.0.0:*    users:(("sshd",pid=1892,fd=3))          
+LISTEN 0      128        127.0.0.1:7300       0.0.0.0:*    users:(("badvpn-udpgw",pid=2798,fd=5))  
+LISTEN 0      4096       127.0.0.1:20091      0.0.0.0:*    users:(("sing-box",pid=680,fd=11))      
+LISTEN 0      4096       127.0.0.1:20092      0.0.0.0:*    users:(("sing-box",pid=680,fd=10))      
+LISTEN 0      4096         0.0.0.0:10001      0.0.0.0:*    users:(("sing-box",pid=680,fd=9))       
+LISTEN 0      5          127.0.0.1:8787       0.0.0.0:*    users:(("python",pid=118433,fd=3))      
+LISTEN 0      5          127.0.0.1:8788       0.0.0.0:*    users:(("python",pid=673,fd=6))         
+LISTEN 0      2048       127.0.0.1:8765       0.0.0.0:*    users:(("uvicorn",pid=674,fd=6))        
+LISTEN 0      128        127.0.0.1:7200       0.0.0.0:*    users:(("badvpn-udpgw",pid=2668,fd=5))  
+LISTEN 0      128             [::]:22            [::]:*    users:(("sshd",pid=1752,fd=4))          
+LISTEN 0      4096               *:2096             *:*    users:(("xnet-server",pid=668,fd=21))   
+LISTEN 0      4096               *:80               *:*    users:(("xnet-server",pid=668,fd=9))    
+LISTEN 0      4096               *:8080             *:*    users:(("xnet-server",pid=668,fd=19))   
+LISTEN 0      1000            [::]:444           [::]:*    users:(("dropbear",pid=2652,fd=4))      
+LISTEN 0      4096               *:443              *:*    users:(("caddy",pid=672,fd=7))          
+LISTEN 0      4096               *:443              *:*    users:(("caddy",pid=672,fd=9))          
+
+## Services actifs
+  UNIT                          LOAD   ACTIVE SUB     DESCRIPTION
+  badvpn-udpgw.service          loaded active running BadVPN UDPGW for SSH UDP forwarding (xnet-managed)
+  badvpn@7100.service           loaded active running BadVPN UDPGW on port 7100
+  badvpn@7200.service           loaded active running BadVPN UDPGW on port 7200
+  caddy.service                 loaded active running Caddy
+  chrony.service                loaded active running chrony, an NTP client/server
+  containerd.service            loaded active running containerd container runtime
+  cron.service                  loaded active running Regular background program processing daemon
+  dbus.service                  loaded active running D-Bus System Message Bus
+  docker.service                loaded active running Docker Application Container Engine
+  dropbear.service              loaded active running Dropbear SSH server (xnet-managed)
+  fail2ban.service              loaded active running Fail2Ban Service
+  fwupd.service                 loaded active running Firmware update daemon
+  getty@tty1.service            loaded active running Getty on tty1
+  iris-license.service          loaded active running Iris — service de validation des licences
+  iris-web.service              loaded active running Iris - console web locale et superviseur du relais
+  ModemManager.service          loaded active running Modem Manager
+  multipathd.service            loaded active running Device-Mapper Multipath Device Controller
+  networkd-dispatcher.service   loaded active running Dispatcher daemon for systemd-networkd
+  nexode-telegram-admin.service loaded active running NEXODE Telegram VPS administration bot
+  nexode.service                loaded active running NEXODE Telegram Bot
+  polkit.service                loaded active running Authorization Manager
+  qemu-guest-agent.service      loaded active running QEMU Guest Agent
+  rsyslog.service               loaded active running System Logging Service
+  sing-box.service              loaded active running sing-box service
+  spectrebot.service            loaded active running SpectreBot (panel Telegram Xray)
+  ssh.service                   loaded active running OpenBSD Secure Shell server
+  sshd-ws.service               loaded active running OpenSSH daemon (ws protocol, X-Net managed)
+  systemd-journald.service      loaded active running Journal Service
+  systemd-logind.service        loaded active running User Login Management
+  systemd-networkd.service      loaded active running Network Configuration
+  systemd-udevd.service         loaded active running Rule-based Manager for Device Events and Files
+  udisks2.service               loaded active running Disk Manager
+  unattended-upgrades.service   loaded active running Unattended Upgrades Shutdown
+  upower.service                loaded active running Daemon for power management
+  user@0.service                loaded active running User Manager for UID 0
+  vnstat.service                loaded active running vnStat network traffic monitor
+  xnet-session-manager.service  loaded active running X-NET Central Session Manager
+  xnet.service                  loaded active running X-Net Panel Backend
+  zephyr-api.service            loaded active running Zéphyr Lot 2 API
+
+Legend: LOAD   → Reflects whether the unit definition was properly loaded.
+        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
+        SUB    → The low-level unit activation state, values depend on unit type.
+
+39 loaded units listed.
+
+## Exclusions et masquages
+dossier exclu : /opt/xnet/data
+exclu : /opt/xnet/.env
+secrets masqués dans : /opt/xnet/ssh-settings.json
+exclu : /opt/xnet/backup-revendeur-20261222-051447-ippJ/xnet.db
+exclu : /opt/xnet/backup-v3-20261221-125236/xnet.db
+secrets masqués dans : /opt/xnet/backup-clients-20261221-073209/sing-box-config.json
+exclu : /opt/xnet/backup-clients-20261221-073209/xnet.db
+exclu : /opt/xnet/backup-panel-v3-20261222-094425/xnet.db
+secrets masqués dans : /etc/sing-box/config.json

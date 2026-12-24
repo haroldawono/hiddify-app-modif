@@ -1,0 +1,15 @@
+[Unit]
+Description=Zéphyr Lot 2 API
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=root
+EnvironmentFile=/etc/zephyr-api.env
+ExecStart=/usr/bin/python3 /opt/zephyr-api/zephyr_api.py
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectHome=true
+PrivateTmp=true
+[Install]
+WantedBy=multi-user.target

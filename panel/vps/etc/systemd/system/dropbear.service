@@ -1,0 +1,8 @@
+[Unit]
+Description=Dropbear SSH server (xnet-managed)
+After=network.target
+[Service]
+ExecStart=/usr/sbin/dropbear -F -E -p 444 -K 60  -c /bin/cat
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target

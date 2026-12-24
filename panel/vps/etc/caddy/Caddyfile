@@ -1,0 +1,45 @@
+{
+	auto_https disable_redirects
+}
+
+https://pulse.spectrezones.top {
+	bind 0.0.0.0
+	tls /etc/ssl/nexode-pulse/pulse.crt /etc/ssl/nexode-pulse/pulse.key
+	reverse_proxy 127.0.0.1:8787
+}
+
+iris.spectrezones.top {
+	bind 0.0.0.0
+	encode gzip
+	reverse_proxy 127.0.0.1:8765
+}
+
+iris-licence.spectrezones.top {
+	bind 0.0.0.0
+	reverse_proxy 127.0.0.1:8788
+}
+
+vps.spectrezones.top {
+	log
+
+	@vless {
+		path /vless
+		header Connection *Upgrade*
+		header Upgrade websocket
+	}
+
+	handle @vless {
+		log_append route "xray"
+		reverse_proxy 127.0.0.1:10001
+	}
+
+	handle {
+		log_append route "fallback"
+		respond "SpectreZones VPS - endpoint actif" 200
+	}
+}
+
+zephyr.spectrezones.top {
+  encode gzip
+  reverse_proxy 127.0.0.1:8190
+}
