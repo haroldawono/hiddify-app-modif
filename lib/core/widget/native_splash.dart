@@ -6,7 +6,7 @@ import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:hiddify/utils/platform_utils.dart';
 
-const _logo = 'assets/images/logo.svg';
+const _logo = 'assets/images/zephyr_mark.svg';
 const _light = Color(0xFFFBF8FF);
 const _dark = Color(0xFF121318);
 
