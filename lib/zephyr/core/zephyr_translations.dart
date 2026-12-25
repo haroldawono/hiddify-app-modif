@@ -12,7 +12,8 @@ class Translations {
 
 class Common {
   const Common();
-  String get appTitle => 'Hiddify';
+  // Marque produit Zéphyr : ne pas remettre « Hiddify » (ancien nom du socle).
+  String get appTitle => 'Zéphyr';
 }
 
 class Pages {
@@ -23,13 +24,29 @@ class Pages {
   Blocked get blocked => const Blocked();
   Home get home => const Home();
   Settings get settings => const Settings();
+  Splash get splash => const Splash();
+}
+
+class Splash {
+  const Splash();
+  String get tagline => 'Ton accès internet, simplement.';
+  String get loading => 'Vérification de ta session…';
+  String get errorTitle => 'Impossible de vérifier ta session';
+  String get errorMessage => 'Quelque chose n’a pas fonctionné au démarrage. Vérifie ta connexion, puis réessaie.';
+  String get retry => 'Réessayer';
 }
 
 class About {
   const About();
   String get title => 'À propos';
-  String get createdBy => 'Créé par Hiddify';
-  String get comingSoon => 'Bientôt disponible';
+  String get tagline => 'Ton accès internet, simplement.';
+  String get createdBy => 'Conçu et exploité par l’équipe Zéphyr (Spectre Zones).';
+  String get description =>
+      'Zéphyr connecte ton téléphone au réseau VPN Spectre Zones. Ta clé active ton forfait ; '
+      'le quota et la durée démarrent à la première activation sur ton appareil.';
+  String get supportTitle => 'Besoin d’aide ?';
+  String get supportMessage => 'Un problème de connexion, de quota ou de clé ? Le support te répond directement.';
+  String get openSupport => 'Ouvrir le support';
 }
 
 class Activation {
@@ -112,7 +129,15 @@ class Home {
 class Settings {
   const Settings();
   String get title => 'Paramètres';
-  String get comingSoon => 'Bientôt disponible';
+  String get intro => 'Retrouve ici ton compte, ton appareil et les informations utiles de ton forfait.';
+  String get accountTitle => 'Mon compte';
+  String get accountSubtitle => 'Forfait, quota, appareils liés';
+  String get supportTitle => 'Aide et diagnostic';
+  String get supportSubtitle => 'Guides, diagnostic de connexion et usage';
+  String get sharingTitle => 'Partage de connexion';
+  String get sharingSubtitle => 'Partager ton accès avec un autre appareil';
+  String get aboutTitle => 'À propos de Zéphyr';
+  String get aboutSubtitle => 'Version et informations sur l’application';
 }
 
 /// Provider de traductions pour Zéphyr (version synchrone, sans génération de code).

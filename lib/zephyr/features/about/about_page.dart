@@ -1,52 +1,75 @@
+import 'package:go_router/go_router.dart';
 import 'package:hiddify/zephyr/core/zephyr_responsive.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/core/zephyr_translations.dart';
+import 'package:hiddify/zephyr/features/support/support_ui.dart';
+import 'package:hiddify/zephyr/widgets/z_glass_card.dart';
 import 'package:hiddify/zephyr/widgets/z_logo_mark.dart';
+import 'package:hiddify/zephyr/widgets/z_primary_button.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Gabarit provisoire de l'écran À propos Zéphyr.
+/// À propos de Zéphyr : présentation du service, de l'activation et accès
+/// direct au support. Aucun numéro de version n'est inventé : l'écran ne
+/// prétend pas connaître la version du build.
 class AboutPage extends ConsumerWidget {
   const AboutPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(translationsProvider);
-    return Scaffold(
-      body: ZGradientBackground(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(horizontal: ZephyrResponsive.horizontalPadding(context), vertical: 24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: ZephyrResponsive.maxContentWidth),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const ZLogoMark(size: 80),
-                  const SizedBox(height: 24),
-                  Text(
-                    t.pages.about.title,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.displayMedium?.copyWith(color: ZColors.text, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    t.pages.about.createdBy,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ZColors.textSecondary),
-                  ),
-                  const SizedBox(height: 32),
-                  Text(
-                    t.pages.about.comingSoon,
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ZColors.textSecondary),
-                  ),
-                ],
+    final a = t.pages.about;
+    return SupportScaffold(
+      title: a.title,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 20),
+          child: Column(
+            children: [
+              Center(child: ZLogoMark(size: ZephyrResponsive.badgeSize(context, desired: 96, min: 72))),
+              const SizedBox(height: 16),
+              Text(
+                'Zéphyr',
+                style: Theme.of(
+                  context,
+                ).textTheme.displayMedium?.copyWith(color: ZColors.text, fontWeight: FontWeight.w700),
               ),
-            ),
+              const SizedBox(height: 6),
+              Text(
+                a.tagline,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: muted, fontSize: 15),
+              ),
+            ],
           ),
         ),
-      ),
+        ZGlassCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(a.description, style: const TextStyle(color: ZColors.text, fontSize: 15, height: 1.5)),
+              const SizedBox(height: 14),
+              Text(a.createdBy, style: const TextStyle(color: muted, fontSize: 13)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        ZGlassCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                a.supportTitle,
+                style: const TextStyle(color: ZColors.text, fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              Text(a.supportMessage, style: const TextStyle(color: muted, fontSize: 14, height: 1.45)),
+              const SizedBox(height: 16),
+              ZPrimaryButton(label: a.openSupport, onPressed: () => context.go('/support')),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
