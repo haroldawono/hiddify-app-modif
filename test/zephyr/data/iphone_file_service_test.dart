@@ -19,14 +19,14 @@ void main() {
         'activationKey': 'ZP-TEST-KEY',
         'deviceCode': 'ZP-123456',
         'activationUrl': 'https://zephyr.spectrezones.top/iphone',
+        'displayMessage':
+            '➡️ RÉSEAU : Orange 🍊\n➡️ USER: Client Zoé\n➡️ SOLDE: 8 Go\n➡️ EXP: 30 jours après activation',
       });
     });
 
     final artifact = await IphoneFileService(api: api).create(
       token: 'seller-token',
       clientName: 'Client Zoé',
-      rewardName: 'Pack été',
-      creatorMessage: 'Revendeur test',
       recipientPublicKey: 'recipient-public-key',
       quotaGb: 8,
       durationDays: 30,
@@ -36,14 +36,16 @@ void main() {
     expect(artifact.activationKey, 'ZP-TEST-KEY');
     expect(artifact.deviceCode, 'ZP-123456');
     expect(artifact.activationUrl, 'https://zephyr.spectrezones.top/iphone');
+    expect(artifact.displayMessage, contains('➡️ RÉSEAU : Orange 🍊'));
+    expect(artifact.displayMessage, contains('➡️ USER: Client Zoé'));
     expect(captured!.uri.path, '/v1/reseller/iphone-file');
     expect(captured!.headers['Authorization'], 'Bearer seller-token');
 
     final body = jsonDecode(captured!.data as String) as Map<String, dynamic>;
     expect(body['idempotencyKey'], matches(RegExp(r'^[A-Za-z0-9_-]{32}$')));
     expect(body['customerName'], 'Client Zoé');
-    expect(body['rewardName'], 'Pack été');
-    expect(body['creatorMessage'], 'Revendeur test');
+    expect(body.containsKey('rewardName'), isFalse);
+    expect(body.containsKey('creatorMessage'), isFalse);
     expect(body['recipientPublicKey'], 'recipient-public-key');
     expect(body['gigabytes'], 8.0);
     expect(body['days'], 30);

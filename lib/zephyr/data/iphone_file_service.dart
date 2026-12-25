@@ -12,12 +12,18 @@ class IphoneFileArtifact {
     required this.activationKey,
     required this.deviceCode,
     this.activationUrl,
+    this.displayMessage,
   });
 
   final Uint8List bytes;
   final String activationKey;
   final String deviceCode;
   final String? activationUrl;
+
+  /// Message automatique intégré au fichier par le serveur (réseau, client,
+  /// solde, expiration — une information par ligne). Null si le serveur ne
+  /// le renvoie pas.
+  final String? displayMessage;
 
   factory IphoneFileArtifact.fromJson(Map<String, dynamic> json) {
     final encoded = _encodedFile(json);
@@ -53,6 +59,7 @@ class IphoneFileArtifact {
       activationKey: activationKey,
       deviceCode: deviceCode,
       activationUrl: _nonEmptyString(json['activationUrl']),
+      displayMessage: _nonEmptyString(json['displayMessage']),
     );
   }
 
@@ -108,8 +115,6 @@ class IphoneFileService {
   Future<IphoneFileArtifact> create({
     required String token,
     required String clientName,
-    required String rewardName,
-    required String creatorMessage,
     required String recipientPublicKey,
     required double quotaGb,
     required int durationDays,
@@ -125,8 +130,6 @@ class IphoneFileService {
         'gigabytes': quotaGb,
         'days': durationDays,
         'recipientPublicKey': recipientPublicKey,
-        'rewardName': rewardName,
-        'creatorMessage': creatorMessage,
         'activationMode': 'deferred',
       },
     );

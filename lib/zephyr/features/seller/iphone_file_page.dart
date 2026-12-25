@@ -51,8 +51,6 @@ class IphoneFilePage extends ConsumerStatefulWidget {
 
 class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
   final _clientName = TextEditingController();
-  final _rewardName = TextEditingController();
-  final _creatorMessage = TextEditingController();
   final _quota = TextEditingController();
   final _duration = TextEditingController(text: '30');
   final _publicKey = TextEditingController();
@@ -69,6 +67,7 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
   String? _generatedClient;
   double? _generatedQuota;
   int? _generatedDays;
+  String? _generatedMessage;
   bool _generatedIsLocal = false;
   bool _busy = false;
 
@@ -79,16 +78,12 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
     super.initState();
     if (widget.clientName.isNotEmpty) {
       _clientName.text = widget.clientName;
-      _rewardName.text = widget.clientName;
     }
-    if (widget.creatorName.isNotEmpty) _creatorMessage.text = widget.creatorName;
   }
 
   @override
   void dispose() {
     _clientName.dispose();
-    _rewardName.dispose();
-    _creatorMessage.dispose();
     _quota.dispose();
     _duration.dispose();
     _publicKey.dispose();
@@ -110,6 +105,7 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
       _generatedClient = null;
       _generatedQuota = null;
       _generatedDays = null;
+      _generatedMessage = null;
       _generatedIsLocal = false;
     });
   }
@@ -200,12 +196,15 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
       return;
     }
     if (!RegExp(r'^[A-Za-z0-9_-]{44}$').hasMatch(publicKey)) {
-      _say('Clé publique invalide : elle doit venir de l’application iPhone du client (44 caractères). '
-          'Demandez-la au client ou via WhatsApp.');
+      _say(
+        'Clé publique invalide : elle doit venir de l’application iPhone du client (44 caractères). '
+        'Demandez-la au client ou via WhatsApp.',
+      );
       return;
     }
     final quota = double.tryParse(_quota.text.trim().replaceAll(',', '.'));
-    if (quota == null || !quota.isFinite || quota <= 0 || quota > 1000) {
+    // 0 signifie illimité, comme côté serveur.
+    if (quota == null || !quota.isFinite || quota < 0 || quota > 1000) {
       _say(texts.invalidQuota);
       return;
     }
@@ -225,8 +224,6 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
       final artifact = await service.create(
         token: widget.token,
         clientName: client,
-        rewardName: _rewardName.text.trim().isEmpty ? client : _rewardName.text.trim(),
-        creatorMessage: _creatorMessage.text.trim(),
         recipientPublicKey: publicKey,
         quotaGb: quota,
         durationDays: days,
@@ -241,6 +238,7 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
         _generatedClient = client;
         _generatedQuota = quota;
         _generatedDays = days;
+        _generatedMessage = artifact.displayMessage ?? _automaticMessage(client, quota, days);
         _generatedIsLocal = false;
       });
       _say(texts.generatedFor(client: client));
@@ -280,13 +278,12 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
     final client = _clientName.text.trim();
     setState(() => _busy = true);
     try {
+      final message = _automaticMessage(client.isEmpty ? 'Client' : client, quotaGb?.toDouble() ?? 0, null);
       final bytes = NpvsRecipientWriter().write(
         document: document,
         recipientPublicKey: key,
         issuedAt: DateTime.now().toUtc(),
-        clientName: client.isEmpty ? null : client,
-        creatorName: _creatorMessage.text.trim().isEmpty ? null : _creatorMessage.text.trim(),
-        quotaGb: quotaGb,
+        displayMessage: message,
       );
       if (!mounted) return;
       setState(() {
@@ -298,6 +295,7 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
         _generatedClient = client;
         _generatedQuota = quotaGb?.toDouble();
         _generatedDays = null;
+        _generatedMessage = message;
         _generatedIsLocal = true;
       });
       _say(client.isEmpty ? 'Fichier généré sur ce téléphone.' : 'Fichier généré pour $client.');
@@ -315,20 +313,35 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
 
   Future<void> _generate() => _mode == _GenerationMode.server ? _generateServer() : _generateLocal();
 
+  /// Message intégré automatiquement au fichier, ligne par ligne, dans le
+  /// même format que le serveur. Le revendeur ne le personnalise pas.
+  String _automaticMessage(String client, double quotaGb, int? days) {
+    final solde = quotaGb == 0
+        ? 'Illimité'
+        : '${quotaGb.toStringAsFixed(quotaGb.truncateToDouble() == quotaGb ? 0 : 2)} Go';
+    return <String>[
+      '➡️ RÉSEAU : Orange 🍊',
+      '➡️ USER: $client',
+      '➡️ SOLDE: $solde',
+      '➡️ EXP: ${days == null ? 'à définir' : '$days jours après activation'}',
+    ].join('\n');
+  }
+
   String _activationMessage() {
-    final name = _generatedClient ?? _clientName.text.trim();
-    final quota = _generatedQuota;
-    final days = _generatedDays;
-    final lines = <String>['Zéphyr — accès iPhone pour $name'];
+    final lines = <String>[];
+    final message = _generatedMessage;
+    if (message != null && message.isNotEmpty) lines.add(message);
     if (!_generatedIsLocal) {
       if (_activationUrl != null) lines.add('Activation : $_activationUrl');
       lines.add('Clé : ${_activationKey ?? ''}');
       lines.add('Code appareil : ${_deviceCode ?? ''}');
-      if (quota != null && days != null) {
-        lines.add('Forfait : ${quota.toStringAsFixed(quota.truncateToDouble() == quota ? 0 : 2)} Go · $days jours');
-      }
-      lines.add('L’accès démarre lorsque le client active sa clé.');
+      lines.add(
+        'Important : importer le fichier ne suffit pas. Le client doit d’abord activer cette clé '
+        'avec le code appareil exact ci-dessus, puis importer le fichier dans NPV Tunnel et se connecter. '
+        'Sans cette activation, la connexion est refusée.',
+      );
     } else {
+      lines.add('Zéphyr — accès iPhone');
       lines.add('Fichier NPVS joint, verrouillé pour votre iPhone.');
       lines.add('Créez d’abord votre forfait Zéphyr avec votre vendeur, puis importez ce fichier dans NPV Tunnel.');
     }
@@ -413,7 +426,9 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
       children: [
         Icon(icon, color: ZColors.accent2),
         const SizedBox(width: 12),
-        Expanded(child: Text(text, style: const TextStyle(color: ZColors.textSecondary))),
+        Expanded(
+          child: Text(text, style: const TextStyle(color: ZColors.textSecondary)),
+        ),
       ],
     ),
   );
@@ -446,8 +461,16 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
               const SizedBox(height: 16),
               SegmentedButton<_GenerationMode>(
                 segments: const [
-                  ButtonSegment(value: _GenerationMode.server, label: Text('Via le serveur Zéphyr'), icon: Icon(Icons.cloud_outlined)),
-                  ButtonSegment(value: _GenerationMode.local, label: Text('Sur ce téléphone'), icon: Icon(Icons.phone_android)),
+                  ButtonSegment(
+                    value: _GenerationMode.server,
+                    label: Text('Via le serveur Zéphyr'),
+                    icon: Icon(Icons.cloud_outlined),
+                  ),
+                  ButtonSegment(
+                    value: _GenerationMode.local,
+                    label: Text('Sur ce téléphone'),
+                    icon: Icon(Icons.phone_android),
+                  ),
                 ],
                 selected: {_mode},
                 onSelectionChanged: _busy
@@ -462,8 +485,6 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
               const SizedBox(height: 16),
               _field(_clientName, texts.clientName),
               if (isServer) ...[
-                _field(_rewardName, texts.rewardName, hint: texts.rewardNameHint),
-                _field(_creatorMessage, texts.creatorMessage, hint: texts.creatorMessageHint),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -479,7 +500,6 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
                   ],
                 ),
               ] else ...[
-                _field(_creatorMessage, texts.creatorMessage, hint: texts.creatorMessageHint),
                 _field(
                   _quota,
                   'Quota affiché dans le fichier (Go, optionnel)',
@@ -526,7 +546,11 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
                   decoration: BoxDecoration(
                     color: ZColors.bg1,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: _generatedIsLocal ? ZColors.warning.withValues(alpha: 0.5) : ZColors.accent.withValues(alpha: 0.4)),
+                    border: Border.all(
+                      color: _generatedIsLocal
+                          ? ZColors.warning.withValues(alpha: 0.5)
+                          : ZColors.accent.withValues(alpha: 0.4),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -556,21 +580,29 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
                             : texts.quotaNote,
                         style: const TextStyle(color: ZColors.textSecondary),
                       ),
+                      if (_generatedIsLocal && _generatedMessage != null) ...[
+                        const SizedBox(height: 12),
+                        _previewLine('Message du fichier', _generatedMessage!),
+                      ],
                       if (!_generatedIsLocal) ...[
                         const SizedBox(height: 12),
-                        _previewLine('Client', _generatedClient ?? _clientName.text.trim()),
-                        _previewLine('Reward', _rewardName.text.trim().isEmpty ? (_generatedClient ?? '') : _rewardName.text.trim()),
-                        _previewLine('Créateur', _creatorMessage.text.trim()),
                         _previewLine(
-                          'Forfait',
-                          _generatedQuota == null
-                              ? 'Illimité · ${_generatedDays ?? ''} jours'
-                              : '${_generatedQuota!.toStringAsFixed(_generatedQuota!.truncateToDouble() == _generatedQuota! ? 0 : 2)} Go · ${_generatedDays ?? ''} jours',
+                          'Message du fichier',
+                          _generatedMessage ??
+                              _automaticMessage(
+                                _generatedClient ?? _clientName.text.trim(),
+                                _generatedQuota ?? 0,
+                                _generatedDays,
+                              ),
                         ),
-                        _previewLine('Réseau', 'Orange'),
                         _previewLine(texts.activationKey, _activationKey ?? '', bold: true),
                         _previewLine(texts.deviceCode, _deviceCode ?? ''),
                         _previewLine('Fichier', _generatedName ?? ''),
+                        const Text(
+                          'Le client doit activer sa clé avec le code appareil exact avant de se connecter. '
+                          'Importer le fichier seul ne suffit pas.',
+                          style: TextStyle(color: ZColors.textSecondary),
+                        ),
                         const SizedBox(height: 4),
                         Align(
                           alignment: Alignment.centerLeft,
