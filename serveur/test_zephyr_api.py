@@ -148,14 +148,14 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(next(p["status"] for p in status["plans"] if p["id"] == sold["plan"]["id"]), "active")
         self.assertEqual(api.handle("/v1/me", "GET", {}, auth_headers(self.ra_token))["username"], "reseller-a")
 
-    def test_iphone_activation_route_and_unbundled_panel_asset(self):
+    def test_iphone_activation_route_and_bundled_panel_asset(self):
         sold = self.create_plan(self.ra_token, "ZP-IPH246")
         result = api.handle("/v1/iphone", "POST", {"key": sold["activationKey"], "deviceCode": "ZP-IPH246"})
         self.assertEqual(result["deviceCode"], "ZP-IPH246")
         self.assertTrue(result["connectionProfile"].startswith("vless://"))
-        with self.assertRaises(api.ApiError) as panel:
-            api.handle("/", "GET")
-        self.assertEqual(panel.exception.code, "panel_unavailable")
+        panel = api.handle("/", "GET")
+        self.assertEqual(panel[0], "html")
+        self.assertIn(b"Connexion au panneau", panel[1])
 
     def test_creator_seal_uses_server_key_recipient_lock_and_v6_response(self):
         raw_file = b"NPVS\x06sealed-test"
