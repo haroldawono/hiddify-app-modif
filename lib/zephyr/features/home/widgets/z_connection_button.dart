@@ -61,7 +61,15 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
       children: [
         _buttonCircle(),
         const SizedBox(height: 10),
-        Text(widget.subtext, style: const TextStyle(fontFamily: 'Sora', fontSize: 18, fontWeight: FontWeight.w600, color: ZColors.text)),
+        Text(
+          widget.subtext,
+          style: const TextStyle(
+            fontFamily: 'Sora',
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: ZColors.text,
+          ),
+        ),
       ],
     );
   }
@@ -69,6 +77,9 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
   Widget _buttonCircle() {
     switch (widget.status) {
       case ConnectionStatus.connected:
+      case ConnectionStatus.waiting:
+      case ConnectionStatus.noAvailableProxies:
+      case ConnectionStatus.hotReloading:
         return _connectedCircle();
       case ConnectionStatus.connecting:
         return _connectingCircle();
@@ -97,9 +108,16 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
               end: Alignment.bottomRight,
               colors: [ZColors.bg1, ZColors.bg2],
             ),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.12), width: 1.5),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.12),
+              width: 1.5,
+            ),
             boxShadow: [
-              BoxShadow(color: ZColors.accent.withValues(alpha: 0.15), blurRadius: 30, spreadRadius: 2),
+              BoxShadow(
+                color: ZColors.accent.withValues(alpha: 0.15),
+                blurRadius: 30,
+                spreadRadius: 2,
+              ),
             ],
           ),
           child: Center(child: ZLogoMark(size: widget.size * 0.42)),
@@ -120,9 +138,16 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: ZColors.bg1,
-            border: Border.all(color: Colors.white.withValues(alpha: 0.12), width: 1.5),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.12),
+              width: 1.5,
+            ),
             boxShadow: [
-              BoxShadow(color: ZColors.accent.withValues(alpha: 0.2), blurRadius: 40, spreadRadius: 2),
+              BoxShadow(
+                color: ZColors.accent.withValues(alpha: 0.2),
+                blurRadius: 40,
+                spreadRadius: 2,
+              ),
             ],
           ),
           child: ClipOval(
@@ -133,7 +158,9 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
                     colors: [ZColors.accent, ZColors.accent2, ZColors.accent],
                   ),
                 ),
-                child: const IgnorePointer(child: ColoredBox(color: Colors.transparent)),
+                child: const IgnorePointer(
+                  child: ColoredBox(color: Colors.transparent),
+                ),
               ),
             ),
           ).animate().rotate(duration: 2400.milliseconds, curve: Curves.linear),
@@ -166,7 +193,11 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
               colors: [ZColors.accent, ZColors.accent2],
             ),
             boxShadow: [
-              BoxShadow(color: ZColors.accent2.withValues(alpha: 0.45), blurRadius: 60, spreadRadius: 4),
+              BoxShadow(
+                color: ZColors.accent2.withValues(alpha: 0.45),
+                blurRadius: 60,
+                spreadRadius: 4,
+              ),
             ],
           ),
           child: Stack(
@@ -182,7 +213,9 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: ZColors.accent2.withValues(alpha: 0.25 * (1.0 - wave)),
+                        color: ZColors.accent2.withValues(
+                          alpha: 0.25 * (1.0 - wave),
+                        ),
                         width: 2,
                       ),
                     ),
@@ -197,7 +230,12 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
                     padding: const EdgeInsets.only(bottom: 14),
                     child: Text(
                       durationText,
-                      style: const TextStyle(fontFamily: 'Sora', fontSize: 15, fontWeight: FontWeight.w600, color: ZColors.text),
+                      style: const TextStyle(
+                        fontFamily: 'Sora',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: ZColors.text,
+                      ),
                     ),
                   ),
                 ),
@@ -211,14 +249,10 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
 
   Widget _disconnectingCircle() {
     return Semantics(
-      button: true,
+      button: false,
       label: widget.text,
-      child: GestureDetector(
-        onTap: _onTap,
-        child: Opacity(
-          opacity: 0.5,
-          child: _connectedCircle(),
-        ),
+      child: IgnorePointer(
+        child: Opacity(opacity: 0.5, child: _connectedCircle()),
       ),
     );
   }
@@ -237,7 +271,10 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
             color: ZColors.bg1,
             border: Border.all(color: ZColors.error, width: 6),
             boxShadow: [
-              BoxShadow(color: ZColors.error.withValues(alpha: 0.3), blurRadius: 48),
+              BoxShadow(
+                color: ZColors.error.withValues(alpha: 0.3),
+                blurRadius: 48,
+              ),
             ],
           ),
           child: Center(child: ZLogoMark(size: widget.size * 0.42)),

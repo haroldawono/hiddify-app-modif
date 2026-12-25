@@ -83,6 +83,9 @@ class Home {
   String get title => 'Accueil';
   String get connected => 'Connecté';
   String get connecting => 'Connexion…';
+  String get waiting => 'Recherche du réseau…';
+  String get noAvailableProxies => 'Aucun proxy disponible';
+  String get hotReloading => 'Mise à jour de la connexion…';
   String get disconnecting => 'Déconnexion…';
   String get error => 'Erreur';
   String get errorRetry => 'Réessayer';

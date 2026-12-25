@@ -12,16 +12,27 @@ enum PlanStatus {
   /// `available` côté serveur : le forfait existe pour cet appareil mais n'est pas
   /// (ou plus) le forfait sélectionné/actif de la session courante.
   available,
+
   /// `selected` côté serveur : forfait choisi par /v1/plans/select ou /v1/activate
   /// mais dont l'état exact (actif/épuisé/expiré) n'a pas encore été confirmé par X-Net
   /// lors de ce calcul (cas transitoire, voir _plan_state côté serveur).
   selected,
+
   /// `legacy_unverified` côté serveur : forfait issu d'une migration Lot 1 → Lot 2,
   /// jamais lié à un vrai client X-Net. Ne peut jamais être activé (403 côté serveur).
   legacyUnverified,
 }
 
-enum ConnectionStatus { disconnected, connecting, connected, disconnecting, error }
+enum ConnectionStatus {
+  disconnected,
+  connecting,
+  waiting,
+  noAvailableProxies,
+  connected,
+  disconnecting,
+  hotReloading,
+  error,
+}
 
 enum BlockReason {
   sessionRequired,

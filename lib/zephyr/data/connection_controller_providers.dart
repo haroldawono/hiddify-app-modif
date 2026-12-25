@@ -7,11 +7,15 @@ import 'package:hiddify/zephyr/domain/activation_models.dart';
 import 'package:hiddify/zephyr/domain/zephyr_flags.dart';
 
 final mockConnectionControllerProvider = Provider<ConnectionController>((ref) {
-  return MockConnectionController();
+  final controller = MockConnectionController();
+  ref.onDispose(controller.dispose);
+  return controller;
 });
 
 final liveConnectionControllerProvider = Provider<ConnectionController>((ref) {
-  return RealConnectionController(ref);
+  final controller = RealConnectionController(ref);
+  ref.onDispose(controller.dispose);
+  return controller;
 });
 
 final connectionStatusProvider = StreamProvider<ConnectionStatus>((ref) {

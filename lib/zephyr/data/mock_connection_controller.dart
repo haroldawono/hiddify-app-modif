@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:hiddify/zephyr/core/connection_controller.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
+import 'package:hiddify/features/connection/model/connection_failure.dart';
 
 /// Implémentation simulée du ConnectionController.
 ///
@@ -16,7 +17,7 @@ import 'package:hiddify/zephyr/domain/activation_models.dart';
 /// Connecter. Il n'est pas persisté.
 class MockConnectionController implements ConnectionController {
   MockConnectionController({DateTime Function()? clock})
-      : _clock = clock ?? DateTime.now;
+    : _clock = clock ?? DateTime.now;
 
   final DateTime Function() _clock;
   final _statusController = StreamController<ConnectionStatus>.broadcast();
@@ -35,7 +36,12 @@ class MockConnectionController implements ConnectionController {
   ConnectionStatus get status => _status;
 
   @override
-  Stream<ConnectionStatus> get statusStream => _statusController.stream;
+  Stream<ConnectionStatus> get statusStream =>
+      Stream<ConnectionStatus>.multi((output) {
+        final subscription = _statusController.stream.listen(output.add);
+        output.add(_status);
+        output.onCancel = subscription.cancel;
+      });
 
   @override
   Stream<int> get unintentionalDisconnections => _disconnectsController.stream;
@@ -48,6 +54,12 @@ class MockConnectionController implements ConnectionController {
 
   @override
   DateTime? get connectedAt => _connectedAt;
+
+  @override
+  ConnectionFailure? get connectionFailure => null;
+
+  @override
+  String? get connectionErrorMessage => null;
 
   @override
   int get simulatedQuotaUsedBytes => _simulatedQuotaUsedBytes;
