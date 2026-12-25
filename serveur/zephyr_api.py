@@ -325,7 +325,7 @@ class XnetAdapter:
         return bool(self.base_url and self.username and self.password)
     def _request(self, method: str, path: str, data: dict | None = None, retry: bool = True, external_token: str | None = None) -> Any:
         if not self.configured and path not in ("/auth/login", "/me"):
-            raise XnetUnavailable("La liaison au panneau VPN nâest pas configurée.")
+            raise XnetUnavailable("La liaison au panneau VPN n’est pas configurée.")
         if external_token is not None:
             token = external_token
         elif path == "/auth/login":
@@ -346,7 +346,7 @@ class XnetAdapter:
                 with self._token_lock:
                     self._token = None
                 return self._request(method, path, data, retry=False)
-            raise XnetUnavailable(f"Le panneau VPN a refusé lâopération (HTTP {error.code}).") from None
+            raise XnetUnavailable(f"Le panneau VPN a refusé l’opération (HTTP {error.code}).") from None
         except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):
             raise XnetUnavailable("Le panneau VPN est injoignable ou sa réponse est invalide.") from None
 
@@ -357,7 +357,7 @@ class XnetAdapter:
             response = self._request("POST", "/auth/login", {"username": self.username, "password": self.password}, retry=False)
             token = response.get("token") if isinstance(response, dict) else None
             if not token:
-                raise XnetUnavailable("Le panneau VPN nâa pas fourni de session valide.")
+                raise XnetUnavailable("Le panneau VPN n’a pas fourni de session valide.")
             self._token = str(token)
             return self._token
 
@@ -389,7 +389,7 @@ class XnetAdapter:
         inbound = self.inbound()
         protocol = str(inbound.get("protocol") or "VLESS").upper()
         if protocol not in {"VLESS", "VMESS", "TROJAN", "HYSTERIA2", "TUIC"}:
-            raise XnetUnavailable("Le protocole du serveur configuré nâest pas pris en charge.")
+            raise XnetUnavailable("Le protocole du serveur configuré n’est pas pris en charge.")
         inbound_id = urllib.parse.quote(self.inbound_id, safe="")
         result = self._request("POST", f"/inbounds/{inbound_id}/clients", {
             "username": username, "status": "disabled", "trafficLimitBytes": quota_bytes,
@@ -399,7 +399,7 @@ class XnetAdapter:
         client_id = result.get("id") if isinstance(result, dict) else None
         client = self.find_client(str(client_id) if client_id else None, username)
         if not client or (not client.get("uuid") and protocol in {"VLESS", "VMESS"}):
-            raise XnetUnavailable("X-Net nâa pas confirmé la création du client VPN.")
+            raise XnetUnavailable("X-Net n’a pas confirmé la création du client VPN.")
 
         # Le contrat X-Net indique qu'un client POST est actif par défaut.
         # Le champ status envoyé au POST n'est donc pas considéré comme une preuve.
@@ -416,7 +416,7 @@ class XnetAdapter:
                         self.delete_client(str(client["id"]))
                     except XnetUnavailable:
                         pass
-                    raise XnetUnavailable("X-Net nâa pas confirmé la désactivation du nouveau client; vente refusée.") from None
+                    raise XnetUnavailable("X-Net n’a pas confirmé la désactivation du nouveau client; vente refusée.") from None
         if not self._client_is_disabled(client):
             try:
                 self.delete_client(str(client["id"]))
@@ -434,9 +434,9 @@ class XnetAdapter:
         self._request("PUT", f"/inbounds/{urllib.parse.quote(self.inbound_id, safe='')}/clients/{urllib.parse.quote(client_id, safe='')}", payload)
         verified = self.find_client(client_id=client_id)
         if not verified:
-            raise XnetUnavailable("X-Net nâa pas confirmé la modification du client VPN.")
+            raise XnetUnavailable("X-Net n’a pas confirmé la modification du client VPN.")
         if "status" in changes and str(verified.get("status") or "").lower() != str(changes["status"]).lower():
-            raise XnetUnavailable("X-Net nâa pas confirmé le nouvel état du client VPN.")
+            raise XnetUnavailable("X-Net n’a pas confirmé le nouvel état du client VPN.")
         _xnet_invalidate(f"usage:{client_id}")
         _xnet_invalidate_prefix(f"config_link:{client_id}:")
         return verified
@@ -450,7 +450,7 @@ class XnetAdapter:
             result = self._request("GET", f"/inbounds/{urllib.parse.quote(self.inbound_id, safe='')}/clients/{urllib.parse.quote(client_id, safe='')}/link?{query}")
             link = result.get("conf") or result.get("link") if isinstance(result, dict) else None
             if not isinstance(link, str) or not link.lower().startswith(("vless://", "vmess://", "trojan://", "hysteria2://", "tuic://")):
-                raise XnetUnavailable("X-Net nâa pas fourni une configuration client reconnue.")
+                raise XnetUnavailable("X-Net n’a pas fourni une configuration client reconnue.")
             return link
         return _xnet_cached(f"config_link:{client_id}:{remark}", 300, fetch)
 
@@ -474,7 +474,7 @@ class XnetAdapter:
             response = self._request("GET", f"/traffic/singbox/clients/{urllib.parse.quote(client_id, safe='')}/devices")
             devices = response.get("devices", []) if isinstance(response, dict) else response
             if not isinstance(devices, list):
-                raise XnetUnavailable("X-Net a retourné une liste dâappareils invalide.")
+                raise XnetUnavailable("X-Net a retourné une liste d’appareils invalide.")
             sessions = sum(max(0, int(item.get("connections") or 0)) for item in devices if isinstance(item, dict))
             if sessions == 0:
                 sessions = int(client.get("activeSessions") or client.get("onlineSessions") or 0)
@@ -484,7 +484,7 @@ class XnetAdapter:
     def kick(self, client_id: str) -> None:
         result = self._request("POST", f"/traffic/singbox/clients/{urllib.parse.quote(client_id, safe='')}/kick")
         if isinstance(result, dict) and result.get("success") is False:
-            raise XnetUnavailable("X-Net nâa pas confirmé la fermeture des sessions.")
+            raise XnetUnavailable("X-Net n’a pas confirmé la fermeture des sessions.")
         _xnet_invalidate(f"usage:{client_id}")
         _xnet_invalidate_prefix(f"config_link:{client_id}:")
 
@@ -564,7 +564,7 @@ def _ticket(headers: Any) -> sqlite3.Row:
     if row is None:
         raise ApiError(401, "session_revoked", "Session invalide ou révoquée.")
     if row["device_id"] != row["plan_device"]:
-        raise ApiError(403, "deviceMismatch", "Cette session nâest pas liée à cet appareil.")
+        raise ApiError(403, "deviceMismatch", "Cette session n’est pas liée à cet appareil.")
     return row
 
 
@@ -635,7 +635,7 @@ def _current_usage(plan_id: int) -> dict:
     if not row:
         raise ApiError(404, "not_found", "Forfait introuvable.")
     if not row["xnet_client_id"]:
-        raise ApiError(409, "legacy_unverified", "Ce forfait historique nâa pas de client X-Net vérifié.")
+        raise ApiError(409, "legacy_unverified", "Ce forfait historique n’a pas de client X-Net vérifié.")
     try:
         value = XNET.usage(row["xnet_client_id"])
         used = value["usedBytes"]
@@ -674,7 +674,7 @@ def _create_plan(account: sqlite3.Row, body: dict, *, audit_action: str = "creat
     if not _is_boss(account) and int(account["stock_bytes"]) < quota:
         raise ApiError(409, "insufficient_stock", "Stock de Go insuffisant.")
     if not XNET.configured:
-        raise ApiError(503, "vpn_unavailable", "Création refusée : la liaison au panneau VPN nâest pas configurée.")
+        raise ApiError(503, "vpn_unavailable", "Création refusée : la liaison au panneau VPN n’est pas configurée.")
 
     key = _new_key()
     xnet_username = "zp-" + secrets.token_hex(12)
@@ -689,7 +689,7 @@ def _create_plan(account: sqlite3.Row, body: dict, *, audit_action: str = "creat
             else:
                 cur = DB.execute("INSERT INTO devices(code,customer_name,created_at) VALUES(?,?,?)", (device_code, customer_name, iso(now())))
                 device_id = int(cur.lastrowid)
-            # Le credential X-Net est créé désactivé : il ne peut être utilisé avant lâactivation.
+            # Le credential X-Net est créé désactivé : il ne peut être utilisé avant l’activation.
             client = XNET.create_client(xnet_username, quota)
             client_id = str(client["id"])
             if not plan_name:
@@ -1071,11 +1071,11 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
         with LOCK:
             row = DB.execute("SELECT p.*,d.code device_code FROM plans p JOIN devices d ON d.id=p.device_id WHERE p.activation_key_hash=? AND p.deleted_at IS NULL", (key_hash(license_key),)).fetchone()
             if not row:
-                raise ApiError(404, "invalid_key", "Clé dâactivation inconnue.")
+                raise ApiError(404, "invalid_key", "Clé d’activation inconnue.")
             if row["device_code"] != device_code:
                 raise ApiError(409, "device_mismatch", "Cette clé est préparée pour un autre appareil.")
             if not row["xnet_client_id"]:
-                raise ApiError(409, "legacy_unverified", "Ce forfait historique nâa pas de client X-Net vérifié et ne peut pas être activé.")
+                raise ApiError(409, "legacy_unverified", "Ce forfait historique n’a pas de client X-Net vérifié et ne peut pas être activé.")
             if row["status"] == "suspended": raise ApiError(403, "suspended_key", "Ce forfait est suspendu.")
             if row["status"] == "revoked": raise ApiError(403, "revoked", "Ce forfait a été révoqué.")
             if row["status"] == "active" and parse_time(row["expires_at"]) and parse_time(row["expires_at"]) <= now():
@@ -1128,7 +1128,7 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
                 DB.execute("UPDATE plans SET status=? WHERE id=?", ("expired" if state == "expired" else state, plan["id"]))
                 DB.execute("DELETE FROM tickets WHERE token_hash=?", (hashlib.sha256(str(headers.get("Authorization", ""))[7:].encode()).hexdigest(),))
                 DB.commit()
-                raise ApiError(403, state, "Lâaccès à ce forfait nâest plus disponible.")
+                raise ApiError(403, state, "L’accès à ce forfait n’est plus disponible.")
             profile = XNET.config_link(plan["xnet_client_id"], plan["plan_name"])
             return _session_payload(str(headers.get("Authorization", ""))[7:], ticket["expires_at"], int(ticket["device_id"]), int(ticket["selected_plan_id"]), profile, live_usage=True)
         except XnetUnavailable as error:
