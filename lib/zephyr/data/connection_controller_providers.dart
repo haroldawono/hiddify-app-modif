@@ -2,14 +2,16 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import 'package:hiddify/zephyr/core/connection_controller.dart';
 import 'package:hiddify/zephyr/data/mock_connection_controller.dart';
+import 'package:hiddify/zephyr/data/real_connection_controller.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
+import 'package:hiddify/zephyr/domain/zephyr_flags.dart';
 
 final mockConnectionControllerProvider = Provider<ConnectionController>((ref) {
   return MockConnectionController();
 });
 
 final liveConnectionControllerProvider = Provider<ConnectionController>((ref) {
-  throw UnimplementedError('A live ConnectionController is not configured yet.');
+  return RealConnectionController(ref);
 });
 
 final connectionStatusProvider = StreamProvider<ConnectionStatus>((ref) {
@@ -28,6 +30,8 @@ final simulatedUsageProvider = StreamProvider<int>((ref) {
 });
 
 final connectionControllerProvider = Provider<ConnectionController>((ref) {
-  // Le moteur VPN réel n'est pas encore branché : la connexion reste SIMULÉE.
-  return ref.watch(mockConnectionControllerProvider);
+  if (ZephyrFlags.useMockServices) {
+    return ref.watch(mockConnectionControllerProvider);
+  }
+  return ref.watch(liveConnectionControllerProvider);
 });
