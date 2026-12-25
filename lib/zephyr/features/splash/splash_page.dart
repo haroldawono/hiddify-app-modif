@@ -1,14 +1,19 @@
 import 'dart:async';
 
 import 'package:go_router/go_router.dart';
+import 'package:hiddify/core/app_info/app_info_provider.dart';
+import 'package:hiddify/core/preferences/preferences_provider.dart';
 import 'package:hiddify/zephyr/core/zephyr_responsive.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/core/zephyr_translations.dart';
+import 'package:hiddify/zephyr/data/app_version_service.dart';
+import 'package:hiddify/zephyr/data/activation_service_providers.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
 import 'package:hiddify/zephyr/domain/zephyr_session.dart';
 import 'package:hiddify/zephyr/widgets/z_logo_mark.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Écran de démarrage Zéphyr.
 ///
@@ -25,16 +30,23 @@ class SplashPage extends ConsumerStatefulWidget {
 
 class _SplashPageState extends ConsumerState<SplashPage> {
   static const _sessionTimeout = Duration(seconds: 8);
+  static const _refusalsKey = 'zephyr_app_update_refusals';
+  static const _refusalsVersionKey = 'zephyr_app_update_refusals_version';
 
   bool _animationDone = false;
   bool _redirected = false;
   Object? _sessionError;
   StreamSubscription<dynamic>? _watchSub;
   Timer? _watchTimer;
+  bool _versionChecked = false;
+  bool _versionBlocked = false;
+  AppVersionInfo? _versionInfo;
+  int _currentVersionCode = 0;
 
   @override
   void initState() {
     super.initState();
+    unawaited(_checkAppVersion());
     _watchTimer = Timer(_sessionTimeout, () {
       if (!mounted || _redirected) return;
       final session = ref.read(zephyrSessionProvider);
@@ -51,13 +63,110 @@ class _SplashPageState extends ConsumerState<SplashPage> {
     super.dispose();
   }
 
+  /// Contrôle de version au démarrage, sans retarder le premier écran :
+  /// la session continue de se charger pendant la requête.
+  /// La mise à jour devient bloquante après 5 refus explicites.
+  Future<void> _checkAppVersion() async {
+    AppVersionInfo info;
+    try {
+      final prefs = await ref.read(sharedPreferencesProvider.future);
+      final appInfo = await ref.read(appInfoProvider.future);
+      _currentVersionCode = int.tryParse(appInfo.buildNumber) ?? 0;
+      info = await AppVersionService(ref.read(zephyrApiClientProvider)).fetch().timeout(const Duration(seconds: 6));
+      final target = info.minVersionCode > 0 ? info.minVersionCode : info.latestVersionCode;
+      var refusals = 0;
+      if (prefs.getInt(_refusalsVersionKey) == target) {
+        refusals = prefs.getInt(_refusalsKey) ?? 0;
+      }
+      final decision = decideAppUpdate(
+        currentVersionCode: _currentVersionCode,
+        info: info,
+        refusalsForMinVersion: refusals,
+      );
+      if (!mounted) return;
+      setState(() {
+        _versionInfo = info;
+        _versionBlocked = decision == AppUpdateDecision.blocked;
+        _versionChecked = true;
+      });
+      if (decision == AppUpdateDecision.blocked) {
+        await _showUpdateDialog(info, blocked: true);
+      } else if (decision == AppUpdateDecision.notify) {
+        await _showUpdateDialog(info, blocked: false);
+      }
+    } catch (_) {
+      // Réseau indisponible ou serveur muet : l'application démarre normalement.
+      if (mounted) setState(() => _versionChecked = true);
+    }
+  }
+
+  Future<void> _recordRefusal(AppVersionInfo info) async {
+    final target = info.minVersionCode > 0 ? info.minVersionCode : info.latestVersionCode;
+    final prefs = await ref.read(sharedPreferencesProvider.future);
+    var refusals = prefs.getInt(_refusalsVersionKey) == target ? (prefs.getInt(_refusalsKey) ?? 0) : 0;
+    refusals += 1;
+    await prefs.setInt(_refusalsVersionKey, target);
+    await prefs.setInt(_refusalsKey, refusals);
+    if (!mounted) return;
+    setState(() => _versionBlocked = refusals >= AppVersionService.maxRefusals && (info.forceUpdate || info.minVersionCode > _currentVersionCode));
+  }
+
+  Future<void> _openUpdateUrl(AppVersionInfo info) async {
+    final uri = Uri.tryParse(info.url);
+    if (uri == null) return;
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Impossible d’ouvrir le lien de mise à jour.')));
+      }
+    }
+  }
+
+  Future<void> _showUpdateDialog(AppVersionInfo info, {required bool blocked}) async {
+    if (!mounted) return;
+    final message = info.message.isNotEmpty
+        ? info.message
+        : blocked
+        ? 'Cette version de Zéphyr n’est plus prise en charge. Mettez l’application à jour pour continuer.'
+        : 'Une nouvelle version de Zéphyr est disponible.';
+    final refused = await showDialog<bool>(
+      context: context,
+      barrierDismissible: !blocked,
+      builder: (d) => AlertDialog(
+        title: const Text('Mise à jour de Zéphyr'),
+        content: Text(message),
+        actions: [
+          if (!blocked)
+            TextButton(
+              onPressed: () => Navigator.pop(d, true),
+              child: const Text('Plus tard'),
+            ),
+          FilledButton(
+            onPressed: () async {
+              Navigator.pop(d, false);
+              await _openUpdateUrl(info);
+            },
+            child: const Text('Mettre à jour'),
+          ),
+        ],
+      ),
+    );
+    if (refused == true && !blocked) {
+      await _recordRefusal(info);
+      if (mounted && _versionBlocked) {
+        await _showUpdateDialog(info, blocked: true);
+      }
+    }
+  }
+
   void _onAnimationComplete() {
     _animationDone = true;
     _maybeRedirect();
   }
 
   void _maybeRedirect() {
-    if (!mounted || _redirected || !_animationDone) return;
+    if (!mounted || _redirected || !_animationDone || !_versionChecked || _versionBlocked) return;
     final session = ref.read(zephyrSessionProvider);
     if (session.hasError && !session.hasValue) {
       setState(() => _sessionError = session.asError!.error);
@@ -133,6 +242,20 @@ class _SplashPageState extends ConsumerState<SplashPage> {
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: ZColors.textSecondary),
                     ),
+                    if (_versionBlocked) ...[
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Mise à jour requise pour continuer.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: ZColors.warning),
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: _versionInfo == null ? null : () => _openUpdateUrl(_versionInfo!),
+                        icon: const Icon(Icons.system_update_outlined),
+                        label: const Text('Mettre à jour'),
+                      ),
+                    ],
                   ] else ...[
                     Text(
                       t.pages.splash.errorTitle,
