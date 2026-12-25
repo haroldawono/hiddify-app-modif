@@ -11,6 +11,7 @@ import 'package:hiddify/zephyr/features/home/home_page.dart';
 import 'package:hiddify/zephyr/features/settings/settings_page.dart';
 
 import 'package:hiddify/zephyr/features/account/account_page.dart';
+import 'package:hiddify/zephyr/features/support/connection_journal_page.dart';
 import 'package:hiddify/zephyr/features/support/support_page.dart';
 import 'package:hiddify/zephyr/features/support/tools_pages.dart';
 import 'package:hiddify/zephyr/features/sharing/sharing_page.dart';
@@ -79,6 +80,7 @@ class ZephyrRouter {
     GoRoute(path: '/support', builder: (context, state) => const SupportPage()),
     GoRoute(path: '/support/diagnostic', builder: (context, state) => const DiagnosticPage()),
     GoRoute(path: '/support/usage', builder: (context, state) => const UsagePage()),
+    GoRoute(path: '/support/journal', builder: (context, state) => const ConnectionJournalPage()),
     GoRoute(path: '/sharing', builder: (context, state) => const SharingPage()),
     GoRoute(path: '/seller', builder: (context, state) => const SellerPage()),
     GoRoute(path: '/about', builder: (context, state) => const AboutPage()),

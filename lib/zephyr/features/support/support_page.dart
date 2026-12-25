@@ -89,6 +89,7 @@ class SupportPage extends StatelessWidget {
           children: [
             navTile(Icons.speed, 'Tester ma connexion', () => context.push('/support/diagnostic')),
             navTile(Icons.bar_chart, 'Ma consommation', () => context.push('/support/usage')),
+            navTile(Icons.receipt_long_outlined, 'Journal de connexion', () => context.push('/support/journal')),
             navTile(
               Icons.build_outlined,
               'Signaler un problème',
