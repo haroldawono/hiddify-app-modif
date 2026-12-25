@@ -1,209 +1,116 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#050A18"><meta name="description" content="Zéphyr — espace de gestion. Super administrateur et revendeurs : stock, clients, sessions VPN et audit.">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#070D1B"><meta name="description" content="Zéphyr — gestion des comptes, clients, stocks et forfaits Orange.">
 <title>Zéphyr · Gestion</title>
 <link rel="icon" type="image/png" href="/assets/zephyr-logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg0:#050A18;--bg1:#0A1330;--bg2:#10204A;--surface:#111a30;--text:#EAF2FF;--muted:#9FB2D6;--accent:#3E8BFF;--cyan:#5DE0FF;--orange:#FF7A1A;--orange2:#FFB03A;--warn:#FFC261;--danger:#FF7A7A;--ok:#54E6B0;--r:22px;--line:rgba(255,255,255,.09)}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
-body{margin:0;color:var(--text);font:15px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;min-height:100vh;overflow-x:hidden;background:radial-gradient(1100px 620px at 85% -10%,rgba(62,139,255,.20),transparent 60%),radial-gradient(900px 560px at -10% 25%,rgba(93,224,255,.10),transparent 55%),radial-gradient(800px 500px at 110% 75%,rgba(255,122,26,.10),transparent 60%),linear-gradient(170deg,var(--bg0),var(--bg1) 55%,var(--bg2))}
-.aurora{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
-.orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5}
-.orb-a{width:420px;height:420px;background:rgba(62,139,255,.28);top:-140px;right:-80px}
-.orb-b{width:340px;height:340px;background:rgba(93,224,255,.16);top:38%;left:-140px}
-.orb-c{width:380px;height:380px;background:rgba(255,122,26,.14);bottom:-160px;right:12%}
-.grid-overlay{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:52px 52px;mask-image:radial-gradient(ellipse 90% 60% at 50% 0%,#000 30%,transparent 75%)}
+:root{color-scheme:dark;--bg:#070D1B;--bg2:#0B1428;--card:#0E1932;--card2:#111F3D;--line:rgba(255,255,255,.10);--text:#EDF3FF;--muted:#9FB2D6;--blue:#3E8BFF;--cyan:#5DE0FF;--orange:#FF7A1A;--orange2:#FFB03A;--green:#3ED598;--yellow:#FFC261;--red:#FF5D5D;--r:18px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;color:var(--text);font:15px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;min-height:100vh;background:radial-gradient(1000px 560px at 85% -10%,rgba(62,139,255,.18),transparent 60%),radial-gradient(800px 500px at -10% 30%,rgba(255,122,26,.10),transparent 55%),linear-gradient(170deg,var(--bg),var(--bg2))}
 main,header.topbar,footer.sitefoot{position:relative;z-index:1}
-main{width:min(1120px,100%);margin:auto;padding:18px 18px calc(56px + env(safe-area-inset-bottom,0px))}
+main{width:min(1180px,100%);margin:auto;padding:18px 18px calc(56px + env(safe-area-inset-bottom,0px))}
 h1,h2,h3{font-family:"Sora","Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:-.01em}
-.offer-banner{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;text-decoration:none;color:var(--text);margin:14px auto 0;width:min(1120px,calc(100% - 24px));padding:11px 18px;border-radius:99px;border:1px solid rgba(255,176,58,.35);background:linear-gradient(105deg,rgba(255,122,26,.16),rgba(62,139,255,.12));font-size:13.5px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
-.offer-banner strong{color:var(--orange2)}
-.offer-banner:hover{border-color:rgba(255,176,58,.65)}
-.offer-dot{width:8px;height:8px;border-radius:50%;background:var(--orange);box-shadow:0 0 12px var(--orange);flex:0 0 auto;animation:pulse 2.2s ease-in-out infinite}
-@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.6}}
-.topbar{width:min(1120px,100%);margin:auto;padding:20px 18px 4px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.topbar{width:min(1180px,100%);margin:auto;padding:20px 18px 4px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:13px;min-width:0;text-decoration:none;color:var(--text)}
-.brand-logo{width:52px;height:52px;flex:0 0 auto;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,rgba(255,255,255,.10),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.14);box-shadow:0 0 0 1px rgba(62,139,255,.15),0 10px 28px rgba(62,139,255,.28)}
+.brand-logo{width:52px;height:52px;flex:0 0 auto;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,rgba(255,255,255,.10),rgba(255,255,255,.03));border:1px solid var(--line)}
 .brand-logo img{width:40px;height:40px;display:block}
-.brand h1{font-size:22px;margin:0;font-weight:800;letter-spacing:.14em;background:linear-gradient(100deg,#fff 30%,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
-.brand small{color:var(--muted);font-size:12.5px;letter-spacing:.04em}
+.brand h1{font-size:22px;margin:0;font-weight:800;letter-spacing:.14em}
+.brand small{color:var(--muted);font-size:12.5px}
 .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.top-link{color:var(--muted);text-decoration:none;font-weight:600;font-size:14px;padding:10px 12px;border-radius:12px}
-.top-link:hover{color:var(--text);background:rgba(255,255,255,.06)}
+.top-link{color:var(--muted);text-decoration:none;font-weight:600;font-size:14px;padding:10px 12px;border-radius:12px}.top-link:hover{color:var(--text);background:rgba(255,255,255,.06)}
 .muted{color:var(--muted)}
-.card{background:linear-gradient(150deg,rgba(28,44,82,.88),rgba(13,22,44,.92));border:1px solid var(--line);border-radius:var(--r);padding:22px;margin:14px 0;box-shadow:0 24px 70px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07);min-width:0;backdrop-filter:blur(8px)}
-.hero{position:relative;padding:34px 30px 28px;text-align:center;overflow:hidden}
-.hero::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--orange),var(--accent),var(--cyan))}
-.hero-logo{width:84px;height:84px;margin:2px auto 16px;border-radius:24px;display:grid;place-items:center;background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.16);box-shadow:0 0 34px rgba(62,139,255,.35)}
-.hero-logo img{width:64px;height:64px;display:block}
-.eyebrow{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);border:1px solid rgba(93,224,255,.35);background:rgba(93,224,255,.08);padding:5px 12px;border-radius:99px}
-.hero h2{font-size:29px;margin:16px 0 8px;line-height:1.2}
-.hero .lead{color:var(--muted);max-width:460px;margin:0 auto 22px}
-.login-wrap{width:min(540px,100%);margin:26px auto 0}
-.login-form{text-align:left;max-width:400px;margin:0 auto}
-.field{margin-bottom:14px}
-label{display:block;color:var(--muted);font-size:13px;font-weight:600;margin-bottom:6px}
-input,select,textarea{width:100%;max-width:100%;padding:13px 14px;color:var(--text);background:rgba(5,10,24,.72);border:1px solid rgba(255,255,255,.14);border-radius:14px;outline:0;font-size:16px;font-family:inherit;transition:border-color .18s,box-shadow .18s}
-input::placeholder{color:#5f7197}
-input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(62,139,255,.22)}
-.pwd-wrap{position:relative}
-.pwd-wrap input{padding-right:52px}
+.card{background:linear-gradient(160deg,rgba(24,38,70,.94),rgba(10,18,36,.97));border:1px solid var(--line);border-radius:var(--r);padding:20px;margin:14px 0;box-shadow:0 22px 60px rgba(0,0,0,.42);min-width:0}
+.hero{padding:30px 24px;text-align:center}.hero::before{content:"";display:block;height:3px;margin:-30px -24px 22px;border-radius:18px 18px 0 0;background:linear-gradient(90deg,var(--orange),var(--blue),var(--cyan))}
+.hero-logo{width:78px;height:78px;margin:0 auto 14px;border-radius:22px;display:grid;place-items:center;background:rgba(255,255,255,.06);border:1px solid var(--line)}.hero-logo img{width:58px;height:58px}
+.eyebrow{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);border:1px solid rgba(93,224,255,.35);background:rgba(93,224,255,.08);padding:5px 12px;border-radius:99px}
+.hero h2{font-size:28px;margin:14px 0 8px}.hero .lead{color:var(--muted);max-width:520px;margin:0 auto 20px}
+.login-wrap{width:min(560px,100%);margin:22px auto 0}.login-form{text-align:left;max-width:400px;margin:0 auto}
+.field{margin-bottom:14px}label{display:block;color:var(--muted);font-size:13px;font-weight:600;margin-bottom:6px}
+input,select,textarea{width:100%;max-width:100%;padding:13px 14px;color:var(--text);background:rgba(5,10,24,.72);border:1px solid rgba(255,255,255,.14);border-radius:14px;outline:0;font-size:16px;font-family:inherit}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(62,139,255,.22)}
+.pwd-wrap{position:relative}.pwd-wrap input{padding-right:52px}
 .pwd-toggle{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center}
-.pwd-toggle:hover{color:var(--cyan);background:rgba(255,255,255,.06)}
-.pwd-toggle svg{width:22px;height:22px}
-.pwd-toggle .slash{display:none}
-.pwd-toggle.shown .slash{display:block}
-.pwd-toggle.shown{color:var(--cyan)}
-.login-help{font-size:13.5px;color:var(--muted);margin:16px 0 0;text-align:center}
-.login-help a{color:var(--cyan);font-weight:700;text-decoration:none}
-.login-help a:hover{text-decoration:underline}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.stat{padding:19px;border-radius:18px;background:rgba(255,255,255,.045);border:1px solid var(--line);min-width:0}
-.stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin-top:4px}
+.pwd-toggle svg{width:22px;height:22px}.pwd-toggle .slash{display:none}.pwd-toggle.shown .slash{display:block}
+.login-help{font-size:13.5px;color:var(--muted);margin:16px 0 0;text-align:center}.login-help a{color:var(--cyan);font-weight:700;text-decoration:none}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.stat{padding:18px;border-radius:16px;background:rgba(255,255,255,.045);border:1px solid var(--line);min-width:0}.stat b{display:block;font-size:25px;font-variant-numeric:tabular-nums;margin-top:4px}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
-.tabs button,.btn{border:0;border-radius:14px;padding:12px 17px;background:rgba(255,255,255,.07);color:var(--text);cursor:pointer;font-weight:700;min-height:46px;font-family:inherit;font-size:14.5px;transition:transform .15s,box-shadow .15s,background .15s;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.tabs button:hover,.btn:hover{transform:translateY(-1px)}
-.tabs button.active,.btn.primary{background:linear-gradient(105deg,var(--accent),var(--cyan));color:#04122B;box-shadow:0 8px 26px rgba(62,139,255,.38)}
-.btn.whatsapp{background:linear-gradient(105deg,#1FAF57,#25D366);color:#04150A;box-shadow:0 8px 24px rgba(37,211,102,.28)}
-.btn.orange{background:linear-gradient(105deg,var(--orange),var(--orange2));color:#2B1200;box-shadow:0 8px 26px rgba(255,122,26,.35)}
-.btn.full{width:100%}
-.btn.danger{background:rgba(255,122,122,.14);color:#FFB0B0;border:1px solid rgba(255,122,122,.25)}
-.btn.outline{border:1px solid rgba(255,255,255,.18);background:transparent}
-.btn:disabled{opacity:.55;cursor:wait;transform:none}
+.tabs button,.btn{border:0;border-radius:13px;padding:11px 16px;background:rgba(255,255,255,.07);color:var(--text);cursor:pointer;font-weight:700;min-height:44px;font-family:inherit;font-size:14.5px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.small{padding:8px 11px;min-height:38px;font-size:13px;border-radius:11px}
+.tabs button.active,.btn.primary{background:linear-gradient(105deg,var(--blue),var(--cyan));color:#04122B}
+.btn.orange{background:linear-gradient(105deg,var(--orange),var(--orange2));color:#2B1200}.btn.full{width:100%}.btn.danger{background:rgba(255,93,93,.14);color:#FFB0B0;border:1px solid rgba(255,93,93,.28)}.btn.outline{border:1px solid rgba(255,255,255,.18);background:transparent}
+.btn:disabled{opacity:.55;cursor:wait}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 a{color:var(--cyan)}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 0;border-bottom:1px solid rgba(255,255,255,.07);min-width:0}
-.row:last-child{border-bottom:0}
-.row>div{min-width:0}
-.actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+/* Lignes de gestion façon panel : une ligne = un client/compte, barre remplie dans la ligne */
+.line-row{display:grid;grid-template-columns:minmax(190px,1.25fr) minmax(220px,1.4fr) 150px auto;gap:14px;align-items:center;padding:14px 4px;border-bottom:1px solid rgba(255,255,255,.08);min-width:0}
+.line-row:last-child{border-bottom:0}
+.line-main{min-width:0}.line-main strong{display:block;font-size:15.5px;overflow-wrap:anywhere}.line-main .sub{color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+.meter{height:14px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden;border:1px solid rgba(255,255,255,.08);min-width:0}
+.meter>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--blue),var(--cyan));transition:width .35s}
+.meter>i.warn{background:linear-gradient(90deg,var(--orange),var(--orange2))}
+.meter>i.bad{background:linear-gradient(90deg,#FF3B3B,var(--red))}
+.meter-label{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;margin-top:5px;font-variant-numeric:tabular-nums}
+.key-line{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:5px}
+.code{font:700 14px ui-monospace,monospace;color:var(--cyan);overflow-wrap:anywhere;word-break:break-all}
 .pill{display:inline-flex;max-width:100%;padding:4px 11px;border-radius:99px;background:rgba(255,255,255,.08);color:var(--muted);font-size:12px;font-weight:700;overflow-wrap:anywhere}
-.pill.ok{background:rgba(84,230,176,.14);color:var(--ok)}.pill.warn{background:rgba(255,194,97,.14);color:var(--warn)}.pill.bad{background:rgba(255,122,122,.14);color:#FFAAAA}
-.hidden{display:none!important}
-.error{color:#FFABAB;margin:10px 0}.success{color:var(--ok);margin:10px 0}
-.notice{padding:13px 15px;border-radius:14px;background:rgba(255,194,97,.10);border:1px solid rgba(255,194,97,.22);color:var(--warn);margin:12px 0;overflow-wrap:anywhere}
-.notice.error-box{background:rgba(255,122,122,.10);border-color:rgba(255,122,122,.25);color:#FFABAB}
-table{width:100%;border-collapse:collapse}
-td,th{text-align:left;padding:11px 8px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:top;overflow-wrap:anywhere}
-th{color:var(--muted);font-size:12px;text-transform:uppercase;white-space:nowrap}
-.small{font-size:12px}
-.code{font:700 16px ui-monospace,monospace;color:var(--cyan);overflow-wrap:anywhere;word-break:break-all}
-.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
-.scroll table{min-width:560px}
+.pill.ok{background:rgba(62,213,152,.15);color:var(--green)}.pill.warn{background:rgba(255,194,97,.15);color:var(--yellow)}.pill.bad{background:rgba(255,93,93,.15);color:#FFAAAA}
+.actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.hidden{display:none!important}.error{color:#FFABAB;margin:10px 0}.success{color:var(--green);margin:10px 0}
+.notice{padding:13px 15px;border-radius:14px;background:rgba(255,194,97,.10);border:1px solid rgba(255,194,97,.22);color:var(--yellow);margin:12px 0;overflow-wrap:anywhere}
+.notice.error-box{background:rgba(255,93,93,.10);border-color:rgba(255,93,93,.25);color:#FFABAB}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:11px 8px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:top;overflow-wrap:anywhere}th{color:var(--muted);font-size:12px;text-transform:uppercase;white-space:nowrap}
+.small{font-size:12px}.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}.scroll table{min-width:560px}
 .search-field{width:100%;max-width:380px;margin:0;flex:1 1 220px}
 #loginBtn{width:100%;min-height:50px;font-size:15.5px;margin-top:4px}
-.empty-state{text-align:center;padding:14px 4px}
-.empty-state h3{margin:6px 0 4px}
+.empty-state{text-align:center;padding:14px 4px}.empty-state h3{margin:6px 0 4px}
 .skeleton{background:linear-gradient(100deg,rgba(255,255,255,.05) 40%,rgba(255,255,255,.11) 50%,rgba(255,255,255,.05) 60%);background-size:200% 100%;animation:shimmer 1.4s linear infinite;border-radius:12px}
-@keyframes shimmer{to{background-position:-200% 0}}
-.skel-line{height:16px;margin:12px 0}
-.skel-title{height:22px;width:45%;margin:4px 0 16px}
-/* ===== Tarifs & forfaits ===== */
-.tarifs{margin-top:34px;scroll-margin-top:20px}
-.tarifs-head{text-align:center;max-width:640px;margin:0 auto 22px}
-.tarifs-head h2{font-size:30px;margin:14px 0 8px}
-.tarifs-head p{color:var(--muted);margin:0}
+@keyframes shimmer{to{background-position:-200% 0}}.skel-line{height:16px;margin:12px 0}.skel-title{height:22px;width:45%;margin:4px 0 16px}
+.tarifs{margin-top:34px;scroll-margin-top:20px}.tarifs-head{text-align:center;max-width:640px;margin:0 auto 22px}.tarifs-head h2{font-size:29px;margin:14px 0 8px}.tarifs-head p{color:var(--muted);margin:0}
 .price-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.price-card{border-radius:var(--r);padding:24px;border:1px solid var(--line);background:linear-gradient(155deg,rgba(28,44,82,.88),rgba(12,20,42,.94));box-shadow:0 22px 60px rgba(0,0,0,.4);min-width:0}
-.price-card.orange{border-top:3px solid var(--orange)}
-.price-card.cyan{border-top:3px solid var(--cyan)}
-.price-card header{display:flex;align-items:center;gap:13px;margin-bottom:16px}
-.price-icon{width:48px;height:48px;flex:0 0 auto;border-radius:15px;display:grid;place-items:center;background:rgba(255,255,255,.06);border:1px solid var(--line)}
-.price-icon svg{width:24px;height:24px}
-.price-card h3{margin:0;font-size:20px}
-.price-card header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.price-card{border-radius:var(--r);padding:24px;border:1px solid var(--line);background:linear-gradient(155deg,rgba(28,44,82,.88),rgba(12,20,42,.94));min-width:0}
+.price-card.orange{border-top:3px solid var(--orange)}.price-card.cyan{border-top:3px solid var(--cyan)}
+.price-card header{display:flex;align-items:center;gap:13px;margin-bottom:16px}.price-icon{width:48px;height:48px;flex:0 0 auto;border-radius:15px;display:grid;place-items:center;background:rgba(255,255,255,.06);border:1px solid var(--line)}.price-icon svg{width:24px;height:24px}.price-card h3{margin:0;font-size:20px}.price-card header p{margin:2px 0 0;color:var(--muted);font-size:13px}
 .plan-list{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-direction:column;gap:8px}
 .plan-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06)}
-.plan-price{font-family:"Sora",sans-serif;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
-.plan-price small{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.05em}
-.orange .plan-price{color:var(--orange2)}
-.cyan .plan-price{color:var(--cyan)}
-.plan-desc{color:var(--text);font-weight:600;font-size:14px;text-align:right}
+.plan-price{font-family:"Sora",sans-serif;font-weight:800;font-size:18px}.plan-price small{font-size:11px;color:var(--muted)}
+.orange .plan-price{color:var(--orange2)}.cyan .plan-price{color:var(--cyan)}.plan-desc{font-weight:600;font-size:14px;text-align:right}
 .plan-list li.featured{background:linear-gradient(105deg,rgba(255,122,26,.22),rgba(255,176,58,.12));border-color:rgba(255,176,58,.45)}
 .plan-list li.featured-c{background:linear-gradient(105deg,rgba(93,224,255,.20),rgba(62,139,255,.10));border-color:rgba(93,224,255,.4)}
-.badge{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:var(--orange);color:#2B1200;vertical-align:2px;margin-left:7px}
-.badge.cyanb{background:var(--cyan);color:#04263B}
-.panel-card{margin-top:16px;border-top:3px solid var(--accent);text-align:center}
-.panel-card h3{font-size:23px;margin:8px 0 6px}
-.panel-card .muted{max-width:560px;margin:0 auto 18px}
+.badge{font-size:10.5px;font-weight:800;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:var(--orange);color:#2B1200;margin-left:7px}.badge.cyanb{background:var(--cyan);color:#04263B}
+.panel-card{margin-top:16px;border-top:3px solid var(--blue);text-align:center}.panel-card h3{font-size:22px;margin:8px 0 6px}.panel-card .muted{max-width:560px;margin:0 auto 18px}
 .stock-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:left;margin-bottom:18px}
-.stock-cell{padding:15px 16px;border-radius:15px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
-.stock-cell b{display:block;font-family:"Sora",sans-serif;font-size:19px}
-.stock-cell span{color:var(--orange2);font-weight:800;font-size:16px}
-.stock-cell.featured{background:linear-gradient(120deg,rgba(255,122,26,.24),rgba(255,176,58,.10));border-color:rgba(255,176,58,.5)}
+.stock-cell{padding:15px 16px;border-radius:15px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}.stock-cell b{display:block;font-family:"Sora",sans-serif;font-size:19px}.stock-cell span{color:var(--orange2);font-weight:800;font-size:16px}.stock-cell.featured{background:linear-gradient(120deg,rgba(255,122,26,.24),rgba(255,176,58,.10));border-color:rgba(255,176,58,.5)}
 .visuals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px}
-.visuals figure{margin:0;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#0B1226;box-shadow:0 16px 44px rgba(0,0,0,.4)}
-.visuals img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
-.visuals figcaption{padding:12px 14px}
-.visuals figcaption strong{display:block;font-size:14px}
-.visuals figcaption span{color:var(--muted);font-size:12.5px}
-.tarifs-note{text-align:center;margin-top:14px}
-.trust-row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px}
-.trust-row span{font-size:12.5px;font-weight:700;color:var(--muted);border:1px solid var(--line);background:rgba(255,255,255,.04);padding:7px 13px;border-radius:99px}
-.sitefoot{width:min(1120px,100%);margin:auto;padding:6px 18px 30px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px}
-.sitefoot .brand-mini{display:flex;align-items:center;gap:9px;color:var(--text);font-weight:700}
-.sitefoot img{width:26px;height:26px}
+.visuals figure{margin:0;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#0B1226}
+.visuals img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}.visuals figcaption{padding:12px 14px}.visuals figcaption strong{display:block;font-size:14px}.visuals figcaption span{color:var(--muted);font-size:12.5px}
+.trust-row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px}.trust-row span{font-size:12.5px;font-weight:700;color:var(--muted);border:1px solid var(--line);background:rgba(255,255,255,.04);padding:7px 13px;border-radius:99px}
+.app-band{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:16px}
+.sitefoot{width:min(1180px,100%);margin:auto;padding:6px 18px 30px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.sitefoot .brand-mini{display:flex;align-items:center;gap:9px;color:var(--text);font-weight:700}.sitefoot img{width:26px;height:26px}
 .toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;z-index:80;width:min(480px,calc(100vw - 24px));pointer-events:none}
-.toast{pointer-events:auto;display:flex;align-items:flex-start;gap:10px;padding:13px 14px;border-radius:14px;background:rgba(24,37,65,.96);border:1px solid rgba(255,255,255,.16);color:var(--text);box-shadow:0 14px 44px rgba(0,0,0,.6);font-size:14px}
-.toast.success{border-color:rgba(84,230,176,.4)}
-.toast.error{border-color:rgba(255,122,122,.45)}
-.toast.info{border-color:rgba(93,224,255,.4)}
-.toast .toast-text{flex:1;min-width:0;overflow-wrap:anywhere}
-.toast .toast-close{flex:0 0 auto;border:0;background:transparent;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:2px 4px;min-height:32px;min-width:32px}
-.overlay{position:fixed;inset:0;background:rgba(4,7,15,.86);display:grid;place-items:center;padding:16px;z-index:90}
-.modal{width:min(440px,100%);margin:0}
-.modal-actions{justify-content:flex-end;margin-top:18px}
-.modal-actions .btn{min-width:120px}
-@media(max-width:900px){
-  .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .grid3 .stat:last-child{grid-column:1/-1}
-  .visuals{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:700px){
-  .grid,.grid3,.price-grid{grid-template-columns:1fr}
-  .grid3 .stat:last-child{grid-column:auto}
-  .stock-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .row{align-items:flex-start;flex-direction:column}
-  .actions{justify-content:flex-start;width:100%}
-  .hero h2{font-size:24px}
-  .tarifs-head h2{font-size:25px}
-  .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px;margin-right:-18px;padding-right:18px}
-  .tabs button{flex:0 0 auto;white-space:nowrap}
-  .search-field{max-width:none}
-  .overlay{place-items:end center;padding:12px}
-  .modal-actions .btn{flex:1}
-}
-@media(max-width:480px){
-  main{padding:14px 12px calc(44px + env(safe-area-inset-bottom,0px))}
-  .topbar{padding:16px 12px 2px}
-  .card{padding:17px;border-radius:18px}
-  .hero{padding:26px 18px 22px}
-  .brand-logo{width:46px;height:46px}
-  .brand-logo img{width:35px;height:35px}
-  .brand h1{font-size:19px}
-  .stat b{font-size:22px}
-  .btn,.tabs button{min-height:48px}
-  .tabs{margin-right:-12px;padding-right:12px}
-  .visuals{gap:10px}
-  .stock-grid{grid-template-columns:1fr 1fr}
-  td,th{padding:10px 6px}
-  .scroll table{min-width:520px}
-}
+.toast{pointer-events:auto;display:flex;align-items:flex-start;gap:10px;padding:13px 14px;border-radius:14px;background:rgba(24,37,65,.96);border:1px solid rgba(255,255,255,.16);color:var(--text);font-size:14px}
+.toast.success{border-color:rgba(62,213,152,.4)}.toast.error{border-color:rgba(255,93,93,.45)}.toast.info{border-color:rgba(93,224,255,.4)}
+.toast .toast-text{flex:1;min-width:0}.toast .toast-close{flex:0 0 auto;border:0;background:transparent;color:var(--muted);font-size:18px;cursor:pointer;min-height:32px;min-width:32px}
+.overlay{position:fixed;inset:0;background:rgba(4,7,15,.86);display:grid;place-items:center;padding:16px;z-index:90}.modal{width:min(460px,100%);margin:0}.modal-actions{justify-content:flex-end;margin-top:18px}.modal-actions .btn{min-width:120px}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.preview{border:1px solid var(--line);border-radius:14px;padding:14px;background:rgba(255,255,255,.04)}
+.preview div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07)}.preview div:last-child{border-bottom:0}.preview span{color:var(--muted)}
+@media(max-width:900px){.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3 .stat:last-child{grid-column:1/-1}.visuals{grid-template-columns:repeat(2,minmax(0,1fr))}.line-row{grid-template-columns:minmax(170px,1fr) minmax(190px,1fr) 130px}.line-row .actions{grid-column:1/-1;justify-content:flex-start}}
+@media(max-width:700px){.grid,.grid3,.price-grid{grid-template-columns:1fr}.grid3 .stat:last-child{grid-column:auto}.stock-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.line-row{grid-template-columns:1fr}.hero h2{font-size:24px}.tarifs-head h2{font-size:25px}.tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;margin-right:-18px;padding-right:18px}.tabs button{flex:0 0 auto;white-space:nowrap}.search-field{max-width:none}.overlay{place-items:end center;padding:12px}.modal-actions .btn{flex:1}}
+@media(max-width:480px){main{padding:14px 12px calc(44px + env(safe-area-inset-bottom,0px))}.topbar{padding:16px 12px 2px}.card{padding:17px;border-radius:18px}.hero{padding:24px 18px}.brand-logo{width:46px;height:46px}.brand-logo img{width:35px;height:35px}.brand h1{font-size:19px}.stat b{font-size:22px}.btn,.tabs button{min-height:48px}.tabs{margin-right:-12px;padding-right:12px}.visuals{gap:10px}.stock-grid{grid-template-columns:1fr 1fr}td,th{padding:10px 6px}.scroll table{min-width:520px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<div class="aurora" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span><div class="grid-overlay"></div></div>
-<a class="offer-banner" href="#tarifs"><span class="offer-dot" aria-hidden="true"></span><span><strong>Offre Noël — stock limité.</strong> Forfaits GIGA et illimités à petit prix, panels revendeur en promotion. Voir les tarifs et les offres →</span></a>
 <header class="topbar">
-  <div class="brand"><span class="brand-logo"><img src="/assets/zephyr-logo.png" alt="Logo Zéphyr"></span><span><h1>ZÉPHYR</h1><small>Espace de gestion</small></span></div>
+  <div class="brand"><span class="brand-logo"><img src="/assets/zephyr-logo.png" alt="Logo Zéphyr"></span><span><h1>ZÉPHYR</h1><small>Gestion</small></span></div>
   <div class="top-actions">
     <a class="top-link" href="#tarifs">Tarifs &amp; forfaits</a>
-    <a class="btn whatsapp" href="https://wa.me/237697851140?text=Bonjour%20Z%C3%A9phyr%2C%20je%20veux%20un%20acc%C3%A8s%20revendeur." target="_blank" rel="noopener">WhatsApp</a>
+    <a class="btn orange" href="https://zephyr.spectrezones.top/telecharger">Télécharger l’application</a>
     <button id="logoutBtn" class="btn outline hidden" onclick="logout()">Se déconnecter</button>
   </div>
 </header>
@@ -212,56 +119,56 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase;white-space:nowrap
   <div class="login-wrap">
     <div class="card hero">
       <div class="hero-logo"><img src="/assets/zephyr-logo.png" alt="Logo Zéphyr"></div>
-      <span class="eyebrow">Bienvenue chez Zéphyr</span>
-      <h2>Connexion au panneau — ravi de te revoir.</h2>
-      <p class="lead">Super administrateur et revendeurs : ton stock, tes clients, tes sessions VPN et ton journal d’audit, réunis au même endroit.</p>
+      <h2>Connexion au panneau</h2>
+      <p class="lead">Comptes, clients, stocks et forfaits Orange.</p>
       <form id="loginForm" class="login-form" onsubmit="login(event)">
-        <div class="field"><label for="user">Identifiant</label><input id="user" autocomplete="username" placeholder="Ton identifiant"></div>
-        <div class="field"><label for="pass">Mot de passe</label><div class="pwd-wrap"><input id="pass" type="password" autocomplete="current-password" placeholder="Ton mot de passe"><button type="button" class="pwd-toggle" onclick="togglePassword('pass',this)" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/><line class="slash" x1="2" y1="2" x2="22" y2="22"/></svg></button></div></div>
+        <div class="field"><label for="user">Identifiant</label><input id="user" autocomplete="username" placeholder="Identifiant"></div>
+        <div class="field"><label for="pass">Mot de passe</label><div class="pwd-wrap"><input id="pass" type="password" autocomplete="current-password" placeholder="Mot de passe"><button type="button" class="pwd-toggle" onclick="togglePassword('pass',this)" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/><line class="slash" x1="2" y1="2" x2="22" y2="22"/></svg></button></div></div>
         <button id="loginBtn" class="btn primary" type="submit">Se connecter</button>
       </form>
       <div id="loginMsg" aria-live="polite"></div>
-      <p class="login-help">Pas encore de compte ? <a href="https://wa.me/237697851140?text=Bonjour%20Z%C3%A9phyr%2C%20je%20veux%20un%20acc%C3%A8s." target="_blank" rel="noopener">Écris-nous sur WhatsApp</a> — on te répond vite.</p>
+      <p class="login-help">Pas encore de compte ? <a href="https://wa.me/237697851140?text=Z%C3%A9phyr%2C%20je%20veux%20un%20acc%C3%A8s." target="_blank" rel="noopener">Écrire sur WhatsApp</a></p>
     </div>
   </div>
 
   <section id="tarifs" class="tarifs" aria-label="Tarifs et forfaits">
     <div class="tarifs-head">
       <span class="eyebrow">Tarifs &amp; forfaits</span>
-      <h2>Des prix clairs, sans surprise.</h2>
-      <p>Que tu achètes pour toi ou pour revendre, tu vois exactement ce que tu paies. La durée de ton forfait commence le jour où tu actives ta clé, pas avant.</p>
+      <h2>Forfaits Orange</h2>
+      <p>La durée commence à l’activation de la clé. Réseau Orange uniquement.</p>
     </div>
     <div class="price-grid">
       <article class="price-card orange">
-        <header><span class="price-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#FFB03A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="#FFB03A"/></svg></span><div><h3>Forfaits GIGA</h3><p>Internet rapide, stable, à petit prix.</p></div></header>
+        <header><span class="price-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#FFB03A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="#FFB03A"/></svg></span><div><h3>Forfaits GIGA</h3><p>Orange · durée à partir de l’activation</p></div></header>
         <ul class="plan-list">
           <li><span class="plan-price">500 <small>FCFA</small></span><span class="plan-desc">5 Go · 10 jours</span></li>
           <li><span class="plan-price">1000 <small>FCFA</small></span><span class="plan-desc">10 Go · 20 jours</span></li>
           <li><span class="plan-price">1500 <small>FCFA</small></span><span class="plan-desc">20 Go · 30 jours</span></li>
           <li><span class="plan-price">2000 <small>FCFA</small></span><span class="plan-desc">25 Go · 30 jours</span></li>
           <li><span class="plan-price">2500 <small>FCFA</small></span><span class="plan-desc">35 Go · 30 jours</span></li>
+          <li><span class="plan-price">3500 <small>FCFA</small></span><span class="plan-desc">50 Go · 30 jours</span></li>
           <li><span class="plan-price">4000 <small>FCFA</small></span><span class="plan-desc">55 Go · 30 jours</span></li>
           <li class="featured"><span class="plan-price">5000 <small>FCFA</small><span class="badge">Populaire</span></span><span class="plan-desc">75 Go · 30 jours</span></li>
           <li><span class="plan-price">6500 <small>FCFA</small></span><span class="plan-desc">90 Go · 30 jours</span></li>
         </ul>
-        <a class="btn orange full" href="https://wa.me/237697851140?text=Bonjour%20Z%C3%A9phyr%2C%20je%20veux%20commander%20un%20forfait%20GIGA." target="_blank" rel="noopener">Commander sur WhatsApp</a>
+        <a class="btn orange full" href="https://wa.me/237697851140?text=Z%C3%A9phyr%2C%20je%20veux%20commander%20un%20forfait%20GIGA." target="_blank" rel="noopener">Commander sur WhatsApp</a>
       </article>
       <article class="price-card cyan">
-        <header><span class="price-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#5DE0FF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18.6 6.6a3.5 3.5 0 1 1 0 6.8c-2.4 0-4.6-2.4-6.6-6.8-2 4.4-4.2 6.8-6.6 6.8a3.5 3.5 0 1 1 0-6.8c2.4 0 4.6 2.4-6.6 6.8a3.5 3.5 0 1 1 0-6.8a3.5 3.5 0 1 1 0-6.8c2.4 0 4.6 2.4 6.6 6.8 2-4.4 4.2-6.8 6.6-6.8z"/></svg></span><div><h3>Forfaits illimités</h3><p>Pour ceux qui ne comptent pas les gigas.</p></div></header>
+        <header><span class="price-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#5DE0FF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18.6 6.6a3.5 3.5 0 1 1 0 6.8c-2.4 0-4.6-2.4-6.6-6.8-2 4.4-4.2 6.8-6.6 6.8a3.5 3.5 0 1 1 0-6.8c2.4 0 4.6-2.4-6.6-6.8z"/></svg></span><div><h3>Forfaits illimités</h3><p>Orange · sans compteur de Go</p></div></header>
         <ul class="plan-list">
           <li><span class="plan-price">2000 <small>FCFA</small></span><span class="plan-desc">1 semaine illimitée</span></li>
           <li><span class="plan-price">4000 <small>FCFA</small></span><span class="plan-desc">2 semaines illimitées</span></li>
           <li class="featured-c"><span class="plan-price">7000 <small>FCFA</small><span class="badge cyanb">Meilleure offre</span></span><span class="plan-desc">1 mois illimité</span></li>
         </ul>
-        <p class="muted" style="margin:0 0 18px">L’illimité, c’est simple : tu l’actives, tu navigues, tu ne regardes plus le compteur pendant la période choisie.</p>
-        <a class="btn primary full" href="https://wa.me/237697851140?text=Bonjour%20Z%C3%A9phyr%2C%20je%20veux%20un%20forfait%20illimit%C3%A9." target="_blank" rel="noopener">Commander sur WhatsApp</a>
+        <p class="muted" style="margin:0 0 18px">Quota illimité pendant la durée choisie.</p>
+        <a class="btn primary full" href="https://wa.me/237697851140?text=Z%C3%A9phyr%2C%20je%20veux%20un%20forfait%20illimit%C3%A9." target="_blank" rel="noopener">Commander sur WhatsApp</a>
       </article>
     </div>
 
     <article class="price-card panel-card">
-      <span class="eyebrow">Panel revendeur</span>
-      <h3>C’est ton business. Tu deviens ton propre patron.</h3>
-      <p class="muted">Tu achètes ton stock une fois, tu fixes tes prix, tu gardes ta marge. Activation rapide, panel fiable, support 7j/7. Offre Noël : stock limité.</p>
+      <span class="eyebrow">Stock revendeur</span>
+      <h3>Stock revendeur</h3>
+      <p class="muted">150 Go à 1 To. Le stock acheté est affecté au compte revendeur.</p>
       <div class="stock-grid">
         <div class="stock-cell"><b>150 Go</b><span>5 000 FCFA</span></div>
         <div class="stock-cell"><b>250 Go</b><span>8 000 FCFA</span></div>
@@ -270,267 +177,96 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase;white-space:nowrap
         <div class="stock-cell"><b>750 Go</b><span>21 000 FCFA</span></div>
         <div class="stock-cell featured"><b>1 To</b><span>28 000 FCFA</span> <span class="badge">Meilleure offre</span></div>
       </div>
-      <a class="btn primary" href="https://wa.me/237697851140?text=Bonjour%20Z%C3%A9phyr%2C%20je%20veux%20mon%20panel%20revendeur." target="_blank" rel="noopener">Je veux mon panel — écris-nous sur WhatsApp</a>
+      <a class="btn primary" href="https://wa.me/237697851140?text=Z%C3%A9phyr%2C%20je%20veux%20un%20stock%20revendeur." target="_blank" rel="noopener">Demander un stock revendeur sur WhatsApp</a>
     </article>
 
     <div class="visuals">
-      <figure><img src="/assets/tarif-giga.jpg" alt="Affiche SpectreZone des forfaits GIGA et illimités" loading="lazy"><figcaption><strong>Forfaits GIGA &amp; illimités</strong><span>Tous les prix, en un coup d’œil.</span></figcaption></figure>
-      <figure><img src="/assets/tarif-illimite.jpg" alt="Affiche SpectreZone Free Orange Cameroun, offre Noël" loading="lazy"><figcaption><strong>Free Orange Cameroun — Noël</strong><span>Internet rapide, stable, à petit prix.</span></figcaption></figure>
-      <figure><img src="/assets/tarif-panel.jpg" alt="Affiche des formules de panel revendeur SpectreZone" loading="lazy"><figcaption><strong>Ton panel revendeur</strong><span>De 150 Go à 1 To de stock.</span></figcaption></figure>
-      <figure><img src="/assets/tarif-business.jpg" alt="Affiche SpectreZone : deviens ton propre patron avec le panel revendeur" loading="lazy"><figcaption><strong>Tu fixes tes prix</strong><span>Tu gardes ta marge, en toute liberté.</span></figcaption></figure>
+      <figure><img src="/assets/tarif-giga.jpg" alt="Affiche des forfaits GIGA" loading="lazy"><figcaption><strong>Forfaits GIGA</strong><span>5 Go à 90 Go</span></figcaption></figure>
+      <figure><img src="/assets/tarif-illimite.jpg" alt="Affiche Free Orange Cameroun" loading="lazy"><figcaption><strong>Free Orange Cameroun</strong><span>Offre Noël</span></figcaption></figure>
+      <figure><img src="/assets/tarif-panel.jpg" alt="Affiche des formules de stock revendeur" loading="lazy"><figcaption><strong>Stock revendeur</strong><span>De 150 Go à 1 To</span></figcaption></figure>
+      <figure><img src="/assets/tarif-business.jpg" alt="Affiche stock revendeur SpectreZone" loading="lazy"><figcaption><strong>Stock revendeur</strong><span>150 Go à 1 To</span></figcaption></figure>
     </div>
-    <div class="trust-row"><span>Activation rapide</span><span>Panel fiable</span><span>Support 7j/7 sur WhatsApp</span><span>Durée qui démarre à l’activation</span></div>
-    <p class="small muted tarifs-note">Les forfaits sont préparés par ton revendeur et activés avec ta clé sur ton appareil. En cas de doute, écris-nous sur WhatsApp avant de payer : on te répond vite.</p>
+    <div class="card app-band">
+      <div><strong>Application Zéphyr</strong><div class="muted">Android · activation par clé sur l’appareil</div></div>
+      <a class="btn orange" href="https://zephyr.spectrezones.top/telecharger">Télécharger l’application</a>
+    </div>
+    <div class="trust-row"><span>Orange uniquement</span><span>Durée à l’activation</span><span>Support WhatsApp</span></div>
   </section>
+
 </section>
-<section id="app" class="hidden"><div class="card"><strong id="greeting">Espace Zéphyr</strong><div id="roleLine" class="muted"></div></div><nav class="tabs" id="tabs" aria-label="Sections du panneau"></nav><div id="view" aria-live="polite"></div></section>
+<section id="app" class="hidden"><div class="card"><strong id="greeting">Zéphyr</strong><div id="roleLine" class="muted"></div></div><nav class="tabs" id="tabs" aria-label="Sections"></nav><div id="view" aria-live="polite"></div></section>
 </main>
 <footer class="sitefoot">
-  <span class="brand-mini"><img src="/assets/zephyr-logo.png" alt="">Zéphyr par SpectreZone</span>
-  <span>Internet rapide, stable, à petit prix. <a href="https://wa.me/237697851140" target="_blank" rel="noopener">Support WhatsApp</a></span>
+  <span class="brand-mini"><img src="/assets/zephyr-logo.png" alt="">Zéphyr</span>
+  <span>Orange uniquement · <a href="https://wa.me/237697851140" target="_blank" rel="noopener">WhatsApp</a></span>
 </footer>
 <div id="toasts" class="toasts" aria-live="polite"></div>
 <div id="confirmOverlay" class="overlay hidden"><div class="modal card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle"><h3 id="confirmTitle"></h3><p id="confirmText" class="muted"></p><div class="actions modal-actions"><button id="confirmCancel" class="btn outline" type="button">Annuler</button><button id="confirmOk" class="btn danger" type="button">Confirmer</button></div></div></div>
 <script>
 'use strict';
-let token='',me=null,activeTab='';
+let token='',me=null,activeTab='',PACKS=[],iphoneFileData=null;
 const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const gb=n=>n==null?'—':`${(Number(n)/1073741824).toFixed(2).replace('.',',')} Go`;
 const date=s=>s?new Date(s).toLocaleString('fr-FR'):'—';
 const msg=(text,kind='error')=>`<p class="${kind}" role="status">${esc(text)}</p>`;
 const isBoss=()=>!!(me&&me.boss===true);
-function togglePassword(id,btn){
-  const input=$(id);if(!input)return;
-  const show=input.type==='password';
-  input.type=show?'text':'password';
-  if(btn){btn.setAttribute('aria-pressed',show?'true':'false');btn.setAttribute('aria-label',show?'Masquer le mot de passe':'Afficher le mot de passe');btn.classList.toggle('shown',show)}
-  input.focus({preventScroll:true});
-}
-function toast(text,kind='info'){
-  const box=$('toasts');if(!box)return;
-  const el=document.createElement('div');el.className='toast '+kind;el.setAttribute('role','status');
-  const span=document.createElement('span');span.className='toast-text';span.textContent=text;
-  const close=document.createElement('button');close.type='button';close.className='toast-close';close.setAttribute('aria-label','Fermer');close.textContent='×';
-  const dismiss=()=>{el.remove()};
-  close.addEventListener('click',dismiss);
-  el.append(span,close);box.append(el);
-  setTimeout(dismiss,6500);
-}
-async function api(path,method='GET',body){
-  let response;
-  try{
-    response=await fetch('/v1/'+path,{method,headers:{'Accept':'application/json','Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',credentials:'same-origin'});
-  }catch(networkError){
-    const error=new Error('Connexion au serveur impossible. Vérifie ta connexion internet, puis réessaie.');error.status=0;error.code='network';throw error;
-  }
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok){
-    const error=new Error(data.message||`Erreur HTTP ${response.status}`);error.status=response.status;error.code=data.code||'';
-    if(response.status===401&&token)expireSession();
-    throw error;
-  }
-  return data;
-}
-function expireSession(){
-  token='';me=null;activeTab='';
-  sessionStorage.removeItem('zephyr-iphone-request');
-  $('app').classList.add('hidden');$('logoutBtn').classList.add('hidden');
-  $('login').classList.remove('hidden');$('pass').value='';const pt=document.querySelector('.pwd-toggle');if(pt){pt.classList.remove('shown');pt.setAttribute('aria-pressed','false')}
-  $('view').replaceChildren();
-  $('loginMsg').innerHTML='<p class="notice error-box" role="status">Ta session a expiré. Reconnecte-toi pour continuer.</p>';
-  $('user').focus();
-}
-async function login(event){
-  if(event)event.preventDefault();
-  const button=$('loginBtn');button.disabled=true;button.textContent='Connexion…';$('loginMsg').textContent='';
-  try{
-    const result=await api('reseller/login','POST',{username:$('user').value.trim(),password:$('pass').value});
-    token=result.token;me=await api('me');
-    $('login').classList.add('hidden');$('app').classList.remove('hidden');$('logoutBtn').classList.remove('hidden');
-    $('greeting').textContent=`Bonjour ${me.username}`;
-    $('roleLine').textContent=isBoss()?'Super administrateur Zéphyr':(me.role==='admin'?'Administration':`Espace revendeur · Stock disponible : ${gb(me.stockBytes)}`);
-    buildTabs();
-  }catch(error){
-    $('loginMsg').innerHTML=msg(error.message);
-  }finally{button.disabled=false;button.textContent='Se connecter'}
-}
-async function logout(){
-  const current=token;token='';me=null;activeTab='';
-  sessionStorage.removeItem('zephyr-iphone-request');
-  if(current){try{await fetch('/v1/logout',{method:'POST',headers:{'Accept':'application/json','Authorization':'Bearer '+current},cache:'no-store',credentials:'same-origin'})}catch{}}
-  $('app').classList.add('hidden');$('logoutBtn').classList.add('hidden');$('login').classList.remove('hidden');
-  $('pass').value='';$('view').replaceChildren();$('loginMsg').textContent='';
-  $('user').focus();
-}
-function buildTabs(){const tabs=isBoss()? [['dashboard','Vue générale'],['resellers','Revendeurs & stock'],['customers','Clients'],['sessions','Sessions VPN'],['servers','Serveurs'],['audit','Audit'],['iphone','Fichier iPhone']] : [['dashboard','Tableau de bord'],['customers','Mes clients'],['new','Créer un forfait'],['iphone','Fichier iPhone']];$('tabs').innerHTML=tabs.map(([id,label])=>`<button type="button" data-tab="${id}" onclick="tab('${id}')">${label}</button>`).join('');tab(tabs[0][0])}
+function togglePassword(id,btn){const input=$(id);if(!input)return;const show=input.type==='password';input.type=show?'text':'password';if(btn){btn.setAttribute('aria-pressed',show?'true':'false');btn.setAttribute('aria-label',show?'Masquer le mot de passe':'Afficher le mot de passe');btn.classList.toggle('shown',show)}input.focus({preventScroll:true})}
+function toast(text,kind='info'){const box=$('toasts');if(!box)return;const el=document.createElement('div');el.className='toast '+kind;el.setAttribute('role','status');const span=document.createElement('span');span.className='toast-text';span.textContent=text;const close=document.createElement('button');close.type='button';close.className='toast-close';close.setAttribute('aria-label','Fermer');close.textContent='×';const dismiss=()=>el.remove();close.addEventListener('click',dismiss);el.append(span,close);box.append(el);setTimeout(dismiss,6500)}
+async function api(path,method='GET',body){let response;try{response=await fetch('/v1/'+path,{method,headers:{'Accept':'application/json','Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',credentials:'same-origin'})}catch(e){const error=new Error('Connexion au serveur impossible. Vérifie ta connexion, puis réessaie.');error.status=0;error.code='network';throw error}const data=await response.json().catch(()=>({}));if(!response.ok){const error=new Error(data.message||`Erreur HTTP ${response.status}`);error.status=response.status;error.code=data.code||'';if(response.status===401&&token)expireSession();throw error}return data}
+function expireSession(){token='';me=null;activeTab='';sessionStorage.removeItem('zephyr-iphone-request');$('app').classList.add('hidden');$('logoutBtn').classList.add('hidden');$('login').classList.remove('hidden');$('pass').value='';const pt=document.querySelector('.pwd-toggle');if(pt){pt.classList.remove('shown');pt.setAttribute('aria-pressed','false')}$('view').replaceChildren();$('loginMsg').innerHTML='<p class="notice error-box" role="status">Session expirée. Reconnecte-toi.</p>';$('user').focus()}
+async function loadPacks(){try{const d=await api('packs');PACKS=d.packs||[]}catch{PACKS=[]}}
+async function login(event){if(event)event.preventDefault();const button=$('loginBtn');button.disabled=true;button.textContent='Connexion…';$('loginMsg').textContent='';try{const result=await api('reseller/login','POST',{username:$('user').value.trim(),password:$('pass').value});token=result.token;me=await api('me');await loadPacks();$('login').classList.add('hidden');$('app').classList.remove('hidden');$('logoutBtn').classList.remove('hidden');$('greeting').textContent=me.username;$('roleLine').textContent=me.roleLabel||me.role;buildTabs();}catch(error){$('loginMsg').innerHTML=msg(error.message)}finally{button.disabled=false;button.textContent='Se connecter'}}
+async function logout(){const current=token;token='';me=null;activeTab='';sessionStorage.removeItem('zephyr-iphone-request');if(current){try{await fetch('/v1/logout',{method:'POST',headers:{'Accept':'application/json','Authorization':'Bearer '+current},cache:'no-store',credentials:'same-origin'})}catch{}}}
+function buildTabs(){const tabs=[['dashboard','Vue générale'],['accounts','Comptes'],['customers','Clients'],['panel','Clients du panel'],['sessions','Sessions'],['servers','Connexion'],['audit','Audit'],['new','Créer un forfait'],['iphone','Fichier iPhone']];$('tabs').innerHTML=tabs.map(([id,label])=>`<button type="button" data-tab="${id}" onclick="tab('${id}')">${label}</button>`).join('');tab(tabs[0][0])}
 function skeletonHTML(){return '<div class="card" aria-busy="true"><div class="skeleton skel-title"></div><div class="skeleton skel-line"></div><div class="skeleton skel-line"></div><div class="skeleton skel-line" style="width:70%"></div><p class="small muted">Chargement…</p></div>'}
-function renderError(error){
-  let title='Quelque chose n’a pas fonctionné',hint=error.message||'Réessaie dans un instant.';
-  if(error.status===0||error.code==='network'){title='Connexion au serveur impossible';hint='Vérifie ta connexion internet, puis réessaie. Rien n’a été modifié.'}
-  else if(error.status===401){title='Session expirée';hint='Reconnecte-toi pour continuer.'}
-  else if(error.status===403){title='Accès refusé';hint='Ton compte n’a pas le droit d’ouvrir cette section. Si tu penses qu’il y a une erreur, préviens le super administrateur.'}
-  else if(error.status===503){title='Service momentanément indisponible';hint=error.message||'Le service VPN répond lentement. Réessaie dans un instant.'}
-  $('view').innerHTML=`<div class="card"><div class="notice error-box" role="alert"><strong>${esc(title)}</strong></div><p class="muted">${esc(hint)}</p><button class="btn primary" type="button" onclick="tab(activeTab)">Réessayer</button></div>`;
-}
-async function tab(name){
-  activeTab=name;document.querySelectorAll('.tabs button').forEach(button=>button.classList.toggle('active',button.dataset.tab===name));
-  $('view').innerHTML=skeletonHTML();
-  try{
-    if(name==='dashboard')await dashboard();
-    else if(name==='customers')await customers();
-    else if(name==='new')newCustomer();
-    else if(name==='iphone')iphoneForm();
-    else if(name==='resellers')await resellers();
-    else if(name==='sessions')await sessions();
-    else if(name==='servers')await servers();
-    else if(name==='audit')await audit();
-  }catch(error){renderError(error)}
-}
+function renderError(error){let title='Action impossible',hint=error.message||'Réessaie dans un instant.';if(error.status===0||error.code==='network'){title='Connexion au serveur impossible';hint='Vérifie ta connexion, puis réessaie. Rien n’a été modifié.'}else if(error.status===401){title='Session expirée';hint='Reconnecte-toi pour continuer.'}else if(error.status===403){title='Accès refusé';hint='Ce compte n’a pas accès à cette section.'}else if(error.status===503){title='Service momentanément indisponible';hint=error.message||'Réessaie dans un instant.'}$('view').innerHTML=`<div class="card"><div class="notice error-box" role="alert"><strong>${esc(title)}</strong></div><p class="muted">${esc(hint)}</p><button class="btn primary" type="button" onclick="tab(activeTab)">Réessayer</button></div>`}
+async function tab(name){activeTab=name;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));$('view').innerHTML=skeletonHTML();try{if(name==='dashboard')await dashboard();else if(name==='customers')await customers();else if(name==='new')newCustomer();else if(name==='iphone')iphoneForm();else if(name==='accounts')await accounts();else if(name==='panel')await panelData();else if(name==='sessions')await sessions();else if(name==='servers')await servers();else if(name==='audit')await audit();}catch(error){renderError(error)}}
 let confirmResolve=null,confirmReturnFocus=null;
-function confirmDialog(title,text,confirmLabel){
-  return new Promise(resolve=>{
-    confirmResolve=resolve;confirmReturnFocus=document.activeElement;
-    $('confirmTitle').textContent=title;$('confirmText').textContent=text;$('confirmOk').textContent=confirmLabel||'Confirmer';
-    $('confirmOverlay').classList.remove('hidden');
-    $('confirmOk').focus();
-  });
-}
-function closeConfirm(answer){
-  $('confirmOverlay').classList.add('hidden');
-  const resolve=confirmResolve;confirmResolve=null;
-  if(confirmReturnFocus&&typeof confirmReturnFocus.focus==='function')confirmReturnFocus.focus();
-  confirmReturnFocus=null;
-  if(resolve)resolve(answer);
-}
-$('confirmCancel').addEventListener('click',()=>closeConfirm(false));
-$('confirmOk').addEventListener('click',()=>closeConfirm(true));
-$('confirmOverlay').addEventListener('click',event=>{if(event.target===$('confirmOverlay'))closeConfirm(false)});
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&confirmResolve)closeConfirm(false)});
+function confirmDialog(title,text,confirmLabel){return new Promise(resolve=>{confirmResolve=resolve;confirmReturnFocus=document.activeElement;$('confirmTitle').textContent=title;$('confirmText').textContent=text;$('confirmOk').textContent=confirmLabel||'Confirmer';$('confirmOverlay').classList.remove('hidden');$('confirmOk').focus();})}
+function closeConfirm(answer){const resolve=confirmResolve;confirmResolve=null;$('confirmOverlay').classList.add('hidden');if(confirmReturnFocus&&confirmReturnFocus.focus)confirmReturnFocus.focus();confirmReturnFocus=null;if(resolve)resolve(answer)}
+$('confirmCancel').addEventListener('click',()=>closeConfirm(false));$('confirmOk').addEventListener('click',()=>closeConfirm(true));$('confirmOverlay').addEventListener('click',e=>{if(e.target===$('confirmOverlay'))closeConfirm(false)});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&confirmResolve)closeConfirm(false)});
+function meterHTML(used,quota,unlimited){if(unlimited||!quota)return `<div class="meter"><i style="width:100%"></i></div><div class="meter-label"><span>Utilisé : ${gb(used)}</span><span>Illimité</span></div>`;const pct=Math.max(0,Math.min(100,(Number(used||0)/Number(quota))*100));const cls=pct>=90?'bad':(pct>=75?'warn':'');return `<div class="meter"><i class="${cls}" style="width:${pct.toFixed(1)}%"></i></div><div class="meter-label"><span>${gb(used)} utilisés</span><span>${pct.toFixed(0)}%</span><span>${gb(Math.max(0,quota-used))} restants</span></div>`}
+async function copyText(text,button){try{await navigator.clipboard.writeText(text);toast('Copié.','success');if(button){const o=button.textContent;button.textContent='Copié';setTimeout(()=>button.textContent=o,1200)}}catch{const ta=document.createElement('textarea');ta.value=text;document.body.append(ta);ta.select();document.execCommand('copy');ta.remove();toast('Copié.','success')}}
+const STATUS_LABELS={available:{label:'Prêt à activer',tone:'warn'},selected:{label:'Actif',tone:'ok'},suspended:{label:'Suspendu',tone:'bad'},revoked:{label:'Révoqué',tone:'bad'},expired:{label:'Expiré',tone:'warn'},quotaExhausted:{label:'Quota épuisé',tone:'bad'}};
+function statusInfo(status){return STATUS_LABELS[status]||{label:status||'Statut inconnu',tone:''}}
+function customerRow(p){const status=String(p.status||'unknown');const info=statusInfo(status);const terminal=['revoked','expired','quotaExhausted'].includes(status);const key=p.activationKey||'';const search=esc(`${p.customerName||''} ${p.deviceCode||''} ${p.planName||''} ${p.activationKey||p.keyTail||''} ${p.creator||p.owner||''}`.toLowerCase());const unlimited=!p.quotaBytes;return `<article class="line-row customer" data-search="${search}"><div class="line-main"><strong>${esc(p.customerName||'Client')}</strong><div class="sub">${esc(p.deviceCode||'')} · ${esc(p.planName||'')} · ${esc(p.network||'Orange')}</div>${p.creator?`<div class="sub">Créateur : ${esc(p.creator)}</div>`:''}${key?`<div class="key-line"><span class="code">${esc(key)}</span><button class="btn outline small" type="button" onclick="copyText('${esc(key)}',this)">Copier</button></div>`:''}</div><div>${meterHTML(p.usedBytes,p.quotaBytes,unlimited)}<div class="sub muted">Échéance : ${p.expiresAt?date(p.expiresAt):'démarre à l’activation'}</div></div><div><span class="pill ${info.tone}">${esc(info.label)}</span></div><div class="actions">${status==='suspended'?`<button class="btn outline small" onclick="planAction(${Number(p.id)},'resume',this)">Réactiver</button>`:`<button class="btn outline small" onclick="planAction(${Number(p.id)},'suspend',this)" ${terminal?'disabled':''}>Suspendre</button>`}<button class="btn outline small" onclick="renewPlan(${Number(p.id)},this)">Renouveler</button><button class="btn outline small" onclick="changeDevice(${Number(p.id)},this)">Changer d’appareil</button><button class="btn outline small" onclick="changePack(${Number(p.id)},this)">Changer de pack</button><button class="btn danger small" onclick="removePlan(${Number(p.id)},this)" ${status==='revoked'?'disabled':''}>Supprimer</button></div></article>`}
+function filterRows(){const q=($('search')?.value||'').toLowerCase();let visible=0;document.querySelectorAll('.customer,.panel-client').forEach(row=>{const show=row.dataset.search.includes(q);row.hidden=!show;if(show)visible++});const n=$('noResults');if(n)n.classList.toggle('hidden',!(visible===0&&document.querySelectorAll('.customer,.panel-client').length>0))}
+async function customers(){const rows=await api('admin/customers');const content=rows.map(customerRow).join('');const empty=rows.length?content:`<div class="empty-state"><h3>Aucun client</h3><p class="muted">Aucun forfait créé pour ce compte.</p></div>`;$('view').innerHTML=`<div class="card"><div class="top-row"><h2>Clients</h2><button class="btn outline" type="button" onclick="tab(activeTab)">Actualiser</button></div><input id="search" class="search-field" placeholder="Nom, code appareil, forfait, clé, créateur" oninput="filterRows()" aria-label="Rechercher"><div id="customerRows">${empty}</div><p id="noResults" class="muted hidden">Aucun client ne correspond.</p></div>`}
+async function dashboard(){const d=await api(me.role==='admin'||me.boss?'admin/dashboard':'reseller/dashboard');if(d.resellers!==undefined||d.admins!==undefined){$('view').innerHTML=`<div class="grid3"><div class="stat"><span class="muted">Clients</span><b>${Number(d.customers)||0}</b></div><div class="stat"><span class="muted">Actifs</span><b>${Number(d.activePlans)||0}</b></div><div class="stat"><span class="muted">Revendeurs actifs</span><b>${Number(d.resellers)||0}</b></div><div class="stat"><span class="muted">Administrateurs</span><b>${Number(d.admins)||0}</b></div><div class="stat"><span class="muted">Go distribués</span><b>${Number(d.gigabytesDistributed||0).toFixed(1)} Go</b></div><div class="stat"><span class="muted">Connexion</span><b>${d.vpnConfigured?'Configurée':'Indisponible'}</b></div></div>`;return}$('view').innerHTML=`<div class="grid3"><div class="stat"><span class="muted">Total créés</span><b>${Number(d.totalCreated||0)}</b></div><div class="stat"><span class="muted">Actifs</span><b>${Number(d.active||d.activePlans||0)}</b></div><div class="stat"><span class="muted">Expirés</span><b>${Number(d.expired||0)}</b></div></div><div class="card"><div class="top-row"><h3>Stock</h3><button class="btn outline small" type="button" onclick="tab(activeTab)">Actualiser</button></div>${meterHTML(Math.max(0,(d.receivedBytes||0)-(d.stockBytes||0)),d.receivedBytes,false)}<p class="muted">Disponible : ${gb(d.stockBytes)} · Reçu : ${gb(d.receivedBytes)}</p><div class="actions" style="justify-content:flex-start"><button class="btn primary" type="button" onclick="tab('new')">Créer un forfait</button><button class="btn outline" type="button" onclick="tab('iphone')">Fichier iPhone</button><button class="btn outline" type="button" onclick="tab('customers')">Voir les clients</button></div></div>`}
+function newCustomer(){if(!PACKS.length)loadPacks();const packOptions=PACKS.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} — ${Number(p.priceFcfa).toLocaleString('fr-FR')} FCFA</option>`).join('');$('view').innerHTML=`<div class="card"><h2>Créer un forfait</h2><p class="muted">Réseau Orange. La clé complète reste copiable dans la liste des clients.</p><div class="grid"><div><label for="device">Code appareil client</label><input id="device" placeholder="ZP-XXXXXX" autocomplete="off"><label for="customer">Nom client</label><input id="customer" maxlength="120"><label for="packSelect">Pack</label><select id="packSelect" onchange="packChanged()"><option value="">Personnaliser</option>${packOptions}</select></div><div><label for="plan">Nom du forfait</label><input id="plan" maxlength="120" placeholder="Pack 10 Go · 20 jours"><label for="gbInput">Quota (Go) — 0 = illimité</label><input id="gbInput" type="number" min="0" max="1000" step="0.1"><label for="days">Durée (jours)</label><input id="days" type="number" min="1" max="3650"><label>Réseau</label><input value="Orange" disabled></div></div><button id="createBtn" class="btn primary" type="button" onclick="createPlan(this)">Créer le forfait</button><div id="createMsg" aria-live="polite"></div></div>`}
+function packChanged(){const id=$('packSelect').value;const p=PACKS.find(x=>x.id===id);if(!p)return;$('gbInput').value=p.gigabytes;$('days').value=p.days;$('plan').value=p.name}
+async function createPlan(button){button.disabled=true;const original=button.textContent;button.textContent='Création…';try{const body={deviceCode:$('device').value.trim().toUpperCase(),customerName:$('customer').value.trim(),planName:$('plan').value.trim(),gigabytes:Number($('gbInput').value),days:Number($('days').value),network:'Orange'};if($('packSelect').value)body.packId=$('packSelect').value;const d=await api('reseller/customers','POST',body);$('createMsg').innerHTML=`${msg('Forfait créé.','success')}<div class="key-line"><span class="code">${esc(d.activationKey)}</span><button class="btn outline small" type="button" onclick="copyText('${esc(d.activationKey)}',this)">Copier la clé</button></div><p class="muted">Profil : ${esc(d.plan?.planName||'')} · ${d.plan?.quotaBytes?gb(d.plan.quotaBytes):'Illimité'} · ${d.plan?.expiresAt?date(d.plan.expiresAt):'démarre à l’activation'}</p>`;button.textContent='Forfait créé';toast('Forfait créé.','success');}catch(error){$('createMsg').innerHTML=msg(error.message);button.disabled=false;button.textContent=original}}
+async function planAction(id,actionName,button,extra){try{await api('reseller/action','POST',{id,action:actionName,...(extra||{})});toast('Action enregistrée.','success');await tab(activeTab)}catch(error){toast(error.message,'error');try{await tab(activeTab)}catch{}}}
+async function renewPlan(id,button){const daysStr=prompt('Prolonger de combien de jours ?','30');if(!daysStr)return;const days=parseInt(daysStr,10);if(!days||days<1){toast('Durée invalide.','error');return}await planAction(id,'renew',button,{days,resetTraffic:false})}
+async function changeDevice(id,button){const code=prompt('Nouveau code appareil (ZP-XXXXXX) :');if(!code)return;await planAction(id,'change-device',button,{deviceCode:code.trim().toUpperCase()})}
+async function changePack(id,button){const current=PACKS.map((p,i)=>`${i+1}. ${p.name}`).join('\n');const choice=prompt(`Choisir le numéro du pack :\n${current}`);if(!choice)return;const p=PACKS[parseInt(choice,10)-1];if(!p){toast('Pack invalide.','error');return}await planAction(id,'change-pack',button,{packId:p.id})}
+async function removePlan(id,button){const ok=await confirmDialog('Supprimer ce client ?','Le forfait et son accès seront supprimés. Les Go non utilisés seront rendus au stock du compte.','Supprimer');if(!ok)return;await planAction(id,'delete',button)}
 async function iphoneRequestKey(body){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(body)));const fingerprint=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');let prior=null;try{prior=JSON.parse(sessionStorage.getItem('zephyr-iphone-request')||'null')}catch{}if(prior?.fingerprint===fingerprint&&typeof prior.key==='string')return prior.key;const bytes=new Uint8Array(24);crypto.getRandomValues(bytes);const key=btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');sessionStorage.setItem('zephyr-iphone-request',JSON.stringify({fingerprint,key}));return key}
-function iphoneForm(){$('view').innerHTML=`<div class="card"><h2>Générer un fichier iPhone</h2><p class="muted">Demande au destinataire sa clé publique dans NPV Tunnel. La durée du forfait commence à la première activation.</p><div class="notice">Après génération, télécharge le fichier NPVS et transmets séparément la clé d’activation et le code appareil au client, par un canal sûr. Le fichier est généré et verrouillé côté serveur ; l’import dans l’application iPhone du client reste à valider sur son appareil.</div><form id="iphoneForm"><div class="grid"><div><label for="iphoneCustomer">Nom du client</label><input id="iphoneCustomer" maxlength="120" autocomplete="off" required><label for="iphoneReward">Reward / nom de l’offre</label><input id="iphoneReward" maxlength="120" required><label for="iphoneCreator">Message du créateur</label><input id="iphoneCreator" maxlength="120" value="${esc(me.username)}" required></div><div><label for="iphoneKey">Clé publique du destinataire (base64url, 44 caractères)</label><input id="iphoneKey" minlength="44" maxlength="44" pattern="[A-Za-z0-9_-]{44}" autocomplete="off" spellcheck="false" required><label for="iphoneGb">Quota (Go)</label><input id="iphoneGb" type="number" min="0.1" max="1000" step="0.1" required><label for="iphoneDays">Durée (jours, après activation)</label><input id="iphoneDays" type="number" min="1" max="3650" step="1" required></div></div><button id="iphoneCreateBtn" class="btn primary" type="submit">Générer le NPVS</button></form><div id="iphoneResult" aria-live="polite"></div></div>`;$('iphoneForm').addEventListener('submit',createIphoneFile)}
-async function createIphoneFile(event){event.preventDefault();const button=$('iphoneCreateBtn');button.disabled=true;button.textContent='Génération…';$('iphoneResult').textContent='';let completed=false;try{const body={customerName:$('iphoneCustomer').value.trim(),rewardName:$('iphoneReward').value.trim(),creatorMessage:$('iphoneCreator').value.trim(),recipientPublicKey:$('iphoneKey').value.trim(),gigabytes:Number($('iphoneGb').value),days:Number($('iphoneDays').value),activationMode:'deferred'};body.planName=`iPhone · ${body.gigabytes} Go · ${body.days} jours`;body.idempotencyKey=await iphoneRequestKey(body);const d=await api('reseller/iphone-file','POST',body);const encoded=String(d.npvsFile||'').replace(/-/g,'+').replace(/_/g,'/');const binary=atob(encoded+'='.repeat((4-encoded.length%4)%4));if(binary.length<5||binary.slice(0,4)!=='NPVS'||binary.charCodeAt(4)!==6)throw errorMsg('Le serveur n’a pas renvoyé un fichier NPVS v6 valide. Vérifie l’audit avant toute nouvelle demande.');const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));const link=document.createElement('a');const safeName=body.customerName.normalize('NFKD').replace(/[^A-Za-z0-9.-]+/g,'-').replace(/^-+|-+$/g,'')||'client';link.href=url;link.download=`zephyr-${safeName}.npvs`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$('iphoneResult').innerHTML=`${msg('Fichier NPVS v6 téléchargé.','success')}<p><strong>Client :</strong> ${esc(body.customerName)} · <strong>Reward :</strong> ${esc(body.rewardName)}</p><p><strong>Clé d’activation :</strong> <span class="code">${esc(d.activationKey)}</span></p><p><strong>Code appareil :</strong> <span class="code">${esc(d.deviceCode)}</span></p><p class="small muted">Remets ces deux informations au client de façon sécurisée. La durée débute à l’activation.</p>`;sessionStorage.removeItem('zephyr-iphone-request');button.textContent='Fichier généré';completed=true}catch(error){$('iphoneResult').innerHTML=msg(error.message);if(error.message.includes('déjà en cours')||error.message.includes('vérification'))$('iphoneResult').innerHTML+=`<p class="notice">Ne relance pas avec une nouvelle demande avant vérification de l’audit et du forfait.</p>`}finally{button.disabled=completed;if(!completed)button.textContent='Générer le NPVS'}}
-function errorMsg(t){return new Error(t)}
-async function dashboard(){
-  if(isBoss()){
-    const d=await api('admin/overview');
-    $('view').innerHTML=`<div class="grid3"><div class="stat"><span class="muted">Profils clients</span><b>${Number(d.customers)||0}</b></div><div class="stat"><span class="muted">Forfaits sélectionnés</span><b>${Number(d.activePlans)||0}</b></div><div class="stat"><span class="muted">Revendeurs actifs</span><b>${Number(d.resellers)||0}</b></div></div><div class="card"><h3>État X-Net</h3><p>${d.vpnConfigured?'<span class="pill ok">Configuration présente</span>':'<span class="pill bad">VPN non configuré — ventes bloquées</span>'}</p><p class="muted">Les ventes et activations restent bloquées tant que la liaison au panneau VPN n’est pas configurée.</p><div class="actions" style="justify-content:flex-start"><button class="btn outline" type="button" onclick="tab('resellers')">Gérer les revendeurs</button><button class="btn outline" type="button" onclick="tab('sessions')">Voir les sessions VPN</button></div></div>`;
-    return;
-  }
-  const d=await api('reseller/dashboard');
-  $('view').innerHTML=`<div class="grid3"><div class="stat"><span class="muted">Stock disponible</span><b>${gb(d.stockBytes)}</b><small class="muted">${gb(d.receivedBytes)} reçus au total</small></div><div class="stat"><span class="muted">Clients gérés</span><b>${Number(d.customers)||0}</b></div><div class="stat"><span class="muted">Forfaits sélectionnés</span><b>${Number(d.activePlans)||0}</b></div></div><div class="card"><h3>Ventes reliées au VPN</h3><p class="muted">Chaque attribution crée un client X-Net désactivé. Le client VPN n’est activé qu’à la validation de la clé sur l’appareil préparé.</p>${d.vpnConfigured?'':'<p class="notice error-box" role="alert">La liaison X-Net n’est pas configurée. Les ventes sont refusées pour le moment.</p>'}<div class="actions" style="justify-content:flex-start"><button class="btn primary" type="button" onclick="tab('new')">Créer un forfait</button><button class="btn outline" type="button" onclick="tab('iphone')">Générer un fichier iPhone</button></div></div>`;
-}
-const STATUS_LABELS={
-  available:{label:'Prêt à activer',tone:'warn'},
-  selected:{label:'Actif',tone:'ok'},
-  suspended:{label:'Suspendu',tone:'bad'},
-  revoked:{label:'Révoqué',tone:'bad'},
-  expired:{label:'Expiré',tone:'warn'},
-  quotaExhausted:{label:'Quota épuisé',tone:'bad'}
-};
-function statusInfo(status){
-  return STATUS_LABELS[status]||{label:'Statut inconnu',tone:''};
-}
-async function customers(){
-  const rows=await api(isBoss()?'admin/customers':'reseller/customers');
-  const content=rows.map(customerRow).join('');
-  const empty=rows.length?content:`<div class="empty-state"><h3>Aucun forfait pour le moment</h3><p class="muted">${isBoss()?'Aucun client n’a encore été créé dans Zéphyr.':'Quand tu prépareras ton premier forfait, il apparaîtra ici avec son quota et son échéance.'}</p>${isBoss()?'':'<button class="btn primary" type="button" onclick="tab(\'new\')">Créer un forfait</button>'}</div>`;
-  $('view').innerHTML=`<div class="card"><div class="top"><h2>Forfaits clients</h2><input id="search" class="search-field" placeholder="Nom, code appareil, forfait ou fin de clé" oninput="filterRows()" aria-label="Rechercher un forfait"></div><div id="customerRows">${empty}</div><p id="noResults" class="muted hidden">Aucun forfait ne correspond à ta recherche.</p></div>`;
-}
-function customerRow(p){
-  const status=String(p.status||'unknown');
-  const info=statusInfo(status);
-  const name=esc(p.customerName),code=esc(p.deviceCode),plan=esc(p.planName),keyTail=esc(p.keyTail||'');
-  const search=esc(`${p.customerName||''} ${p.deviceCode||''} ${p.planName||''} ${p.keyTail||''}`.toLowerCase());
-  const terminal=['revoked','expired','quotaExhausted'].includes(status);
-  return `<article class="row customer" data-search="${search}"><div><strong>${name||'Client'}</strong><div class="small muted"><span class="code">${code}</span> · ${plan}</div><div class="small muted">Clé : ${keyTail||'masquée'} · ${esc(p.network||'Réseau non défini')}</div></div><div><span class="pill ${info.tone}" title="Statut technique : ${esc(status)}">${esc(info.label)}</span><div class="small muted">${gb(p.remainingBytes)} restants / ${gb(p.quotaBytes)} · échéance ${p.expiresAt?date(p.expiresAt):'démarre à l’activation'}</div></div><div class="actions">${status==='suspended'?`<button class="btn outline" onclick="planAction(${Number(p.id)},'resume',this)">Réactiver</button>`:`<button class="btn outline" onclick="planAction(${Number(p.id)},'suspend',this)" ${terminal?'disabled':''}>Suspendre</button>`}<button class="btn danger" onclick="removePlan(${Number(p.id)},this)" ${status==='revoked'?'disabled':''}>Révoquer</button></div></article>`;
-}
-function filterRows(){
-  const query=($('search')?.value||'').toLowerCase();
-  let visible=0;
-  document.querySelectorAll('.customer').forEach(row=>{const show=row.dataset.search.includes(query);row.hidden=!show;if(show)visible+=1});
-  const noResults=$('noResults');if(noResults)noResults.classList.toggle('hidden',!(visible===0&&document.querySelectorAll('.customer').length>0));
-}
-function newCustomer(){$('view').innerHTML=`<div class="card"><h2>Préparer un forfait</h2><p class="muted">La clé n’est affichée qu’une fois, juste après la création. Communique-la de façon sécurisée au client.</p><div class="grid"><div><label for="device">Code appareil client</label><input id="device" placeholder="ZP-XXXXXX" autocomplete="off"><p class="small muted">Le code affiché sur l’appareil du client, par exemple ZP-XXXXXX.</p><label for="customer">Nom client</label><input id="customer" maxlength="120"><label for="plan">Nom du forfait</label><input id="plan" maxlength="120" placeholder="Pack 10 Go · 30 jours"></div><div><label for="gbInput">Quota (Go)</label><input id="gbInput" type="number" min="0.1" max="1000" step="0.1"><label for="days">Durée (jours, à partir de la première activation)</label><input id="days" type="number" min="1" max="3650"><label for="network">Réseau</label><select id="network"><option>MTN</option><option>Orange</option></select></div></div><button id="createBtn" class="btn primary" onclick="createPlan(this)">Créer le forfait</button><div id="createMsg" aria-live="polite"></div></div>`}
-async function createPlan(button){
-  button.disabled=true;const original=button.textContent;button.textContent='Création du forfait…';
-  try{
-    const d=await api('reseller/customers','POST',{deviceCode:$('device').value.trim().toUpperCase(),customerName:$('customer').value.trim(),planName:$('plan').value.trim(),gigabytes:Number($('gbInput').value),days:Number($('days').value),network:$('network').value});
-    $('createMsg').innerHTML=`${msg('Forfait préparé et client VPN X-Net désactivé jusqu’à son activation.','success')}<p>Clé d’activation à remettre au client (elle ne sera pas affichée à nouveau) :</p><p class="code">${esc(d.activationKey)}</p><p class="small muted">Profil : ${esc(d.plan?.planName||'')} · ${gb(d.plan?.quotaBytes)} · ${d.plan?.expiresAt?date(d.plan.expiresAt):'démarre à l’activation'}</p>`;
-    button.textContent='Forfait créé';
-    toast('Forfait créé. Remets la clé au client par un canal sûr.','success');
-  }catch(error){
-    $('createMsg').innerHTML=msg(error.message);
-    button.disabled=false;button.textContent=original;
-  }
-}
-async function planAction(id,actionName,button){
-  const row=button?button.closest('.customer'):null;
-  const rowButtons=row?row.querySelectorAll('button'):[];
-  rowButtons.forEach(b=>b.disabled=true);
-  if(button)button.textContent='Patiente…';
-  try{
-    await api('reseller/action','POST',{id,action:actionName});
-    toast(actionName==='suspend'?'Forfait suspendu. Le client VPN a été arrêté.':(actionName==='resume'?'Forfait réactivé.':'Action enregistrée.'),'success');
-    await customers();
-  }catch(error){
-    toast(error.message,'error');
-    try{await customers()}catch{}
-  }
-}
-async function removePlan(id,button){
-  const ok=await confirmDialog('Révoquer ce forfait ?','Le client VPN sera arrêté et supprimé côté X-Net. Les gigas non consommés et vérifiés seront rendus au stock du revendeur. Cette action est définitive.','Révoquer');
-  if(!ok)return;
-  await planAction(id,'delete',button);
-}
-async function resellers(){
+function iphoneForm(){const packOptions=PACKS.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');$('view').innerHTML=`<div class="card"><h2>Fichier iPhone</h2><p class="muted">Le fichier est préparé pour le client. Aucun téléchargement automatique : vérifie l’aperçu, puis télécharge ou partage.</p><form id="iphoneForm"><div class="grid"><div><label for="iphoneCustomer">Nom du client</label><input id="iphoneCustomer" maxlength="120" autocomplete="off" required><label for="iphoneReward">Reward / nom de l’offre</label><input id="iphoneReward" maxlength="120" required><label for="iphoneCreator">Message du créateur</label><input id="iphoneCreator" maxlength="120" value="${esc(me.username)}" required><label for="iphonePack">Pack</label><select id="iphonePack" onchange="iphonePackChanged()"><option value="">Personnaliser</option>${packOptions}</select></div><div><label for="iphoneKey">Clé publique du destinataire (44 caractères)</label><input id="iphoneKey" minlength="44" maxlength="44" pattern="[A-Za-z0-9_-]{44}" autocomplete="off" spellcheck="false" required><label for="iphoneGb">Quota (Go) — 0 = illimité</label><input id="iphoneGb" type="number" min="0" max="1000" step="0.1" required><label for="iphoneDays">Durée (jours)</label><input id="iphoneDays" type="number" min="1" max="3650" step="1" required></div></div><button id="iphoneCreateBtn" class="btn primary" type="submit">Préparer le fichier</button></form><div id="iphoneResult" aria-live="polite"></div></div>`;$('iphoneForm').addEventListener('submit',createIphoneFile)}
+function iphonePackChanged(){const p=PACKS.find(x=>x.id===$('iphonePack').value);if(!p)return;$('iphoneGb').value=p.gigabytes;$('iphoneDays').value=p.days}
+function downloadIphone(){if(!iphoneFileData)return;const url=iphoneFileData.url;const a=document.createElement('a');a.href=url;a.download=iphoneFileData.name;document.body.append(a);a.click();a.remove();toast('Téléchargement lancé.','success')}
+async function shareIphone(){if(!iphoneFileData)return;const file=new File([iphoneFileData.bytes],iphoneFileData.name,{type:'application/octet-stream'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Fichier Zéphyr'})}else{toast('Le partage de fichier n’est pas disponible sur cet appareil. Utilise Télécharger.','error')}}
+async function createIphoneFile(event){event.preventDefault();const button=$('iphoneCreateBtn');button.disabled=true;button.textContent='Préparation…';$('iphoneResult').textContent='';try{const body={customerName:$('iphoneCustomer').value.trim(),rewardName:$('iphoneReward').value.trim(),creatorMessage:$('iphoneCreator').value.trim(),recipientPublicKey:$('iphoneKey').value.trim(),gigabytes:Number($('iphoneGb').value),days:Number($('iphoneDays').value),activationMode:'deferred'};if($('iphonePack').value)body.packId=$('iphonePack').value;body.planName=`iPhone · ${body.gigabytes||'Illimité'} · ${body.days} jours`;body.idempotencyKey=await iphoneRequestKey(body);const d=await api('reseller/iphone-file','POST',body);const encoded=String(d.npvsFile||'').replace(/-/g,'+').replace(/_/g,'/');const binary=atob(encoded+'='.repeat((4-encoded.length%4)%4));if(binary.length<5||binary.slice(0,4)!=='NPVS'||binary.charCodeAt(4)!==6)throw new Error('Fichier NPVS v6 invalide renvoyé par le serveur.');const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));const safeName=body.customerName.normalize('NFKD').replace(/[^A-Za-z0-9.-]+/g,'-').replace(/^-+|-+$/g,'')||'client';if(iphoneFileData&&iphoneFileData.url)URL.revokeObjectURL(iphoneFileData.url);iphoneFileData={bytes,url:URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),name:`zephyr-${safeName}.npvs`};sessionStorage.removeItem('zephyr-iphone-request');$('iphoneResult').innerHTML=`<div class="preview"><div><span>Client</span><strong>${esc(body.customerName)}</strong></div><div><span>Reward</span><strong>${esc(body.rewardName)}</strong></div><div><span>Créateur</span><strong>${esc(body.creatorMessage)}</strong></div><div><span>Forfait</span><strong>${esc(body.planName)}</strong></div><div><span>Réseau</span><strong>Orange</strong></div><div><span>Clé d’activation</span><strong class="code">${esc(d.activationKey||'')}</strong></div><div><span>Code appareil</span><strong class="code">${esc(d.deviceCode||'')}</strong></div><div><span>Fichier</span><strong>${esc(iphoneFileData.name)}</strong></div></div><div class="actions" style="justify-content:flex-start;margin-top:12px"><button class="btn primary" type="button" onclick="downloadIphone()">Télécharger</button><button class="btn outline" type="button" onclick="shareIphone()">Partager</button><button class="btn outline" type="button" onclick="copyText('${esc(d.activationKey||'')}',this)">Copier la clé</button></div><p class="small muted">Transmets la clé et le code appareil au client sur un canal sûr. La durée commence à l’activation.</p>`;button.textContent='Fichier préparé';}catch(error){$('iphoneResult').innerHTML=msg(error.message);button.disabled=false;button.textContent='Préparer le fichier'}}
+
+function accountMeter(r){const received=Number(r.receivedBytes||0);const stock=Number(r.stockBytes||0);const used=Math.max(0,received-stock);return meterHTML(used,received,false)}
+async function accounts(){
   const rows=await api('admin/resellers');
-  const list=rows.map(r=>`<tr><td>${esc(r.username)}</td><td>${gb(r.stockBytes)}</td><td>${gb(r.receivedBytes)}</td><td><span class="pill ${r.active?'ok':'bad'}">${r.active?'Actif':'Suspendu'}</span></td></tr>`).join('');
-  $('view').innerHTML=`<div class="card"><h2>Revendeurs</h2>${rows.length?`<div class="scroll"><table><thead><tr><th>Identifiant</th><th>Stock</th><th>Reçu cumulé</th><th>Compte</th></tr></thead><tbody>${list}</tbody></table></div>`:'<div class="empty-state"><h3>Aucun revendeur</h3><p class="muted">Crée le premier compte revendeur ci-dessous pour commencer à distribuer du stock.</p></div>'}</div><div class="card"><h3>Créer un revendeur</h3><div class="grid"><div><label for="ru">Identifiant</label><input id="ru" autocomplete="off"></div><div><label for="rp">Mot de passe (12 caractères minimum)</label><div class="pwd-wrap"><input id="rp" type="password" autocomplete="new-password"><button type="button" class="pwd-toggle" onclick="togglePassword('rp',this)" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/><line class="slash" x1="2" y1="2" x2="22" y2="22"/></svg></button></div></div><div><label for="rg">Stock initial (Go)</label><input id="rg" type="number" min="0" max="100000"></div></div><button class="btn primary" onclick="createReseller(this)">Créer</button><div id="resMsg"></div></div><div class="card"><h3>Attribuer du stock</h3>${rows.length?`<label for="stockUser">Revendeur</label><select id="stockUser">${rows.map(r=>`<option value="${esc(r.username)}">${esc(r.username)}</option>`).join('')}</select><label for="stockGb">Go à attribuer</label><input id="stockGb" type="number" min="0.1" max="100000"><button class="btn primary" onclick="allocateStock(this)">Attribuer</button>`:'<p class="muted">Crée d’abord un revendeur pour pouvoir lui attribuer du stock.</p>'}<div id="stockMsg"></div></div>`;
+  const list=rows.map(r=>`<article class="line-row"><div class="line-main"><strong>${esc(r.username)}</strong><div class="sub">${esc(r.roleLabel||r.role)} · ${r.clientsCreated||0} client(s) créé(s)</div><div class="sub">${r.active?'Actif':'Suspendu'} · créé le ${date(r.createdAt)}</div></div><div>${accountMeter(r)}<div class="sub muted">Disponible : ${gb(r.stockBytes)} · Reçu : ${gb(r.receivedBytes)}</div></div><div><span class="pill ${r.active?'ok':'bad'}">${r.active?'Actif':'Suspendu'}</span></div><div class="actions">${r.active?`<button class="btn outline small" onclick="accountAction(${Number(r.id)},'suspend',this)">Suspendre</button>`:`<button class="btn outline small" onclick="accountAction(${Number(r.id)},'activate',this)">Réactiver</button>`}<button class="btn outline small" onclick="accountStock(${Number(r.id)},this)">Modifier le stock</button><button class="btn outline small" onclick="accountNotify(${Number(r.id)},this)">Notifier</button><button class="btn danger small" onclick="accountDelete(${Number(r.id)},this)">Supprimer</button></div></article>`).join('');
+  $('view').innerHTML=`<div class="card"><div class="top-row"><h2>Comptes</h2><button class="btn outline" type="button" onclick="tab(activeTab)">Actualiser</button></div>${rows.length?list:'<div class="empty-state"><h3>Aucun compte</h3></div>'}</div><div class="card"><h3>Créer un compte</h3><div class="grid"><div><label for="ru">Identifiant</label><input id="ru" autocomplete="off"></div><div><label for="rr">Rôle</label><select id="rr"><option value="reseller">Revendeur</option><option value="admin">Administrateur</option></select></div><div><label for="rp">Mot de passe (12 caractères minimum)</label><div class="pwd-wrap"><input id="rp" type="password" autocomplete="new-password"><button type="button" class="pwd-toggle" onclick="togglePassword('rp',this)" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/><line class="slash" x1="2" y1="2" x2="22" y2="22"/></svg></button></div></div><div><label for="rg">Stock initial (Go)</label><input id="rg" type="number" min="0" max="100000"></div></div><button class="btn primary" onclick="createAccount(this)">Créer</button><div id="accMsg"></div></div>`;
 }
-async function createReseller(button){
-  button.disabled=true;const original=button.textContent;button.textContent='Création…';
-  try{await api('admin/resellers','POST',{username:$('ru').value.trim(),password:$('rp').value,gigabytes:Number($('rg').value)});toast('Compte revendeur créé.','success');await resellers()}
-  catch(error){$('resMsg').innerHTML=msg(error.message);button.disabled=false;button.textContent=original}
-}
-async function allocateStock(button){
-  button.disabled=true;const original=button.textContent;button.textContent='Attribution…';
-  try{await api('admin/stock','POST',{username:$('stockUser').value,gigabytes:Number($('stockGb').value)});toast('Attribution enregistrée et auditée.','success');await resellers()}
-  catch(error){$('stockMsg').innerHTML=msg(error.message);button.disabled=false;button.textContent=original}
-}
-async function sessions(){
-  const rows=await api('admin/sessions');
-  const body=rows.map(r=>{
-    const devices=Array.isArray(r.devices)?r.devices.map(d=>typeof d==='string'?d:(d&&d.name)?String(d.name):JSON.stringify(d)).join(' · '):'';
-    return `<tr><td><span class="code">${esc(r.deviceCode)}</span></td><td>${esc(r.customerName)}</td><td>${esc(r.planName)}</td><td>${Number(r.activeSessions)||0}</td><td>${esc(devices||'—')}</td></tr>`;
-  }).join('');
-  $('view').innerHTML=`<div class="card"><h2>Sessions X-Net / sing-box</h2>${rows.length?`<div class="scroll"><table><thead><tr><th>Appareil</th><th>Client</th><th>Forfait</th><th>Sessions actives</th><th>Appareils VPN</th></tr></thead><tbody>${body}</tbody></table></div>`:'<div class="empty-state"><h3>Aucune session active</h3><p class="muted">Aucun client n’est connecté au VPN pour le moment.</p></div>'}<p class="small muted">Données remontées par X-Net et sing-box en temps réel.</p></div>`;
-}
-async function servers(){
-  const rows=await api('admin/servers');
-  $('view').innerHTML=`<div class="card"><h2>Nœuds VPN configurés</h2>${rows.map(s=>`<div class="row"><div><strong>${esc(s.name||s.id)}</strong><div class="small muted">ID inbound : ${esc(s.id)}</div></div><span class="pill ${s.published?'ok':'bad'}">${s.published?'Configuré':'Indisponible'}</span></div>`).join('')||'<div class="empty-state"><h3>Aucun nœud configuré</h3><p class="muted">Aucun inbound n’est configuré. Les ventes restent bloquées tant que le VPN n’est pas relié.</p></div>'}<p class="small muted">L’état live de sing-box est fourni par les compteurs et sessions X-Net ; aucun état fixe n’est présenté comme opérationnel.</p></div>`;
-}
-const AUDIT_LABELS={
-  login:'Connexion',logout:'Déconnexion',create_reseller:'Revendeur créé',allocate_stock:'Stock attribué',
-  suspend:'Forfait suspendu',resume:'Forfait réactivé',delete:'Forfait révoqué',activate_plan:'Forfait activé',
-  select_plan:'Forfait sélectionné',signout:'Déconnexion de l’appareil',
-  iphone_file_created:'Fichier iPhone généré',iphone_file_failed:'Échec du fichier iPhone',iphone_file_pending:'Fichier iPhone en attente'
-};
-async function audit(){
-  const rows=await api('admin/audit');
-  const body=rows.map(r=>{
-    const actionLabel=AUDIT_LABELS[r.action]||r.action;
-    const resultTone=r.result==='ok'?'ok':(r.result==='failed'?'bad':(r.result==='pending'?'warn':''));
-    const resultLabel=r.result==='ok'?'OK':(r.result==='failed'?'Échec':(r.result==='pending'?'En attente':r.result));
-    const search=esc(`${r.actor||''} ${actionLabel||''} ${r.action||''} ${r.target||''} ${r.detail||''}`.toLowerCase());
-    return `<tr class="audit-row" data-search="${search}"><td>${date(r.created_at)}</td><td>${esc(r.actor)}</td><td>${esc(actionLabel)}</td><td>${esc(r.target)}</td><td><span class="pill ${resultTone}">${esc(resultLabel)}</span></td><td>${esc(r.detail||'—')}</td></tr>`;
-  }).join('');
-  $('view').innerHTML=`<div class="card"><div class="top"><h2>Journal d’audit</h2><input id="auditSearch" class="search-field" placeholder="Acteur, action, cible…" oninput="filterAudit()" aria-label="Rechercher dans le journal"></div>${rows.length?`<div class="scroll"><table><thead><tr><th>Date</th><th>Acteur</th><th>Action</th><th>Cible</th><th>Résultat</th><th>Détail</th></tr></thead><tbody>${body}</tbody></table></div><p id="auditNoResults" class="muted hidden">Aucun événement ne correspond à ta recherche.</p>`:'<div class="empty-state"><h3>Aucun événement</h3><p class="muted">Les actions des revendeurs et de l’administration apparaîtront ici.</p></div>'}</div>`;
-}
-function filterAudit(){
-  const query=($('auditSearch')?.value||'').toLowerCase();
-  let visible=0;
-  document.querySelectorAll('.audit-row').forEach(row=>{const show=row.dataset.search.includes(query);row.hidden=!show;if(show)visible+=1});
-  const noResults=$('auditNoResults');if(noResults)noResults.classList.toggle('hidden',visible!==0);
-}
-</script></body></html>
+async function createAccount(button){button.disabled=true;const original=button.textContent;button.textContent='Création…';try{await api('admin/resellers','POST',{username:$('ru').value.trim(),password:$('rp').value,gigabytes:Number($('rg').value),role:$('rr').value});toast('Compte créé.','success');await accounts()}catch(error){$('accMsg').innerHTML=msg(error.message);button.disabled=false;button.textContent=original}}
+async function accountAction(id,actionName,button){try{await api('admin/resellers/action','POST',{id,action:actionName});toast('Compte mis à jour.','success');await accounts()}catch(error){toast(error.message,'error')}}
+async function accountStock(id,button){const value=prompt('Nouveau stock disponible (Go) :');if(value===null)return;const gbValue=parseFloat(value);if(isNaN(gbValue)||gbValue<0){toast('Quantité invalide.','error');return}try{await api('admin/resellers/action','POST',{id,action:'set-stock',gigabytes:gbValue});toast('Stock mis à jour.','success');await accounts()}catch(error){toast(error.message,'error')}}
+async function accountNotify(id,button){const message=prompt('Message pour ce compte :');if(!message)return;try{await api('admin/resellers/action','POST',{id,action:'notify',message});toast('Notification enregistrée.','success')}catch(error){toast(error.message,'error')}}
+async function accountDelete(id,button){const ok=await confirmDialog('Supprimer ce compte ?','Le compte sera désactivé et supprimé côté panel si possible.','Supprimer');if(!ok)return;await accountAction(id,'delete',button)}
+function panelClientRow(c){const search=esc(`${c.name||''} ${c.id||''} ${c.owner||''} ${c.status||''}`.toLowerCase());const tone=String(c.status||'').toLowerCase()==='active'?'ok':(String(c.status||'').toLowerCase()==='disabled'?'warn':'bad');return `<article class="line-row panel-client" data-search="${search}"><div class="line-main"><strong>${esc(c.name||c.id)}</strong><div class="sub">Créateur : ${esc(c.creator||c.owner||'—')}</div><div class="sub">Créé le ${date(c.createdAt)} · ${esc(c.inbound||'')}</div></div><div>${meterHTML(c.used,c.quota,c.unlimited)}<div class="sub muted">Expiration : ${date(c.expires)}</div></div><div><span class="pill ${tone}">${esc(c.status||'—')}</span></div><div class="actions"><button class="btn outline small" onclick="panelClientAction('${esc(c.inbound)}','${esc(c.id)}','toggle',this)">Suspendre / Réactiver</button><button class="btn outline small" onclick="panelClientAction('${esc(c.inbound)}','${esc(c.id)}','renew',this)">Renouveler</button><button class="btn danger small" onclick="panelClientDelete('${esc(c.inbound)}','${esc(c.id)}',this)">Supprimer</button></div></article>`}
+async function panelData(){const d=await api('panel/data');const clients=(d.clients||[]).map(panelClientRow).join('');$('view').innerHTML=`<div class="card"><div class="top-row"><h2>Clients du panel</h2><button class="btn outline" type="button" onclick="tab(activeTab)">Actualiser</button></div><input id="search" class="search-field" placeholder="Nom, identifiant, créateur, statut" oninput="filterRows()" aria-label="Rechercher"><div>${clients||'<div class="empty-state"><h3>Aucun client</h3></div>'}</div><p id="noResults" class="muted hidden">Aucun client ne correspond.</p></div>`}
+async function panelClientAction(inbound,id,actionName,button){try{await api('panel/client','POST',{inbound,id,action:actionName});toast('Action enregistrée.','success');await panelData()}catch(error){toast(error.message,'error')}}
+async function panelClientDelete(inbound,id,button){const ok=await confirmDialog('Supprimer ce client du panel ?','Cette suppression est définitive côté panel.','Supprimer');if(!ok)return;await panelClientAction(inbound,id,'delete',button)}
+async function sessions(){const rows=await api('admin/sessions');$('view').innerHTML=`<div class="card"><h2>Sessions</h2>${rows.length?rows.map(r=>`<div class="line-row"><div class="line-main"><strong>${esc(r.customerName||'Client')}</strong><div class="sub">${esc(r.deviceCode||'')} · ${esc(r.planName||'')}</div></div><div><div class="meter"><i style="width:${Math.min(100,(Number(r.activeSessions||0))*25)}%"></i></div><div class="meter-label"><span>${Number(r.activeSessions||0)} session(s)</span></div></div><div></div><div></div></div>`).join(''):'<div class="empty-state"><h3>Aucune session active</h3></div>'}</div>`}
+async function servers(){const rows=await api('admin/servers');$('view').innerHTML=`<div class="card"><h2>Connexion</h2>${rows.map(s=>`<div class="line-row"><div class="line-main"><strong>${esc(s.name||s.id)}</strong><div class="sub">${esc(s.id||'')}</div></div><div></div><div><span class="pill ${s.published?'ok':'bad'}">${s.published?'Configurée':'Indisponible'}</span></div><div></div></div>`).join('')}</div>`}
+async function audit(){const rows=await api('admin/audit');$('view').innerHTML=`<div class="card"><div class="top-row"><h2>Audit</h2><button class="btn outline" type="button" onclick="tab(activeTab)">Actualiser</button></div><div class="scroll"><table><thead><tr><th>Date</th><th>Acteur</th><th>Action</th><th>Cible</th><th>Résultat</th><th>Détail</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${date(r.created_at)}</td><td>${esc(r.actor)}</td><td>${esc(r.action)}</td><td>${esc(r.target)}</td><td>${esc(r.result)}</td><td>${esc(r.detail||'—')}</td></tr>`).join('')}</tbody></table></div></div>`}
+
+</script>
+</body></html>
