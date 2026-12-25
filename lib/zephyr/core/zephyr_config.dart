@@ -2,8 +2,8 @@
 class ZephyrConfig {
   ZephyrConfig._();
 
-  /// URL WhatsApp du support. Vide tant qu’aucun contact n’est configuré.
-  static const String supportWhatsApp = '';
+  /// URL WhatsApp du support officiel Zéphyr (+237 697 85 11 40).
+  static const String supportWhatsApp = 'https://wa.me/237697851140';
 
   /// Base de l'API Zéphyr réelle (zephyr_api.py, lot 2).
   ///
