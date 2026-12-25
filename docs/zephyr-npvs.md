@@ -20,9 +20,9 @@ La route utilise `xnet_client_id` pour `XNET.config_link`, jamais l’identifian
 
 `NPV_CREATOR_API_KEY` est un secret serveur. Il ne doit figurer ni dans Git, ni dans l’APK, ni dans le code web, ni dans les journaux. La route répond avec une erreur `creator_unavailable` avant toute création de forfait si cette variable n’est pas définie.
 
-Le code versionné a été poussé sur `dev`. Il n’a pas encore été déployé sur le VPS. La clé Creator n’est pas configurée sur le VPS et aucun appel réel au Creator API n’a été effectué. La génération NPVS v6 en production n’est donc pas activée. La clé précédemment envoyée dans un message ordinaire doit être considérée comme exposée et remplacée avant usage en production.
+Le commit `8908122e` a été poussé sur `dev` et déployé sur le VPS dans `/opt/zephyr-api/zephyr_api.py`; seul `zephyr-api.service` a été redémarré. Une sauvegarde horodatée de la source, de l’environnement, de l’unité systemd et de la base SQLite, avec procédure de rollback, a été créée sous `/opt/zephyr-api/rollback-20261225T140439Z-pre-idempotency`. Le service est actif et la table `iphone_requests` existe. Le test de pré-vérification avec le revendeur dédié a renvoyé `503 creator_unavailable` avant création de forfait, car `NPV_CREATOR_API_KEY` n’est pas configurée. Aucun appel Creator ni appel de vente X-Net n’a été effectué; la génération NPVS v6 reste donc indisponible en production. La clé précédemment envoyée dans un message ordinaire doit être considérée comme exposée et remplacée avant usage en production.
 
-Avant le déploiement, sauvegarder la source active et la configuration avec un nom horodaté, préparer le retour arrière, puis redémarrer uniquement le service Zéphyr. Aucun changement à SSH, Nexode ou Iris n’est inclus.
+Le déploiement décrit ci-dessus a été réalisé après sauvegarde et préparation du retour arrière. Une clé SSH Ed25519 dédiée a été installée pour `root`; l’ancienne liste `authorized_keys` a été sauvegardée et la reconnexion par clé a été testée. Aucun paramètre SSH, Nexode ou Iris n’a été modifié.
 
 ## Tests et limites connues
 
@@ -30,4 +30,4 @@ Les tests serveur emploient un faux X-Net et une réponse Creator simulée. Ils 
 
 Chaque demande de génération inclut une clé d’idempotence aléatoire liée au compte vendeur et à une empreinte des champs de vente. Une répétition identique après succès renvoie le même résultat sans créer un autre forfait; réutiliser cette clé avec des champs différents répond `409 idempotency_conflict`. Une demande déjà marquée `pending` répond `409 request_in_progress` et ne doit pas être relancée avec une nouvelle clé avant vérification de l’audit et des forfaits. Les erreurs définitives sont conservées pour cette clé; une nouvelle tentative volontaire utilise une nouvelle clé. Après un arrêt brutal du processus en plein traitement, le statut `pending` demande une vérification manuelle de l’audit avant toute action.
 
-Aucun import de fichier dans l’application NPV Tunnel sur un iPhone réel n’a été effectué. La validation iOS ne pourra être annoncée qu’après configuration sécurisée de la clé, sauvegarde et déploiement contrôlé du service, puis import et essai sur iPhone.
+Aucun appel Creator réel, aucun essai de vente X-Net réel et aucun import de fichier dans l’application NPV Tunnel sur un iPhone réel n’ont été effectués. La validation iOS devra attendre une nouvelle clé Creator fournie par un canal sécurisé, puis un essai contrôlé avec le compte vendeur et le client dédiés.

@@ -59,9 +59,9 @@ Ces commandes n’appellent pas le Creator API et ne consomment pas son quota. E
 
 ## État de la génération réelle
 
-Le code du parcours NPVS v6 est sur GitHub, branche `dev`. Il n’est pas encore déployé sur le VPS. `NPV_CREATOR_API_KEY` n’est pas configurée sur le service Zéphyr. La route de génération réelle ne peut donc pas encore produire un fichier sur le VPS. Tant que le service n’est pas déployé et configuré, ne lancez pas une vente iPhone de production.
+Le commit `8908122e` du parcours NPVS v6 est sur GitHub, branche `dev`, et le backend a été déployé sous `/opt/zephyr-api/zephyr_api.py`. Le service `zephyr-api.service` est actif et sa table d’idempotence a été créée. Le test de pré-vérification sur le VPS, avec le revendeur dédié, a confirmé la réponse `503 creator_unavailable` avant création d’un forfait, car `NPV_CREATOR_API_KEY` n’est pas configurée. La génération réelle ne peut donc pas encore produire un fichier.
 
-Avant le déploiement, sauvegarder la source active et sa configuration avec un horodatage, documenter le retour arrière, puis mettre à jour et redémarrer uniquement le service Zéphyr. La clé Creator doit être remplacée avant usage en production, car la valeur précédente a été transmise dans un message ordinaire. Ne mettez jamais cette clé dans Git, l’APK ou le navigateur.
+La sauvegarde source/configuration/base SQLite et la procédure de rollback sont dans `/opt/zephyr-api/rollback-20261225T140439Z-pre-idempotency`. Seul le service Zéphyr a été redémarré. La clé Creator doit être remplacée avant usage en production, car l’ancienne valeur a été exposée dans un message ordinaire. Ne mettez jamais cette clé dans Git, l’APK ou le navigateur.
 
 ## Tester le parcours officiel sur iPhone après déploiement
 
@@ -76,4 +76,4 @@ N’utilisez pas de clé privée dans le formulaire vendeur et ne transmettez pa
 
 ## Résultat de validation connu
 
-Les tests simulés du client Flutter avaient réussi. Le banc serveur a été complété pour couvrir Creator, X-Net, le v6 et la compensation. Aucun fichier généré par un appel réel au Creator API ni aucun import iPhone réel n’a été validé à ce stade.
+Validation réalisée : 21 tests serveur simulés et 4 tests Flutter ciblés réussis; test VPS de pré-vérification réussi en échec fermé (`creator_unavailable`) sans création de client ou forfait. Aucun appel réel Creator, aucune vente ou configuration X-Net réelle, aucun fichier NPVS réel et aucun import iPhone réel n’ont été réalisés.
