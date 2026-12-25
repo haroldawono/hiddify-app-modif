@@ -4,11 +4,7 @@ import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 
 /// Barre fixe en bas : compteur de coupures involontaires + icône d'info.
 class HomeBottomBar extends StatelessWidget {
-  const HomeBottomBar({
-    required this.count,
-    required this.onInfoPressed,
-    super.key,
-  });
+  const HomeBottomBar({required this.count, required this.onInfoPressed, super.key});
 
   final int count;
   final VoidCallback onInfoPressed;
@@ -23,11 +19,20 @@ class HomeBottomBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Text(
-            'Coupures involontaires : $count',
-            style: const TextStyle(fontFamily: 'Sora', fontSize: 14, fontWeight: FontWeight.w600, color: ZColors.textSecondary),
+          Expanded(
+            child: Text(
+              'Coupures involontaires : $count',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontFamily: 'Sora',
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: ZColors.textSecondary,
+              ),
+            ),
           ),
-          const Spacer(),
+          const SizedBox(width: 8),
           InkWell(
             onTap: onInfoPressed,
             borderRadius: BorderRadius.circular(24),

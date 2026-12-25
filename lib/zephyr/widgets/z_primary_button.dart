@@ -63,6 +63,8 @@ class ZPrimaryButton extends StatelessWidget {
                   ? Icon(Icons.check_rounded, size: 28, color: ZColors.bg0, semanticLabel: successLabel)
                   : Text(
                       label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontFamily: 'Sora',
                         fontSize: 16,

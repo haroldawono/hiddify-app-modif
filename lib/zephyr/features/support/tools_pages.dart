@@ -17,7 +17,10 @@ class _DiagnosticPageState extends State<DiagnosticPage> {
 
   void start() {
     timer?.cancel();
-    setState(() { seconds = 0; done = false; });
+    setState(() {
+      seconds = 0;
+      done = false;
+    });
     timer = Timer.periodic(const Duration(seconds: 1), (t) {
       setState(() => done = ++seconds >= 10);
       if (done) t.cancel();
@@ -34,18 +37,34 @@ class _DiagnosticPageState extends State<DiagnosticPage> {
   Widget build(BuildContext context) {
     const latency = 310, speed = 2.4; // Mesures simulées.
     final running = timer?.isActive ?? false;
-    return SupportScaffold(title: 'Tester ma connexion', children: [
-      const Padding(padding: EdgeInsets.only(bottom: 16), child: Text('Démonstration : les valeurs sont simulées.', style: TextStyle(color: muted))),
-      if (running) LinearProgressIndicator(value: seconds / 10),
-      if (done)
-        Section(children: [
-          ListTile(title: const Text('Latence'), trailing: const Text('$latency ms'), subtitle: Text(latencyAdvice(latency) ?? 'Correcte.')),
-          ListTile(title: const Text('Débit'), trailing: const Text('$speed Mbit/s'), subtitle: Text(speedVerdict(speed))),
-          const ListTile(title: Text('Serveur'), trailing: Text('Joignable')),
-        ]),
-      const SizedBox(height: 16),
-      FilledButton(onPressed: running ? null : start, child: Text(running ? 'Mesure en cours…' : 'Lancer le test')),
-    ]);
+    return SupportScaffold(
+      title: 'Tester ma connexion',
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(bottom: 16),
+          child: Text('Démonstration : les valeurs sont simulées.', style: TextStyle(color: muted)),
+        ),
+        if (running) LinearProgressIndicator(value: seconds / 10),
+        if (done)
+          Section(
+            children: [
+              ListTile(
+                title: const Text('Latence'),
+                trailing: const Text('$latency ms'),
+                subtitle: Text(latencyAdvice(latency) ?? 'Correcte.', maxLines: 2, overflow: TextOverflow.ellipsis),
+              ),
+              ListTile(
+                title: const Text('Débit'),
+                trailing: const Text('$speed Mbit/s'),
+                subtitle: Text(speedVerdict(speed), maxLines: 2, overflow: TextOverflow.ellipsis),
+              ),
+              const ListTile(title: Text('Serveur'), trailing: Text('Joignable')),
+            ],
+          ),
+        const SizedBox(height: 16),
+        FilledButton(onPressed: running ? null : start, child: Text(running ? 'Mesure en cours…' : 'Lancer le test')),
+      ],
+    );
   }
 }
 
@@ -71,41 +90,83 @@ class _UsagePageState extends State<UsagePage> {
   @override
   Widget build(BuildContext context) {
     final max = days.reduce((a, b) => a > b ? a : b);
-    return SupportScaffold(title: 'Ma consommation', children: [
-      SegmentedButton<bool>(
-        segments: const [ButtonSegment(value: false, label: Text('Par jour')), ButtonSegment(value: true, label: Text('Par application'))],
-        selected: {byApp},
-        onSelectionChanged: (s) => setState(() => byApp = s.first),
-      ),
-      const SizedBox(height: 16),
-      if (byApp)
-        const Section(children: [ListTile(
-          contentPadding: EdgeInsets.all(16),
-          leading: Icon(Icons.apps),
-          title: Text('Bientôt disponible'),
-          subtitle: Text("Il faudra autoriser « Accès aux données d'utilisation » pour voir quelles applis consomment le plus."),
-        )])
-      else
-        Section(title: '7 derniers jours (simulé)', children: [
-          for (final (i, gb) in days.indexed)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Row(children: [
-                SizedBox(width: 44, child: Text(i == 6 ? 'Auj.' : 'J-${6 - i}', style: const TextStyle(color: muted))),
-                Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: gb / max, minHeight: 8))),
-                SizedBox(width: 60, child: Text('${gb.toStringAsFixed(1).replaceAll(".", ",")} Go', textAlign: TextAlign.end)),
-              ]),
+    return SupportScaffold(
+      title: 'Ma consommation',
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) => SizedBox(
+            width: constraints.maxWidth,
+            child: SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: Text('Par jour', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                ButtonSegment(
+                  value: true,
+                  label: Text('Par application', maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+              ],
+              selected: {byApp},
+              onSelectionChanged: (s) => setState(() => byApp = s.first),
             ),
-        ]),
-      Section(children: [SwitchListTile(
-        value: saver,
-        title: const Text('🍃 Économie de données'),
-        subtitle: const Text('Limite la vitesse : la vidéo passe en qualité réduite et consomme beaucoup moins. (Choix enregistré, pas encore appliqué.)'),
-        onChanged: (v) async {
-          setState(() => saver = v);
-          await (await SharedPreferences.getInstance()).setBool(key, v);
-        },
-      )]),
-    ]);
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (byApp)
+          const Section(
+            children: [
+              ListTile(
+                contentPadding: EdgeInsets.all(16),
+                leading: Icon(Icons.apps),
+                title: Text('Bientôt disponible'),
+                subtitle: Text(
+                  "Il faudra autoriser « Accès aux données d'utilisation » pour voir quelles applis consomment le plus.",
+                ),
+              ),
+            ],
+          )
+        else
+          Section(
+            title: '7 derniers jours (simulé)',
+            children: [
+              for (final (i, gb) in days.indexed)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 44,
+                        child: Text(i == 6 ? 'Auj.' : 'J-${6 - i}', style: const TextStyle(color: muted)),
+                      ),
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(value: gb / max, minHeight: 8),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 60,
+                        child: Text('${gb.toStringAsFixed(1).replaceAll(".", ",")} Go', textAlign: TextAlign.end),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        Section(
+          children: [
+            SwitchListTile(
+              value: saver,
+              title: const Text('🍃 Économie de données'),
+              subtitle: const Text(
+                'Limite la vitesse : la vidéo passe en qualité réduite et consomme beaucoup moins. (Choix enregistré, pas encore appliqué.)',
+              ),
+              onChanged: (v) async {
+                setState(() => saver = v);
+                await (await SharedPreferences.getInstance()).setBool(key, v);
+              },
+            ),
+          ],
+        ),
+      ],
+    );
   }
 }

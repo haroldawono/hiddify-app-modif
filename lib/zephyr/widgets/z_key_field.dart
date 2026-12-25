@@ -24,6 +24,9 @@ class ZKeyField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final borderColor = hasError ? ZColors.error : ZColors.accent;
+    // Police réduite sur très petit écran : la clé complète reste lisible
+    // sans déborder du champ.
+    final fontSize = MediaQuery.sizeOf(context).width < 340 ? 18.0 : 24.0;
     return TextField(
       controller: controller,
       focusNode: focusNode,
@@ -36,9 +39,9 @@ class ZKeyField extends StatelessWidget {
       onSubmitted: onSubmitted,
       inputFormatters: const [LicenseKeyTextInputFormatter()],
       maxLines: 1,
-      style: const TextStyle(
+      style: TextStyle(
         fontFamily: 'Sora',
-        fontSize: 24,
+        fontSize: fontSize,
         fontWeight: FontWeight.w600,
         letterSpacing: 1.2,
         fontFeatures: [FontFeature.tabularFigures()],
@@ -48,9 +51,9 @@ class ZKeyField extends StatelessWidget {
       textAlign: TextAlign.center,
       decoration: InputDecoration(
         hintText: hintText,
-        hintStyle: const TextStyle(
+        hintStyle: TextStyle(
           fontFamily: 'Sora',
-          fontSize: 22,
+          fontSize: fontSize > 20 ? 18 : 14,
           fontWeight: FontWeight.w500,
           letterSpacing: 1,
           color: Color(0x739FB2D6),

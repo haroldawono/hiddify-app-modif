@@ -1,3 +1,4 @@
+import 'package:hiddify/zephyr/core/zephyr_responsive.dart';
 import 'package:material_ui/material_ui.dart';
 
 const muted = Color(0xFF9FB2D6);
@@ -12,17 +13,38 @@ class SupportScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: const BoxDecoration(
-      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF020309), Color(0xFF0A1330)]),
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFF020309), Color(0xFF0A1330)],
+      ),
     ),
     child: Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: !showBar ? null : AppBar(backgroundColor: Colors.transparent, elevation: 0, title: Text(title, style: const TextStyle(fontFamily: 'Sora', fontSize: 20, fontWeight: FontWeight.w700))),
+      appBar: !showBar
+          ? null
+          : AppBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              title: Text(
+                title,
+                style: const TextStyle(fontFamily: 'Sora', fontSize: 20, fontWeight: FontWeight.w700),
+              ),
+            ),
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: children),
+            constraints: BoxConstraints(maxWidth: ZephyrResponsive.maxContentWidth),
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                ZephyrResponsive.horizontalPadding(context),
+                8,
+                ZephyrResponsive.horizontalPadding(context),
+                32,
+              ),
+              children: children,
+            ),
           ),
         ),
       ),
@@ -39,15 +61,28 @@ class Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 20),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (title != null) Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 8), child: Text(title!, style: const TextStyle(color: muted, fontWeight: FontWeight.w600))),
-      Material(
-        color: const Color(0xFF10121C),
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0x14FFFFFF))),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-      ),
-    ]),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (title != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            child: Text(
+              title!,
+              style: const TextStyle(color: muted, fontWeight: FontWeight.w600),
+            ),
+          ),
+        Material(
+          color: const Color(0xFF10121C),
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: Color(0x14FFFFFF)),
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+        ),
+      ],
+    ),
   );
 }
 

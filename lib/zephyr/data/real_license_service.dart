@@ -19,12 +19,9 @@ import 'package:hiddify/zephyr/domain/activation_services.dart';
 ///    ZephyrSessionRepository n'est pas branché sur un stockage (prévu P7).
 ///    Tant que ce n'est pas fait, fermer l'app = devoir se réactiver.
 class RealLicenseService implements LicenseService {
-  RealLicenseService({
-    required ZephyrApiClient client,
-    required DeviceIdentity deviceIdentity,
-    required this.onProfile,
-  }) : _client = client,
-       _deviceIdentity = deviceIdentity;
+  RealLicenseService({required ZephyrApiClient client, required DeviceIdentity deviceIdentity, required this.onProfile})
+    : _client = client,
+      _deviceIdentity = deviceIdentity;
 
   final ZephyrApiClient _client;
 
@@ -42,10 +39,7 @@ class RealLicenseService implements LicenseService {
     _client.setDeviceCode(deviceCode);
 
     try {
-      final json = await _client.post(
-        '/v1/activate',
-        body: {'key': licenseKey, 'deviceCode': deviceCode},
-      );
+      final json = await _client.post('/v1/activate', body: {'key': licenseKey, 'deviceCode': deviceCode});
       final session = _sessionFromJson(json);
       _ticket = session.ticket;
       final link = json['connectionProfile'];

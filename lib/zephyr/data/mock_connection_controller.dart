@@ -16,8 +16,7 @@ import 'package:hiddify/features/connection/model/connection_failure.dart';
 /// l'utilisateur soit en cours. Il revient à 0 à chaque nouvel appui sur
 /// Connecter. Il n'est pas persisté.
 class MockConnectionController implements ConnectionController {
-  MockConnectionController({DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+  MockConnectionController({DateTime Function()? clock}) : _clock = clock ?? DateTime.now;
 
   final DateTime Function() _clock;
   final _statusController = StreamController<ConnectionStatus>.broadcast();
@@ -36,12 +35,11 @@ class MockConnectionController implements ConnectionController {
   ConnectionStatus get status => _status;
 
   @override
-  Stream<ConnectionStatus> get statusStream =>
-      Stream<ConnectionStatus>.multi((output) {
-        final subscription = _statusController.stream.listen(output.add);
-        output.add(_status);
-        output.onCancel = subscription.cancel;
-      });
+  Stream<ConnectionStatus> get statusStream => Stream<ConnectionStatus>.multi((output) {
+    final subscription = _statusController.stream.listen(output.add);
+    output.add(_status);
+    output.onCancel = subscription.cancel;
+  });
 
   @override
   Stream<int> get unintentionalDisconnections => _disconnectsController.stream;

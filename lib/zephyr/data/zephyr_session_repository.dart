@@ -121,9 +121,7 @@ class ZephyrSessionRepository {
   // ── Serialisation ──────────────────────────────────────────────
 
   Map<String, dynamic> _sessionToJson(ZephyrSession s) {
-    final data = <String, dynamic>{
-      'status': s.status.name,
-    };
+    final data = <String, dynamic>{'status': s.status.name};
     if (s.reason != null) data['reason'] = s.reason!.name;
     if (s.userId != null) data['userId'] = s.userId;
     if (s.sessionId != null) data['sessionId'] = s.sessionId;
@@ -140,12 +138,16 @@ class ZephyrSessionRepository {
     );
     return ZephyrSession(
       status: status,
-      reason: m['reason'] != null ? BlockReason.values.firstWhere((e) => e.name == m['reason'], orElse: () => BlockReason.sessionRequired) : null,
+      reason: m['reason'] != null
+          ? BlockReason.values.firstWhere((e) => e.name == m['reason'], orElse: () => BlockReason.sessionRequired)
+          : null,
       userId: m['userId'] as String?,
       sessionId: m['sessionId'] as String?,
       ticket: m['ticket'] as String?,
       ticketExpiresAt: m['ticketExpiresAt'] != null ? DateTime.tryParse(m['ticketExpiresAt'] as String) : null,
-      licenseSession: m['licenseSession'] != null ? _licenseSessionFromJson(m['licenseSession'] as Map<String, dynamic>) : null,
+      licenseSession: m['licenseSession'] != null
+          ? _licenseSessionFromJson(m['licenseSession'] as Map<String, dynamic>)
+          : null,
     );
   }
 
@@ -165,7 +167,9 @@ class ZephyrSessionRepository {
       userId: m['userId'] as String? ?? '',
       sessionId: m['sessionId'] as String? ?? '',
       ticket: m['ticket'] as String? ?? '',
-      ticketExpiresAt: DateTime.tryParse(m['ticketExpiresAt'] as String? ?? '') ?? DateTime.now().toUtc().add(const Duration(days: 30)),
+      ticketExpiresAt:
+          DateTime.tryParse(m['ticketExpiresAt'] as String? ?? '') ??
+          DateTime.now().toUtc().add(const Duration(days: 30)),
       activeKey: m['activeKey'] as String? ?? '',
       plans: (m['plans'] as List? ?? const []).map((e) => _planSnapshotFromJson(e as Map<String, dynamic>)).toList(),
     );

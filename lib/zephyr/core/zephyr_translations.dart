@@ -62,19 +62,24 @@ class Errors {
 
 class Blocked {
   const Blocked();
-  String get expiredTitle => 'Forfait expiré';
-  String get expiredMessage => 'Votre forfait a expiré.';
-  String get quotaTitle => 'Quota épuisé';
-  String get quotaMessage => 'Votre quota de données est épuisé.';
+  // Textes alignés sur assets/translations/fr.i18n.json (pages.blocked) :
+  // ce stub synchrone est utilisé par les écrans home/blocked/splash/about/
+  // settings/gallery, les textes doivent rester identiques aux traductions
+  // officielles pour ne pas afficher deux vocabulaires différents selon
+  // l'écran (activation utilise slang, ces écrans utilisent ce stub).
+  String get expiredTitle => 'Ton forfait est terminé';
+  String get expiredMessage => 'Renouvelle ta licence pour te reconnecter.';
+  String get quotaTitle => 'Tes données sont épuisées';
+  String get quotaMessage => 'Ton quota est atteint. Renouvelle ta licence pour continuer.';
   String get suspendedTitle => 'Accès suspendu';
-  String get suspendedMessage => 'Votre accès est suspendu.';
-  String get revokedTitle => 'Accès révoqué';
-  String get revokedMessage => 'Votre accès a été révoqué.';
-  String get deviceTitle => 'Appareil';
-  String get deviceMessage => 'Problème avec cet appareil.';
-  String get defaultTitle => 'Accès bloqué';
-  String get defaultMessage => 'Votre accès est bloqué.';
-  String get newKey => 'Nouvelle clé';
+  String get suspendedMessage => 'Ta licence est suspendue. Contacte le support.';
+  String get revokedTitle => 'Licence retirée';
+  String get revokedMessage => 'Cette licence n’est plus valide sur ce téléphone.';
+  String get deviceTitle => 'Licence utilisée sur un autre téléphone';
+  String get deviceMessage => 'Cette clé est maintenant liée à un autre téléphone.';
+  String get defaultTitle => 'Accès indisponible';
+  String get defaultMessage => 'Vérifie ta licence pour continuer.';
+  String get newKey => 'Saisir une nouvelle clé';
   String get contactSupport => 'Contacter le support';
 }
 
@@ -89,7 +94,8 @@ class Home {
   String get disconnecting => 'Déconnexion…';
   String get error => 'Erreur';
   String get errorRetry => 'Réessayer';
-  String get tapToConnect => 'Appuyez pour vous connecter';
+  // Aligné sur fr.i18n.json (pages.home.tapToConnect).
+  String get tapToConnect => 'Touche pour te connecter';
   String get tunnelActive => 'Tunnel actif';
   String get tunnelInactive => 'Tunnel inactif';
   String get donneesIllimite => 'Illimité';

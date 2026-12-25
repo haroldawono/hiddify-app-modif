@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:hiddify/zephyr/core/zephyr_responsive.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/core/zephyr_translations.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
@@ -43,18 +44,25 @@ class _SplashPageState extends ConsumerState<SplashPage> {
     return Scaffold(
       body: ZGradientBackground(
         child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ZLogoMark(size: 100, onAnimationComplete: _redirectAccordingToSession),
-              const SizedBox(height: 24),
-              Text(
-                t.common.appTitle,
-                style: Theme.of(
-                  context,
-                ).textTheme.displayMedium?.copyWith(color: ZColors.text, fontWeight: FontWeight.w600),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.symmetric(horizontal: ZephyrResponsive.horizontalPadding(context), vertical: 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: ZephyrResponsive.maxContentWidth),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ZLogoMark(size: 100, onAnimationComplete: _redirectAccordingToSession),
+                  const SizedBox(height: 24),
+                  Text(
+                    t.common.appTitle,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.displayMedium?.copyWith(color: ZColors.text, fontWeight: FontWeight.w600),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

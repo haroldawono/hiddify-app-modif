@@ -9,6 +9,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import 'package:hiddify/zephyr/core/connection_controller.dart';
 import 'package:hiddify/zephyr/core/format.dart';
+import 'package:hiddify/zephyr/core/zephyr_responsive.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/core/zephyr_translations.dart';
 import 'package:hiddify/zephyr/data/activation_service_providers.dart';
@@ -55,9 +56,7 @@ class HomePage extends HookConsumerWidget {
     useEffect(() {
       void handle(AppLifecycleState state) {
         final wasVisible = visible.value;
-        visible.value =
-            state == AppLifecycleState.resumed ||
-            state == AppLifecycleState.inactive;
+        visible.value = state == AppLifecycleState.resumed || state == AppLifecycleState.inactive;
         if (!wasVisible && visible.value) _refreshPlan(ref);
       }
 
@@ -93,8 +92,9 @@ class HomePage extends HookConsumerWidget {
     final disconnectCount = disconnectsAsync.value ?? 0;
     final simulatedUsageBytes = usageAsync.value ?? 0;
 
-    final isNarrow = MediaQuery.of(context).size.width < 360;
-    final buttonSize = isNarrow ? 176.0 : 220.0;
+    // Taille bornée par la largeur réelle : plus de débordement sur petit
+    // écran, bouton toujours dans l'écran sur grand écran.
+    final buttonSize = ZephyrResponsive.connectionButtonSize(context);
 
     Duration? connectionDuration;
     if (controller.connectedAt != null &&
@@ -199,9 +199,7 @@ class HomePage extends HookConsumerWidget {
                         ),
                         const SizedBox(height: 16),
                         ZStatusChip(
-                          label: _isCoreRunning(status)
-                              ? tr.pages.home.tunnelActive
-                              : tr.pages.home.tunnelInactive,
+                          label: _isCoreRunning(status) ? tr.pages.home.tunnelActive : tr.pages.home.tunnelInactive,
                           active: _isCoreRunning(status),
                         ),
                         const SizedBox(height: 24),
@@ -236,31 +234,19 @@ class HomePage extends HookConsumerWidget {
           children: [
             Localizations(
               locale: Locale('fr', 'FR'),
-              delegates: [
-                GlobalMaterialLocalizations.delegate,
-                GlobalWidgetsLocalizations.delegate,
-              ],
+              delegates: [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate],
               child: PopupMenuButton<String>(
                 icon: const Icon(Icons.menu),
                 tooltip: 'Menu',
                 onSelected: (p) => context.push(p),
                 itemBuilder: (_) => const [
                   PopupMenuItem(value: '/account', child: Text('Mon compte')),
-                  PopupMenuItem(
-                    value: '/sharing',
-                    child: Text('Partage de connexion'),
-                  ),
-                  PopupMenuItem(
-                    value: '/support',
-                    child: Text('Service client'),
-                  ),
+                  PopupMenuItem(value: '/sharing', child: Text('Partage de connexion')),
+                  PopupMenuItem(value: '/support', child: Text('Service client')),
                 ],
               ),
             ),
-            HomeBottomBar(
-              count: disconnectCount,
-              onInfoPressed: () => _showCoupuresInfoSheet(context, tr),
-            ),
+            HomeBottomBar(count: disconnectCount, onInfoPressed: () => _showCoupuresInfoSheet(context, tr)),
           ],
         ),
       ),
@@ -271,21 +257,14 @@ class HomePage extends HookConsumerWidget {
     return Row(
       children: [
         GestureDetector(
-          onLongPress: kDebugMode
-              ? () => _showDebugMenu(context, ref, tr)
-              : null,
+          onLongPress: kDebugMode ? () => _showDebugMenu(context, ref, tr) : null,
           child: const ZLogoMark(size: 36),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
             tr.pages.home.title,
-            style: const TextStyle(
-              fontFamily: 'Sora',
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              color: ZColors.text,
-            ),
+            style: const TextStyle(fontFamily: 'Sora', fontSize: 20, fontWeight: FontWeight.w700, color: ZColors.text),
             overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -313,39 +292,26 @@ class HomePage extends HookConsumerWidget {
     required String expiryText,
     required bool timeWarning,
   }) {
-    final isNarrow = MediaQuery.of(context).size.width < 360;
+    final columns = ZephyrResponsive.gridColumns(context);
     final chips = <Widget>[
       HomeFormuleCard(
         planName: planName,
-        statusLabel: isActive
-            ? tr.pages.home.tunnelActive
-            : tr.pages.home.tunnelInactive,
+        statusLabel: isActive ? tr.pages.home.tunnelActive : tr.pages.home.tunnelInactive,
         isActive: isActive,
       ),
       HomeReseauCard(networkName: networkName, subtitle: 'Connexion stable'),
       HomeDonneesCard(
         remainingText: remainingText,
-        totalText: totalText.isEmpty
-            ? ''
-            : tr.pages.home.donneesSur.replaceAll('{total}', totalText),
+        totalText: totalText.isEmpty ? '' : tr.pages.home.donneesSur.replaceAll('{total}', totalText),
         progress: progress,
         isUnlimited: isUnlimited,
       ),
-      HomeTempsRestantCard(
-        remainingText: remainingTimeText,
-        expiryText: expiryText,
-        warning: timeWarning,
-      ),
+      HomeTempsRestantCard(remainingText: remainingTimeText, expiryText: expiryText, warning: timeWarning),
     ];
 
-    if (isNarrow) {
+    if (columns == 1) {
       return Column(
-        children: chips
-            .map(
-              (c) =>
-                  Padding(padding: const EdgeInsets.only(bottom: 12), child: c),
-            )
-            .toList(),
+        children: chips.map((c) => Padding(padding: const EdgeInsets.only(bottom: 12), child: c)).toList(),
       );
     }
     return GridView.count(
@@ -406,9 +372,7 @@ class HomePage extends HookConsumerWidget {
           children: [
             _debugTile(tr.pages.home.debugCoupureInvolontaire, () {
               Navigator.pop(context);
-              ref
-                  .read(connectionControllerProvider)
-                  .simulateUnintentionalDisconnect();
+              ref.read(connectionControllerProvider).simulateUnintentionalDisconnect();
             }),
             _debugTile(tr.pages.home.debugQuota, () {
               Navigator.pop(context);
@@ -441,13 +405,8 @@ class HomePage extends HookConsumerWidget {
     if (!session.hasValue || session.value?.licenseSession == null) return;
     final current = session.value!.licenseSession!;
     final first = current.plans.first;
-    final modifiedPlan = first.copyWith(
-      status: PlanStatus.quotaExhausted,
-      quotaUsedBytes: first.quotaTotalBytes ?? 0,
-    );
-    ref
-        .read(zephyrSessionRepositoryProvider)
-        .setActive(licenseSession: current.copyWith(plans: [modifiedPlan]));
+    final modifiedPlan = first.copyWith(status: PlanStatus.quotaExhausted, quotaUsedBytes: first.quotaTotalBytes ?? 0);
+    ref.read(zephyrSessionRepositoryProvider).setActive(licenseSession: current.copyWith(plans: [modifiedPlan]));
   }
 
   void _simulateExpiration(WidgetRef ref) {
@@ -459,16 +418,13 @@ class HomePage extends HookConsumerWidget {
       status: PlanStatus.expired,
       expiresAt: DateTime.now().subtract(const Duration(days: 1)),
     );
-    ref
-        .read(zephyrSessionRepositoryProvider)
-        .setActive(licenseSession: current.copyWith(plans: [modifiedPlan]));
+    ref.read(zephyrSessionRepositoryProvider).setActive(licenseSession: current.copyWith(plans: [modifiedPlan]));
   }
 
   void _showChangeKeyDialog(BuildContext context, WidgetRef ref) {
     showDialog(
       context: context,
-      builder: (context) =>
-          _ChangeKeyDialog(onKeySelected: (key) => _activateKey(ref, key)),
+      builder: (context) => _ChangeKeyDialog(onKeySelected: (key) => _activateKey(ref, key)),
     );
   }
 
@@ -476,9 +432,7 @@ class HomePage extends HookConsumerWidget {
     try {
       final service = await ref.read(licenseServiceProvider.future);
       final session = await service.activate(licenseKey);
-      ref
-          .read(zephyrSessionRepositoryProvider)
-          .setActive(licenseSession: session);
+      ref.read(zephyrSessionRepositoryProvider).setActive(licenseSession: session);
     } catch (_) {
       // Erreur d'activation : ignorée en mode debug.
     }
@@ -507,11 +461,7 @@ class HomePage extends HookConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Text(
                 tr.pages.home.infoCoupuresMessage,
-                style: TextStyle(
-                  fontSize: 15,
-                  color: ZColors.textSecondary,
-                  height: 1.5,
-                ),
+                style: TextStyle(fontSize: 15, color: ZColors.textSecondary, height: 1.5),
               ),
             ),
             const SizedBox(height: 24),
@@ -526,11 +476,7 @@ class _ChangeKeyDialog extends ConsumerWidget {
   const _ChangeKeyDialog({required this.onKeySelected});
   final ValueChanged<String> onKeySelected;
 
-  static const _testKeys = <String>[
-    'ACTV-TEST-0001',
-    'UNLM-TEST-0005',
-    'EXPR-TEST-0002',
-  ];
+  static const _testKeys = <String>['ACTV-TEST-0001', 'UNLM-TEST-0005', 'EXPR-TEST-0002'];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

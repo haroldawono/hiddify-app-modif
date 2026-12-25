@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/utils/uri_utils.dart';
 import 'package:hiddify/zephyr/core/zephyr_config.dart';
+import 'package:hiddify/zephyr/core/zephyr_responsive.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/data/activation_service_providers.dart';
 import 'package:hiddify/zephyr/data/iphone_file_service.dart';
@@ -258,109 +259,128 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
     final texts = ref.watch(translationsProvider).requireValue.pages.zephyrIphoneFile;
     return Scaffold(
       appBar: AppBar(title: Text(texts.title)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: ZColors.bg1,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: ZColors.accent.withValues(alpha: 0.25)),
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: ZephyrResponsive.maxContentWidth),
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              ZephyrResponsive.horizontalPadding(context),
+              16,
+              ZephyrResponsive.horizontalPadding(context),
+              32,
             ),
-            child: Text(texts.intro, style: const TextStyle(color: ZColors.textSecondary)),
-          ),
-          const SizedBox(height: 16),
-          _field(_clientName, texts.clientName),
-          _field(_rewardName, texts.rewardName, hint: texts.rewardNameHint),
-          _field(_creatorMessage, texts.creatorMessage, hint: texts.creatorMessageHint),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: _field(_quota, texts.quota, keyboardType: const TextInputType.numberWithOptions(decimal: true)),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: ZColors.bg1,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: ZColors.accent.withValues(alpha: 0.25)),
+                ),
+                child: Text(texts.intro, style: const TextStyle(color: ZColors.textSecondary)),
               ),
-              const SizedBox(width: 12),
-              Expanded(child: _field(_duration, texts.duration, keyboardType: TextInputType.number)),
-            ],
-          ),
-          _field(_publicKey, texts.publicKey, hint: texts.publicKeyHint, maxLines: 3),
-          if (_hasWhatsApp)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _busy ? null : _openWhatsAppKeyHelp,
-                icon: const Icon(Icons.chat_outlined),
-                label: Text(texts.whatsappKeyHelp),
-              ),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(texts.noWhatsAppKey, style: const TextStyle(color: ZColors.textSecondary)),
-            ),
-          const SizedBox(height: 8),
-          FilledButton.icon(
-            onPressed: _busy ? null : _generate,
-            icon: _busy
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.lock_outline),
-            label: Text(_busy ? texts.generating : texts.generate),
-          ),
-          if (_generated != null) ...[
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: ZColors.bg1,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: ZColors.accent.withValues(alpha: 0.4)),
-              ),
-              child: Column(
+              const SizedBox(height: 16),
+              _field(_clientName, texts.clientName),
+              _field(_rewardName, texts.rewardName, hint: texts.rewardNameHint),
+              _field(_creatorMessage, texts.creatorMessage, hint: texts.creatorMessageHint),
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.verified_outlined, color: ZColors.accent2),
-                      const SizedBox(width: 8),
-                      Expanded(child: Text(texts.fileReady(name: _generatedName ?? ''))),
-                    ],
+                  Expanded(
+                    child: _field(
+                      _quota,
+                      texts.quota,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(texts.quotaNote, style: const TextStyle(color: ZColors.textSecondary)),
-                  const SizedBox(height: 12),
-                  Text(texts.activationKey),
-                  SelectableText(_activationKey ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 8),
-                  Text(texts.deviceCode),
-                  SelectableText(_deviceCode ?? ''),
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      FilledButton.icon(
-                        onPressed: _busy ? null : _shareGenerated,
-                        icon: const Icon(Icons.share),
-                        label: Text(texts.share),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: _busy ? null : _saveGenerated,
-                        icon: const Icon(Icons.save_alt),
-                        label: Text(texts.save),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: _busy ? null : _copyActivation,
-                        icon: const Icon(Icons.copy),
-                        label: Text(texts.copyActivation),
-                      ),
-                    ],
-                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: _field(_duration, texts.duration, keyboardType: TextInputType.number)),
                 ],
               ),
-            ),
-          ],
-        ],
+              _field(_publicKey, texts.publicKey, hint: texts.publicKeyHint, maxLines: 3),
+              if (_hasWhatsApp)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _busy ? null : _openWhatsAppKeyHelp,
+                    icon: const Icon(Icons.chat_outlined),
+                    label: Text(texts.whatsappKeyHelp),
+                  ),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(texts.noWhatsAppKey, style: const TextStyle(color: ZColors.textSecondary)),
+                ),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: _busy ? null : _generate,
+                icon: _busy
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.lock_outline),
+                label: Text(_busy ? texts.generating : texts.generate),
+              ),
+              if (_generated != null) ...[
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: ZColors.bg1,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: ZColors.accent.withValues(alpha: 0.4)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.verified_outlined, color: ZColors.accent2),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text(texts.fileReady(name: _generatedName ?? ''))),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(texts.quotaNote, style: const TextStyle(color: ZColors.textSecondary)),
+                      const SizedBox(height: 12),
+                      Text(texts.activationKey),
+                      SelectableText(
+                        _activationKey ?? '',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                        textScaler: TextScaler.linear(0.85),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(texts.deviceCode),
+                      SelectableText(_deviceCode ?? '', textScaler: TextScaler.linear(0.85)),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          FilledButton.icon(
+                            onPressed: _busy ? null : _shareGenerated,
+                            icon: const Icon(Icons.share),
+                            label: Text(texts.share),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: _busy ? null : _saveGenerated,
+                            icon: const Icon(Icons.save_alt),
+                            label: Text(texts.save),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: _busy ? null : _copyActivation,
+                            icon: const Icon(Icons.copy),
+                            label: Text(texts.copyActivation),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

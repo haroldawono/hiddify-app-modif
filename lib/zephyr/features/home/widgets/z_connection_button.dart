@@ -30,17 +30,13 @@ class ZConnectionButton extends StatefulWidget {
   State<ZConnectionButton> createState() => _ZConnectionButtonState();
 }
 
-class _ZConnectionButtonState extends State<ZConnectionButton>
-    with SingleTickerProviderStateMixin {
+class _ZConnectionButtonState extends State<ZConnectionButton> with SingleTickerProviderStateMixin {
   late final AnimationController _waveController;
 
   @override
   void initState() {
     super.initState();
-    _waveController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 6),
-    )..repeat(reverse: true);
+    _waveController = AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat(reverse: true);
   }
 
   @override
@@ -63,12 +59,10 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
         const SizedBox(height: 10),
         Text(
           widget.subtext,
-          style: const TextStyle(
-            fontFamily: 'Sora',
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: ZColors.text,
-          ),
+          textAlign: TextAlign.center,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontFamily: 'Sora', fontSize: 18, fontWeight: FontWeight.w600, color: ZColors.text),
         ),
       ],
     );
@@ -108,17 +102,8 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
               end: Alignment.bottomRight,
               colors: [ZColors.bg1, ZColors.bg2],
             ),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.12),
-              width: 1.5,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: ZColors.accent.withValues(alpha: 0.15),
-                blurRadius: 30,
-                spreadRadius: 2,
-              ),
-            ],
+            border: Border.all(color: Colors.white.withValues(alpha: 0.12), width: 1.5),
+            boxShadow: [BoxShadow(color: ZColors.accent.withValues(alpha: 0.15), blurRadius: 30, spreadRadius: 2)],
           ),
           child: Center(child: ZLogoMark(size: widget.size * 0.42)),
         ),
@@ -138,29 +123,16 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: ZColors.bg1,
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.12),
-              width: 1.5,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: ZColors.accent.withValues(alpha: 0.2),
-                blurRadius: 40,
-                spreadRadius: 2,
-              ),
-            ],
+            border: Border.all(color: Colors.white.withValues(alpha: 0.12), width: 1.5),
+            boxShadow: [BoxShadow(color: ZColors.accent.withValues(alpha: 0.2), blurRadius: 40, spreadRadius: 2)],
           ),
           child: ClipOval(
             child: SizedBox.expand(
               child: DecoratedBox(
                 decoration: const BoxDecoration(
-                  gradient: SweepGradient(
-                    colors: [ZColors.accent, ZColors.accent2, ZColors.accent],
-                  ),
+                  gradient: SweepGradient(colors: [ZColors.accent, ZColors.accent2, ZColors.accent]),
                 ),
-                child: const IgnorePointer(
-                  child: ColoredBox(color: Colors.transparent),
-                ),
+                child: const IgnorePointer(child: ColoredBox(color: Colors.transparent)),
               ),
             ),
           ).animate().rotate(duration: 2400.milliseconds, curve: Curves.linear),
@@ -192,13 +164,7 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
               end: Alignment.bottomRight,
               colors: [ZColors.accent, ZColors.accent2],
             ),
-            boxShadow: [
-              BoxShadow(
-                color: ZColors.accent2.withValues(alpha: 0.45),
-                blurRadius: 60,
-                spreadRadius: 4,
-              ),
-            ],
+            boxShadow: [BoxShadow(color: ZColors.accent2.withValues(alpha: 0.45), blurRadius: 60, spreadRadius: 4)],
           ),
           child: Stack(
             alignment: Alignment.center,
@@ -212,17 +178,12 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
                     height: widget.size * (0.6 + 0.5 * wave),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: ZColors.accent2.withValues(
-                          alpha: 0.25 * (1.0 - wave),
-                        ),
-                        width: 2,
-                      ),
+                      border: Border.all(color: ZColors.accent2.withValues(alpha: 0.25 * (1.0 - wave)), width: 2),
                     ),
                   );
                 },
               ),
-              const ZLogoMark(size: 90),
+              ZLogoMark(size: widget.size * 0.41),
               Positioned.fill(
                 child: Align(
                   alignment: Alignment.bottomCenter,
@@ -251,9 +212,7 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
     return Semantics(
       button: false,
       label: widget.text,
-      child: IgnorePointer(
-        child: Opacity(opacity: 0.5, child: _connectedCircle()),
-      ),
+      child: IgnorePointer(child: Opacity(opacity: 0.5, child: _connectedCircle())),
     );
   }
 
@@ -270,12 +229,7 @@ class _ZConnectionButtonState extends State<ZConnectionButton>
             shape: BoxShape.circle,
             color: ZColors.bg1,
             border: Border.all(color: ZColors.error, width: 6),
-            boxShadow: [
-              BoxShadow(
-                color: ZColors.error.withValues(alpha: 0.3),
-                blurRadius: 48,
-              ),
-            ],
+            boxShadow: [BoxShadow(color: ZColors.error.withValues(alpha: 0.3), blurRadius: 48)],
           ),
           child: Center(child: ZLogoMark(size: widget.size * 0.42)),
         ),

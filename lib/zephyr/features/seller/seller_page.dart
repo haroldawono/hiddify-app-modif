@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:hiddify/core/localization/translations.dart';
+import 'package:hiddify/zephyr/core/zephyr_responsive.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/data/activation_service_providers.dart';
 import 'package:hiddify/zephyr/data/zephyr_api_client.dart';
@@ -201,7 +202,21 @@ class _SellerPageState extends ConsumerState<SellerPage> {
 
   Widget _page(List<Widget> children) => RefreshIndicator(
     onRefresh: () => _run(_load),
-    child: ListView(padding: const EdgeInsets.all(16), children: children),
+    child: Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: ZephyrResponsive.maxContentWidth),
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            ZephyrResponsive.horizontalPadding(context),
+            16,
+            ZephyrResponsive.horizontalPadding(context),
+            96,
+          ),
+          children: children,
+        ),
+      ),
+    ),
   );
 
   Widget _stat(IconData icon, String label, String value) => _panel(
@@ -213,8 +228,16 @@ class _SellerPageState extends ConsumerState<SellerPage> {
         children: [
           Icon(icon, color: ZColors.accent2),
           const SizedBox(height: 8),
-          FittedBox(child: Text(value, style: Theme.of(context).textTheme.headlineSmall)),
-          Text(label, maxLines: 2, style: const TextStyle(color: ZColors.textSecondary)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(value, maxLines: 1, style: Theme.of(context).textTheme.headlineSmall),
+          ),
+          Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: ZColors.textSecondary),
+          ),
         ],
       ),
     ),
@@ -230,11 +253,12 @@ class _SellerPageState extends ConsumerState<SellerPage> {
       ),
     ),
     GridView.count(
-      crossAxisCount: 2,
+      crossAxisCount: ZephyrResponsive.gridColumns(context),
       crossAxisSpacing: 12,
+      mainAxisSpacing: 12,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: 1.15,
+      childAspectRatio: ZephyrResponsive.gridColumns(context) == 1 ? 2.4 : 1.15,
       children: [
         if (!_admin) _stat(Icons.data_usage, 'Stock disponible', _go(_stats['stockBytes'])),
         if (!_admin) _stat(Icons.inventory_2_outlined, 'Limite reçue', _go(_stats['receivedBytes'])),
@@ -277,11 +301,19 @@ class _SellerPageState extends ConsumerState<SellerPage> {
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('${_fix(p['planName'])} · ${_statusLabels[p['status']] ?? p['status']}'),
+              Text(
+                '${_fix(p['planName'])} · ${_statusLabels[p['status']] ?? p['status']}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
               const SizedBox(height: 6),
               _gauge((p['usedBytes'] as num?) ?? 0, (p['quotaBytes'] as num?) ?? 0),
               const SizedBox(height: 4),
-              Text('${_go(p['remainingBytes'])} restants sur ${_go(p['quotaBytes'])}'),
+              Text(
+                '${_go(p['remainingBytes'])} restants sur ${_go(p['quotaBytes'])}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ],
           ),
           childrenPadding: const EdgeInsets.all(12),
@@ -434,7 +466,12 @@ class _SellerPageState extends ConsumerState<SellerPage> {
           backgroundColor: Colors.transparent,
           appBar: AppBar(backgroundColor: Colors.transparent),
           body: ListView(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.fromLTRB(
+              ZephyrResponsive.horizontalPadding(context),
+              24,
+              ZephyrResponsive.horizontalPadding(context),
+              24,
+            ),
             children: [
               const Center(child: ZLogoMark(size: 96)),
               const SizedBox(height: 12),

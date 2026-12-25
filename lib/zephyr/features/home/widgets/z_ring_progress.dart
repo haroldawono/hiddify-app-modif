@@ -4,13 +4,7 @@ import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 
 /// Anneau de progression circulaire avec contenu centré.
 class ZRingProgress extends StatelessWidget {
-  const ZRingProgress({
-    required this.progress,
-    this.color = ZColors.accent2,
-    this.size = 60.0,
-    this.child,
-    super.key,
-  });
+  const ZRingProgress({required this.progress, this.color = ZColors.accent2, this.size = 60.0, this.child, super.key});
 
   /// Progression de 0.0 à 1.0.
   final double progress;

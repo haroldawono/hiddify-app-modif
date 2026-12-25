@@ -22,11 +22,19 @@ class ZStatusChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle)),
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+          ),
           const SizedBox(width: 8),
-          Text(
-            label,
-            style: TextStyle(fontSize: 14, color: color, fontWeight: FontWeight.w500),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 14, color: color, fontWeight: FontWeight.w500),
+            ),
           ),
         ],
       ),

@@ -56,7 +56,12 @@ void main() {
     expect(find.text('Pack 30 jours'), findsOneWidget);
     expect(find.text('MTN'), findsOneWidget);
     expect(find.text('7,7 Go'), findsAtLeast(1));
-    expect(find.text('Tap to connect'), findsOneWidget);
+    // L'écran d'accueil Zéphyr utilise le stub synchrone FR
+    // (zephyr_translations.dart), aligné sur fr.i18n.json :
+    // pages.home.tapToConnect = « Touche pour te connecter ».
+    // L'ancienne attente anglaise « Tap to connect » ne correspondait
+    // plus à aucun texte rendu par l'écran.
+    expect(find.text('Touche pour te connecter'), findsOneWidget);
     expect(find.text('Coupures involontaires : 0'), findsOneWidget);
 
     repository.dispose();

@@ -31,10 +31,11 @@ class _PanelPageState extends ConsumerState<PanelPage> {
   Future<void> _load() async {
     try {
       final d = await ref.read(zephyrApiClientProvider).get('/v1/panel/data', bearer: widget.token);
-      if (mounted) setState(() {
-        _data = d;
-        _error = null;
-      });
+      if (mounted)
+        setState(() {
+          _data = d;
+          _error = null;
+        });
     } catch (e) {
       if (mounted) setState(() => _error = e is ZephyrApiException ? e.message : '$e');
     }
@@ -89,7 +90,14 @@ class _PanelPageState extends ConsumerState<PanelPage> {
     itemBuilder: (_) => [for (final a in actions.entries) PopupMenuItem(value: a.key, child: Text(a.value))],
   );
 
-  Widget _card(Row_ r, {required String title, required String limitKey, required String detail, Widget? trailing, VoidCallback? onTap}) {
+  Widget _card(
+    Row_ r, {
+    required String title,
+    required String limitKey,
+    required String detail,
+    Widget? trailing,
+    VoidCallback? onTap,
+  }) {
     final total = (r[limitKey] as num?) ?? 0;
     final used = (r['used'] as num?) ?? 0;
     return Card(
@@ -155,7 +163,8 @@ class _PanelPageState extends ConsumerState<PanelPage> {
                       c,
                       title: '${c['name']}',
                       limitKey: 'quota',
-                      detail: '${c['status']} · expire ${'${c['expires'] ?? 'jamais'}'.split('T').first}'
+                      detail:
+                          '${c['status']} · expire ${'${c['expires'] ?? 'jamais'}'.split('T').first}'
                           '${boss && '${c['owner']}'.isNotEmpty ? ' · ${c['owner']}' : ''}',
                       trailing: _menu('/v1/panel/client', c, {
                         if (boss) 'quota': 'Modifier le quota',
@@ -165,7 +174,10 @@ class _PanelPageState extends ConsumerState<PanelPage> {
                       }),
                     ),
                   if (boss && (data['clientFields'] as List).isNotEmpty)
-                    Text('Champs : ${(data['clientFields'] as List).join(', ')}', style: Theme.of(context).textTheme.bodySmall),
+                    Text(
+                      'Champs : ${(data['clientFields'] as List).join(', ')}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                 ],
               ),
             ),

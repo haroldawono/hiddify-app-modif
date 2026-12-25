@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/zephyr/core/zephyr_config.dart';
+import 'package:hiddify/zephyr/core/zephyr_responsive.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/data/activation_service_providers.dart';
 import 'package:hiddify/zephyr/data/zephyr_access_controller.dart';
@@ -185,128 +186,140 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
           child: SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) => SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraints.maxHeight > 40 ? constraints.maxHeight - 40 : 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(height: 8),
-                      Column(
-                        children: [
-                          const ZLogoMark(size: 72),
-                          const SizedBox(height: 24),
-                          Text(
-                            t.pages.activation.title,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontFamily: 'Sora',
-                              fontSize: 24,
-                              fontWeight: FontWeight.w700,
-                              color: ZColors.text,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            t.pages.activation.subtitle,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ZColors.textSecondary),
-                          ),
-                        ],
-                      ),
-                      if (deviceCode != null) ...[
-                        const SizedBox(height: 20),
-                        TextButton.icon(
-                          onPressed: () => Clipboard.setData(ClipboardData(text: deviceCode)),
-                          style: TextButton.styleFrom(foregroundColor: ZColors.accent2),
-                          icon: const Icon(Icons.copy_rounded, size: 18),
-                          label: Text('Code appareil : $deviceCode'),
-                        ),
-                      ],
-                      TextButton(
-                        onPressed: () => context.push('/seller'),
-                        child: const Text('Espace administrateur / revendeur'),
-                      ),
-                      const SizedBox(height: 40),
-                      Text(
-                        t.pages.activation.fieldLabel,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ZColors.textSecondary),
-                      ),
-                      const SizedBox(height: 8),
-                      AnimatedBuilder(
-                        animation: _shakeController,
-                        builder: (context, child) {
-                          final progress = _shakeController.value;
-                          final offset = math.sin(progress * 6 * math.pi) * (1 - progress) * 8;
-                          return Transform.translate(offset: Offset(offset, 0), child: child);
-                        },
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                padding: EdgeInsets.fromLTRB(
+                  ZephyrResponsive.horizontalPadding(context),
+                  24,
+                  ZephyrResponsive.horizontalPadding(context),
+                  16,
+                ),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: ZephyrResponsive.cappedWidth(context),
+                      minHeight: constraints.maxHeight > 40 ? constraints.maxHeight - 40 : 0,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 8),
+                        Column(
                           children: [
-                            ZKeyField(
-                              controller: _keyController,
-                              focusNode: _keyFocusNode,
-                              hintText: t.pages.activation.placeholder,
-                              hasError: hasError,
-                              onChanged: _onKeyChanged,
-                              onSubmitted: (_) => _submit(),
-                            ),
-                            if (hasError) ...[
-                              const SizedBox(height: 8),
-                              Text(
-                                _errorText(t, _activationError!),
-                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: ZColors.error),
-                                textAlign: TextAlign.start,
+                            ZLogoMark(size: constraints.maxWidth < 360 ? 60 : 72),
+                            const SizedBox(height: 24),
+                            Text(
+                              t.pages.activation.title,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                fontFamily: 'Sora',
+                                fontSize: 24,
+                                fontWeight: FontWeight.w700,
+                                color: ZColors.text,
                               ),
-                            ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              t.pages.activation.subtitle,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ZColors.textSecondary),
+                            ),
                           ],
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              t.pages.activation.formatHint,
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 13),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: isLoading || isSuccess ? null : _pasteKey,
-                            style: TextButton.styleFrom(
-                              foregroundColor: ZColors.accent2,
-                              minimumSize: const Size(48, 48),
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
-                            ),
-                            child: Text(t.pages.activation.paste),
-                          ),
-                          TextButton(
-                            onPressed: isLoading || isSuccess ? null : _clearKey,
-                            style: TextButton.styleFrom(
-                              foregroundColor: ZColors.accent2,
-                              minimumSize: const Size(48, 48),
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
-                            ),
-                            child: Text(t.pages.activation.clear),
+                        if (deviceCode != null) ...[
+                          const SizedBox(height: 20),
+                          TextButton.icon(
+                            onPressed: () => Clipboard.setData(ClipboardData(text: deviceCode)),
+                            style: TextButton.styleFrom(foregroundColor: ZColors.accent2),
+                            icon: const Icon(Icons.copy_rounded, size: 18),
+                            label: Text('Code appareil : $deviceCode', maxLines: 1, overflow: TextOverflow.ellipsis),
                           ),
                         ],
-                      ),
-                      if (isSuccess) ...[
-                        const SizedBox(height: 20),
-                        Center(
-                          child: SizedBox.square(
-                            dimension: 88,
-                            child: AnimatedBuilder(
-                              animation: _successController,
-                              builder: (context, _) => _ActivationSuccessMark(
-                                progress: Curves.easeOutCubic.transform(_successController.value),
-                                label: t.pages.activation.success,
+                        TextButton(
+                          onPressed: () => context.push('/seller'),
+                          child: const Text('Espace administrateur / revendeur'),
+                        ),
+                        const SizedBox(height: 40),
+                        Text(
+                          t.pages.activation.fieldLabel,
+                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ZColors.textSecondary),
+                        ),
+                        const SizedBox(height: 8),
+                        AnimatedBuilder(
+                          animation: _shakeController,
+                          builder: (context, child) {
+                            final progress = _shakeController.value;
+                            final offset = math.sin(progress * 6 * math.pi) * (1 - progress) * 8;
+                            return Transform.translate(offset: Offset(offset, 0), child: child);
+                          },
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              ZKeyField(
+                                controller: _keyController,
+                                focusNode: _keyFocusNode,
+                                hintText: t.pages.activation.placeholder,
+                                hasError: hasError,
+                                onChanged: _onKeyChanged,
+                                onSubmitted: (_) => _submit(),
+                              ),
+                              if (hasError) ...[
+                                const SizedBox(height: 8),
+                                Text(
+                                  _errorText(t, _activationError!),
+                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: ZColors.error),
+                                  textAlign: TextAlign.start,
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                t.pages.activation.formatHint,
+                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 13),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: isLoading || isSuccess ? null : _pasteKey,
+                              style: TextButton.styleFrom(
+                                foregroundColor: ZColors.accent2,
+                                minimumSize: const Size(48, 48),
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                              ),
+                              child: Text(t.pages.activation.paste),
+                            ),
+                            TextButton(
+                              onPressed: isLoading || isSuccess ? null : _clearKey,
+                              style: TextButton.styleFrom(
+                                foregroundColor: ZColors.accent2,
+                                minimumSize: const Size(48, 48),
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                              ),
+                              child: Text(t.pages.activation.clear),
+                            ),
+                          ],
+                        ),
+                        if (isSuccess) ...[
+                          const SizedBox(height: 20),
+                          Center(
+                            child: SizedBox.square(
+                              dimension: 88,
+                              child: AnimatedBuilder(
+                                animation: _successController,
+                                builder: (context, _) => _ActivationSuccessMark(
+                                  progress: Curves.easeOutCubic.transform(_successController.value),
+                                  label: t.pages.activation.success,
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -316,7 +329,12 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
         bottomNavigationBar: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
+            padding: EdgeInsets.fromLTRB(
+              ZephyrResponsive.horizontalPadding(context),
+              8,
+              ZephyrResponsive.horizontalPadding(context),
+              12,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

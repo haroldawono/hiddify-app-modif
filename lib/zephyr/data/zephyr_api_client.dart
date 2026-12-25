@@ -12,12 +12,7 @@ import 'package:hiddify/zephyr/domain/activation_models.dart';
 /// le message déjà traduit et le requestId pour le support, sans jamais afficher
 /// de détail technique au client final.
 class ZephyrApiException implements Exception {
-  const ZephyrApiException({
-    required this.statusCode,
-    required this.code,
-    required this.message,
-    this.requestId,
-  });
+  const ZephyrApiException({required this.statusCode, required this.code, required this.message, this.requestId});
 
   final int statusCode;
   final String code;
@@ -121,11 +116,7 @@ class ZephyrApiClient {
         path,
         data: body == null ? const <String, dynamic>{} : jsonEncode(body),
         queryParameters: query,
-        options: Options(
-          method: method,
-          headers: headers,
-          contentType: body != null ? 'application/json' : null,
-        ),
+        options: Options(method: method, headers: headers, contentType: body != null ? 'application/json' : null),
       );
     } on DioException catch (e) {
       // Pas de réponse HTTP du tout : DNS, TLS, délai dépassé, pas de réseau...

@@ -1,3 +1,4 @@
+import 'package:hiddify/zephyr/core/zephyr_responsive.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/core/zephyr_translations.dart';
 import 'package:hiddify/zephyr/widgets/z_logo_mark.dart';
@@ -14,23 +15,30 @@ class SettingsPage extends ConsumerWidget {
     return Scaffold(
       body: ZGradientBackground(
         child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const ZLogoMark(size: 80),
-              const SizedBox(height: 24),
-              Text(
-                t.pages.settings.title,
-                style: Theme.of(
-                  context,
-                ).textTheme.displayMedium?.copyWith(color: ZColors.text, fontWeight: FontWeight.w600),
+          child: SingleChildScrollView(
+            padding: EdgeInsets.symmetric(horizontal: ZephyrResponsive.horizontalPadding(context), vertical: 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: ZephyrResponsive.maxContentWidth),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const ZLogoMark(size: 80),
+                  const SizedBox(height: 24),
+                  Text(
+                    t.pages.settings.title,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.displayMedium?.copyWith(color: ZColors.text, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    t.pages.settings.comingSoon,
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ZColors.textSecondary),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
-              Text(
-                t.pages.settings.comingSoon,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ZColors.textSecondary),
-              ),
-            ],
+            ),
           ),
         ),
       ),

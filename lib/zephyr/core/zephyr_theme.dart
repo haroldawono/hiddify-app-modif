@@ -104,7 +104,12 @@ class ZephyrTheme {
           fontWeight: FontWeight.w700,
           color: ZColors.lightText,
         ),
-        titleLarge: const TextStyle(fontFamily: 'Sora', fontSize: 20, fontWeight: FontWeight.w600, color: ZColors.lightText),
+        titleLarge: const TextStyle(
+          fontFamily: 'Sora',
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          color: ZColors.lightText,
+        ),
         bodyLarge: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: ZColors.lightText),
         bodyMedium: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: ZColors.lightTextSecondary),
         labelLarge: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: ZColors.lightText),
@@ -130,7 +135,12 @@ class ZephyrTheme {
       scaffoldBackgroundColor: ZColors.bg0,
       fontFamily: 'Plus Jakarta Sans',
       textTheme: const TextTheme(
-        displayLarge: const TextStyle(fontFamily: 'Sora', fontSize: 32, fontWeight: FontWeight.w700, color: ZColors.text),
+        displayLarge: const TextStyle(
+          fontFamily: 'Sora',
+          fontSize: 32,
+          fontWeight: FontWeight.w700,
+          color: ZColors.text,
+        ),
         titleLarge: const TextStyle(fontFamily: 'Sora', fontSize: 20, fontWeight: FontWeight.w600, color: ZColors.text),
         bodyLarge: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: ZColors.text),
         bodyMedium: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: ZColors.textSecondary),

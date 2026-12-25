@@ -50,9 +50,17 @@ class HomeDonneesCard extends StatelessWidget {
               progress: progress,
               color: _ringColor(progress),
               size: 60,
-              child: Text(
-                remainingText,
-                style: const TextStyle(fontFamily: 'Sora', fontSize: 15, fontWeight: FontWeight.w700, color: ZColors.text),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  remainingText,
+                  style: const TextStyle(
+                    fontFamily: 'Sora',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: ZColors.text,
+                  ),
+                ),
               ),
             ),
           const SizedBox(width: 12),
@@ -63,16 +71,30 @@ class HomeDonneesCard extends StatelessWidget {
               children: [
                 Text(
                   'Données',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: ZColors.textSecondary, letterSpacing: 0.06),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: ZColors.textSecondary,
+                    letterSpacing: 0.06,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   isUnlimited ? 'Illimité' : remainingText,
-                  style: const TextStyle(fontFamily: 'Sora', fontSize: 22, fontWeight: FontWeight.w700, color: ZColors.text),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: 'Sora',
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: ZColors.text,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   isUnlimited ? '' : '$totalText',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 14, color: ZColors.textSecondary),
                 ),
               ],
