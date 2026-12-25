@@ -157,6 +157,46 @@ def _table_columns(table: str) -> set[str]:
     return {str(row["name"]) for row in DB.execute(f"PRAGMA table_info({table})").fetchall()}
 
 
+def _repair_broken_account_refs() -> None:
+    """Reconstruit les tables enfants dont la clé étrangère pointe vers une
+    table accounts disparue (accounts_old_roles) après la migration des rôles.
+    Idempotent : ne fait rien quand toutes les références sont saines."""
+    tables = {str(row["name"]) for row in DB.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    if "accounts_old_roles" in tables:
+        return
+    broken: list[str] = []
+    for table in sorted(tables):
+        try:
+            fks = DB.execute(f"PRAGMA foreign_key_list({table})").fetchall()
+        except sqlite3.Error:
+            continue
+        if any(str(fk["table"]) == "accounts_old_roles" for fk in fks):
+            broken.append(table)
+    if not broken:
+        return
+    DB.execute("PRAGMA foreign_keys=OFF")
+    DB.execute("PRAGMA legacy_alter_table=ON")
+    try:
+        for table in broken:
+            row = DB.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone()
+            if not row or not row["sql"]:
+                continue
+            create_sql = str(row["sql"]).replace('"accounts_old_roles"', "accounts").replace("accounts_old_roles", "accounts")
+            tmp = f"_repair_{table}"
+            DB.execute(f"DROP TABLE IF EXISTS {tmp}")
+            DB.execute(create_sql.replace(f'"{table}"', f'"{tmp}"', 1).replace(f" {table}(", f' "{tmp}"(', 1))
+            cols = [str(r["name"]) for r in DB.execute(f"PRAGMA table_info({table})").fetchall()]
+            new_cols = [str(r["name"]) for r in DB.execute(f"PRAGMA table_info({tmp})").fetchall()]
+            common = [c for c in cols if c in new_cols]
+            if common:
+                DB.execute(f"INSERT INTO {tmp}({','.join(common)}) SELECT {','.join(common)} FROM {table}")
+            DB.execute(f"DROP TABLE {table}")
+            DB.execute(f"ALTER TABLE {tmp} RENAME TO {table}")
+    finally:
+        DB.execute("PRAGMA legacy_alter_table=OFF")
+        DB.execute("PRAGMA foreign_keys=ON")
+
+
 def migrate() -> None:
     with LOCK:
         DB.execute("PRAGMA journal_mode=WAL")
@@ -221,6 +261,7 @@ def migrate() -> None:
         needs_role_migration = bool(accounts_sql) and "'superadmin'" not in accounts_sql
         if needs_role_migration:
             DB.execute("PRAGMA foreign_keys=OFF")
+            DB.execute("PRAGMA legacy_alter_table=ON")
             try:
                 DB.execute("ALTER TABLE accounts RENAME TO accounts_old_roles")
                 DB.execute("""CREATE TABLE accounts(
@@ -237,7 +278,13 @@ def migrate() -> None:
                     if column not in _table_columns("accounts"):
                         DB.execute(f"ALTER TABLE accounts ADD COLUMN {column} {declaration}")
             finally:
+                DB.execute("PRAGMA legacy_alter_table=OFF")
                 DB.execute("PRAGMA foreign_keys=ON")
+        # Réparation des bases déjà migrées : le renommage historique a pu
+        # laisser des clés étrangères pointant vers l'ancienne table
+        # accounts_old_roles (supprimée). On reconstruit les tables enfants
+        # concernées avec leurs références actuelles, sans perdre les lignes.
+        _repair_broken_account_refs()
         DB.execute("INSERT OR IGNORE INTO schema_migrations(version,applied_at) VALUES(5,?)", (iso(now()),))
         # Ajouts non destructifs pour les bases Lot 2 plus anciennes, sans réinitialiser les données.
         for table, additions in {
