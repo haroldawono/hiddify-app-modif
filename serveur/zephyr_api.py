@@ -197,6 +197,12 @@ def migrate() -> None:
         CREATE TABLE IF NOT EXISTS audit(
           id INTEGER PRIMARY KEY, actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL,
           result TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS iphone_requests(
+          account_id INTEGER NOT NULL REFERENCES accounts(id), idempotency_key TEXT NOT NULL,
+          request_hash TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('pending','completed','failed')),
+          response_json TEXT, error_status INTEGER, error_code TEXT, error_message TEXT,
+          created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+          PRIMARY KEY(account_id,idempotency_key));
         CREATE TABLE IF NOT EXISTS user_events(
           id INTEGER PRIMARY KEY, device_id INTEGER NOT NULL REFERENCES devices(id), level TEXT NOT NULL,
           title TEXT NOT NULL, message TEXT NOT NULL, metadata TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL);
@@ -806,6 +812,9 @@ def _compensate_iphone_plan(account: sqlite3.Row, plan_id: int, reason: str) -> 
 def _create_iphone_file(account: sqlite3.Row, body: dict) -> dict:
     if not NPV_CREATOR_API_KEY:
         raise ApiError(503, "creator_unavailable", "La création de fichier iPhone n’est pas configurée sur le serveur.")
+    idempotency_key = str(body.get("idempotencyKey", "")).strip()
+    if not re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", idempotency_key):
+        raise ApiError(400, "bad_idempotency_key", "Une clé d’idempotence valide est obligatoire.")
     try:
         gigabytes = float(body.get("gigabytes"))
         days = int(body.get("days"))
@@ -833,9 +842,45 @@ def _create_iphone_file(account: sqlite3.Row, body: dict) -> dict:
     if len(display_message.encode("utf-8")) > 512:
         raise ApiError(400, "bad_request", "Le message d’affichage dépasse la limite de 512 octets.")
 
+    fingerprint_body = {
+        "customerName": customer_name, "rewardName": reward_name, "creatorMessage": creator_message,
+        "recipientPublicKey": recipient_public_key, "gigabytes": gigabytes, "days": days,
+        "activationMode": "deferred", "planName": str(body.get("planName") or "").strip(),
+    }
+    request_hash = hashlib.sha256(json.dumps(fingerprint_body, ensure_ascii=False, sort_keys=True,
+                                               separators=(",", ":")).encode("utf-8")).hexdigest()
+    with LOCK:
+        try:
+            DB.execute("BEGIN IMMEDIATE")
+            previous = DB.execute("SELECT * FROM iphone_requests WHERE account_id=? AND idempotency_key=?",
+                                  (account["id"], idempotency_key)).fetchone()
+            if previous:
+                DB.commit()
+                if previous["request_hash"] != request_hash:
+                    raise ApiError(409, "idempotency_conflict", "Cette clé d’idempotence est déjà liée à une autre demande.")
+                if previous["status"] == "completed" and previous["response_json"]:
+                    return json.loads(previous["response_json"])
+                if previous["status"] == "failed":
+                    raise ApiError(int(previous["error_status"] or 502), str(previous["error_code"] or "request_failed"),
+                                   str(previous["error_message"] or "La demande précédente a échoué; utilisez une nouvelle clé pour réessayer."))
+                raise ApiError(409, "request_in_progress", "Cette demande est déjà en cours ou nécessite une vérification dans l’audit.")
+            timestamp = iso(now())
+            DB.execute("INSERT INTO iphone_requests(account_id,idempotency_key,request_hash,status,created_at,updated_at) VALUES(?,?,?,'pending',?,?)",
+                       (account["id"], idempotency_key, request_hash, timestamp, timestamp))
+            DB.commit()
+        except sqlite3.Error:
+            DB.rollback()
+            raise ApiError(500, "server_error", "Impossible d’enregistrer la demande de génération.") from None
+
     sale = dict(body)
     sale.update({"platform": "iphone", "deviceCode": _new_device_code(), "planName": str(body.get("planName") or f"iPhone · {gigabytes:g} Go · {days} jours")})
-    result = _create_plan(account, sale, audit_action="iphone_file_pending")
+    try:
+        result = _create_plan(account, sale, audit_action="iphone_file_pending")
+    except ApiError as error:
+        with LOCK:
+            DB.execute("UPDATE iphone_requests SET status='failed',error_status=?,error_code=?,error_message=?,updated_at=? WHERE account_id=? AND idempotency_key=?",
+                       (error.status, error.code, error.message, iso(now()), account["id"], idempotency_key)); DB.commit()
+        raise
     plan_id = int(result["plan"]["id"])
     try:
         row = DB.execute("SELECT xnet_client_id FROM plans WHERE id=?", (plan_id,)).fetchone()
@@ -847,15 +892,26 @@ def _create_iphone_file(account: sqlite3.Row, body: dict) -> dict:
         with LOCK:
             audit(account["username"], "iphone_file_created", f"plan:{plan_id}",
                   detail=f"NPVS v6; {gigabytes:g} Go; {days} jours; client {customer_name}; reward {reward_name}; créateur {creator_message}")
+            DB.execute("UPDATE iphone_requests SET status='completed',response_json=?,updated_at=? WHERE account_id=? AND idempotency_key=?",
+                       (json.dumps({**result, **sealed, "platform": "iphone", "deviceCode": result["plan"]["deviceCode"],
+                                    "stockBytes": DB.execute("SELECT stock_bytes FROM accounts WHERE id=?", (account["id"],)).fetchone()["stock_bytes"]},
+                                   ensure_ascii=False, separators=(",", ":")), iso(now()), account["id"], idempotency_key))
             DB.commit()
         stock = DB.execute("SELECT stock_bytes FROM accounts WHERE id=?", (account["id"],)).fetchone()["stock_bytes"]
         return {**result, **sealed, "platform": "iphone", "deviceCode": result["plan"]["deviceCode"], "stockBytes": stock}
     except ApiError as error:
         _compensate_iphone_plan(account, plan_id, error.code)
+        with LOCK:
+            DB.execute("UPDATE iphone_requests SET status='failed',error_status=?,error_code=?,error_message=?,updated_at=? WHERE account_id=? AND idempotency_key=?",
+                       (error.status, error.code, error.message, iso(now()), account["id"], idempotency_key)); DB.commit()
         raise
     except XnetUnavailable as error:
         _compensate_iphone_plan(account, plan_id, "xnet_config_link_failed")
-        raise ApiError(503, "vpn_unavailable", str(error)) from None
+        failure = ApiError(503, "vpn_unavailable", str(error))
+        with LOCK:
+            DB.execute("UPDATE iphone_requests SET status='failed',error_status=?,error_code=?,error_message=?,updated_at=? WHERE account_id=? AND idempotency_key=?",
+                       (failure.status, failure.code, failure.message, iso(now()), account["id"], idempotency_key)); DB.commit()
+        raise failure from None
 
 
 def _find_client_plans(account: sqlite3.Row | None, admin: bool = False, query: str = "") -> list[dict]:

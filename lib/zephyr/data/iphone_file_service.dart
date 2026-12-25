@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:hiddify/zephyr/data/zephyr_api_client.dart';
@@ -98,6 +99,12 @@ class IphoneFileService {
 
   final ZephyrApiClient api;
 
+  static String _newIdempotencyKey() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(24, (_) => random.nextInt(256));
+    return base64Url.encode(bytes).replaceAll('=', '');
+  }
+
   Future<IphoneFileArtifact> create({
     required String token,
     required String clientName,
@@ -111,6 +118,7 @@ class IphoneFileService {
       '/v1/reseller/iphone-file',
       bearer: token,
       body: {
+        'idempotencyKey': _newIdempotencyKey(),
         'customerName': clientName,
         'planName':
             'iPhone · ${quotaGb.toStringAsFixed(quotaGb.truncateToDouble() == quotaGb ? 0 : 2)} Go · $durationDays jours',

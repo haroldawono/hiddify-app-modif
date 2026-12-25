@@ -208,6 +208,7 @@ class ApiTests(unittest.TestCase):
         api._npv_seal = fake_seal
         try:
             result = api.handle("/v1/reseller/iphone-file", "POST", {
+                "idempotencyKey": "test-iphone-request-0001",
                 "customerName": "Aïcha Test", "rewardName": "Pack Noël", "creatorMessage": "Vendeur test",
                 "gigabytes": 4, "days": 45, "recipientPublicKey": "A" * 44, "activationMode": "deferred",
             }, auth_headers(self.ra_token))
@@ -232,6 +233,22 @@ class ApiTests(unittest.TestCase):
         self.assertIn("iphone_file_pending", actions)
         self.assertIn("iphone_file_created", actions)
 
+        plans_before_repeat = api.DB.execute("SELECT COUNT(*) FROM plans WHERE platform='iphone'").fetchone()[0]
+        repeated = api.handle("/v1/reseller/iphone-file", "POST", {
+            "idempotencyKey": "test-iphone-request-0001",
+            "customerName": "Aïcha Test", "rewardName": "Pack Noël", "creatorMessage": "Vendeur test",
+            "gigabytes": 4, "days": 45, "recipientPublicKey": "A" * 44, "activationMode": "deferred",
+        }, auth_headers(self.ra_token))
+        self.assertEqual(repeated, result)
+        self.assertEqual(api.DB.execute("SELECT COUNT(*) FROM plans WHERE platform='iphone'").fetchone()[0], plans_before_repeat)
+        with self.assertRaises(api.ApiError) as conflict:
+            api.handle("/v1/reseller/iphone-file", "POST", {
+                "idempotencyKey": "test-iphone-request-0001", "customerName": "Autre client",
+                "rewardName": "Pack Noël", "creatorMessage": "Vendeur test", "gigabytes": 4,
+                "days": 45, "recipientPublicKey": "A" * 44,
+            }, auth_headers(self.ra_token))
+        self.assertEqual(conflict.exception.code, "idempotency_conflict")
+
     def test_iphone_creator_failure_restores_stock_revokes_plan_and_audits(self):
         before = api.DB.execute("SELECT stock_bytes FROM accounts WHERE id=?", (self.ra["id"],)).fetchone()[0]
         original = api._npv_seal
@@ -243,6 +260,7 @@ class ApiTests(unittest.TestCase):
         try:
             with self.assertRaises(api.ApiError):
                 api.handle("/v1/reseller/iphone-file", "POST", {
+                    "idempotencyKey": "test-iphone-failure-0001",
                     "customerName": "Client échec", "rewardName": "Pack test", "creatorMessage": "Créateur",
                     "gigabytes": 3, "days": 30, "recipientPublicKey": "B" * 44,
                 }, auth_headers(self.ra_token))

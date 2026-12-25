@@ -40,6 +40,7 @@ void main() {
     expect(captured!.headers['Authorization'], 'Bearer seller-token');
 
     final body = jsonDecode(captured!.data as String) as Map<String, dynamic>;
+    expect(body['idempotencyKey'], matches(RegExp(r'^[A-Za-z0-9_-]{32}$')));
     expect(body['customerName'], 'Client Zoé');
     expect(body['rewardName'], 'Pack été');
     expect(body['creatorMessage'], 'Revendeur test');

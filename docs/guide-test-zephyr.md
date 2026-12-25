@@ -55,7 +55,7 @@ python3 -m py_compile zephyr_api.py test_zephyr_api.py
 python3 -m unittest -v test_zephyr_api
 ```
 
-Ces commandes n’appellent pas le Creator API et ne consomment pas son quota. Elles vérifient notamment le verrouillage destiné au destinataire, la version NPVS 6, le débit du stock vendeur et sa restitution en cas d’échec.
+Ces commandes n’appellent pas le Creator API et ne consomment pas son quota. Elles vérifient notamment le verrouillage destiné au destinataire, la version NPVS 6, le débit du stock vendeur et sa restitution en cas d’échec. Elles couvrent aussi l’idempotence : une répétition avec la même clé et les mêmes champs retourne le résultat initial sans nouvelle vente; la même clé avec un payload différent est refusée (`409 idempotency_conflict`). Une requête encore en attente répond `409 request_in_progress`; vérifiez alors l’audit et les forfaits avant de tenter une nouvelle vente.
 
 ## État de la génération réelle
 
