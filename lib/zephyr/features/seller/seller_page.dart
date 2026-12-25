@@ -2,9 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
+import 'package:hiddify/zephyr/features/seller/iphone_file_page.dart';
 import 'package:hiddify/zephyr/features/seller/panel_page.dart';
 import 'package:hiddify/zephyr/widgets/z_logo_mark.dart';
-import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/data/activation_service_providers.dart';
 import 'package:hiddify/zephyr/data/zephyr_api_client.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -127,6 +127,14 @@ class _SellerPageState extends ConsumerState<SellerPage> {
     await _load();
   });
 
+  void _openIphoneFile({String? clientName}) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => IphoneFilePage(creatorName: _v('user'), clientName: clientName ?? ''),
+      ),
+    );
+  }
+
   Future<void> _create() => _run(() async {
     final json = await _api.post(
       '/v1/reseller/customers',
@@ -229,6 +237,16 @@ class _SellerPageState extends ConsumerState<SellerPage> {
         _stat(Icons.verified_outlined, 'Forfaits activés', '${_stats['activePlans'] ?? 0}'),
       ],
     ),
+    const SizedBox(height: 12),
+    _panel(
+      child: ListTile(
+        leading: const CircleAvatar(backgroundColor: ZColors.bg2, child: Icon(Icons.phone_iphone, color: ZColors.accent2)),
+        title: const Text('Fichier iPhone'),
+        subtitle: const Text('Générez un fichier verrouillé par la clé publique du client iPhone.'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => _openIphoneFile(),
+      ),
+    ),
   ]);
 
   Widget _clientList() => _page([
@@ -267,6 +285,10 @@ class _SellerPageState extends ConsumerState<SellerPage> {
                     _newPlan();
                   },
                   child: const Text('Recharger'),
+                ),
+                TextButton(
+                  onPressed: () => _openIphoneFile(clientName: _fix(p['customerName'])),
+                  child: const Text('Fichier iPhone'),
                 ),
                 TextButton(
                   onPressed: () => _post('/v1/reseller/action', {
