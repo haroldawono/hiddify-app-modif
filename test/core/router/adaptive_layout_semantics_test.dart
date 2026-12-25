@@ -13,6 +13,15 @@ import 'package:material_ui/material_ui.dart';
 // before it up to the nearest semantics container: without one around the
 // branch pages, the whole navigation rail vanished from the semantics tree.
 void main() {
+  // Destination titles come from the translations, exactly as the layout
+  // builds them: the home title is the "Zéphyr" brand in this fork, not the
+  // upstream "Home", and hardcoding either would break on the next rename.
+  final en = AppLocale.en.buildSync();
+  final homeTitle = en.pages.home.title;
+  final settingsTitle = en.pages.settings.title;
+  final logsTitle = en.pages.logs.title;
+  final aboutTitle = en.pages.about.title;
+
   Future<void> pumpShell(WidgetTester tester, {required Size size, required bool mobile}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -77,10 +86,10 @@ void main() {
     final handle = tester.ensureSemantics();
     await pumpShell(tester, size: const Size(700, 800), mobile: false);
 
-    for (final title in ['Home', 'Settings', 'Logs', 'About']) {
+    for (final title in [homeTitle, settingsTitle, logsTitle, aboutTitle]) {
       expect(destination(title), findsOne, reason: '$title is missing from the semantics tree');
     }
-    final selected = destination('Home').evaluate().single;
+    final selected = destination(homeTitle).evaluate().single;
     expect(selected.getSemanticsData().flagsCollection.isSelected, Tristate.isTrue);
     // the page content stays reachable too
     expect(find.semantics.byLabel('page /home'), findsOne);
@@ -93,8 +102,8 @@ void main() {
     GoRouter.of(tester.element(find.text('page /home'))).go('/settings/sub');
     await tester.pumpAndSettle();
 
-    expect(destination('Settings'), findsOne);
-    expect(destination('Settings').evaluate().single.getSemanticsData().flagsCollection.isSelected, Tristate.isTrue);
+    expect(destination(settingsTitle), findsOne);
+    expect(destination(settingsTitle).evaluate().single.getSemanticsData().flagsCollection.isSelected, Tristate.isTrue);
     expect(find.semantics.byLabel('sub page'), findsOne);
     handle.dispose();
   });
@@ -103,7 +112,7 @@ void main() {
     final handle = tester.ensureSemantics();
     await pumpShell(tester, size: const Size(400, 800), mobile: true);
 
-    for (final title in ['Home', 'Settings']) {
+    for (final title in [homeTitle, settingsTitle]) {
       expect(destination(title), findsOne);
     }
     handle.dispose();
