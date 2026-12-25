@@ -9,6 +9,7 @@ import 'package:hiddify/zephyr/features/blocked/blocked_page.dart';
 import 'package:hiddify/zephyr/features/about/about_page.dart';
 import 'package:hiddify/zephyr/features/home/home_page.dart';
 import 'package:hiddify/zephyr/features/settings/settings_page.dart';
+import 'package:hiddify/zephyr/features/settings/legal_pages.dart';
 
 import 'package:hiddify/zephyr/features/account/account_page.dart';
 import 'package:hiddify/zephyr/features/support/connection_journal_page.dart';
@@ -35,7 +36,7 @@ class ZephyrRedirect {
     if (location == '/splash') return null;
     // L'espace vendeur a sa propre connexion, contrôlée par le serveur.
     if (location == '/seller') return null;
-    if (RegExp(r'^/(account|support|sharing)').hasMatch(location) &&
+    if (RegExp('^/(account|support|sharing|about)').hasMatch(location) &&
         (session.status == ZephyrSessionStatus.active || session.status == ZephyrSessionStatus.blocked)) {
       return null;
     }
@@ -84,6 +85,8 @@ class ZephyrRouter {
     GoRoute(path: '/sharing', builder: (context, state) => const SharingPage()),
     GoRoute(path: '/seller', builder: (context, state) => const SellerPage()),
     GoRoute(path: '/about', builder: (context, state) => const AboutPage()),
+    GoRoute(path: '/about/terms', builder: (context, state) => const TermsPage()),
+    GoRoute(path: '/about/privacy', builder: (context, state) => const PrivacyPage()),
     if (ZephyrFlags.expertMode || kDebugMode)
       GoRoute(path: '/zephyr-gallery', builder: (context, state) => const ZephyrGalleryPage()),
   ];

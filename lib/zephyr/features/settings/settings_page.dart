@@ -37,6 +37,13 @@ class SettingsPage extends ConsumerWidget {
           title: s.aboutTitle,
           children: [navTile(Icons.info_rounded, s.aboutSubtitle, () => context.go('/about'))],
         ),
+        Section(
+          title: 'Informations légales',
+          children: [
+            navTile(Icons.description_outlined, 'Conditions d’utilisation', () => context.push('/about/terms')),
+            navTile(Icons.privacy_tip_outlined, 'Politique de confidentialité', () => context.push('/about/privacy')),
+          ],
+        ),
       ],
     );
   }

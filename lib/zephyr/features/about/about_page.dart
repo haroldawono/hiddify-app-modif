@@ -69,6 +69,14 @@ class AboutPage extends ConsumerWidget {
             ],
           ),
         ),
+        const SizedBox(height: 20),
+        Section(
+          title: 'Informations légales',
+          children: [
+            navTile(Icons.description_outlined, 'Conditions d’utilisation', () => context.push('/about/terms')),
+            navTile(Icons.privacy_tip_outlined, 'Politique de confidentialité', () => context.push('/about/privacy')),
+          ],
+        ),
       ],
     );
   }
