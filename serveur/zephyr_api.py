@@ -176,7 +176,7 @@ def migrate() -> None:
         CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS accounts(
           id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL,
-          role TEXT NOT NULL CHECK(role IN ('admin','reseller')), stock_bytes INTEGER NOT NULL DEFAULT 0 CHECK(stock_bytes>=0),
+          role TEXT NOT NULL CHECK(role IN ('superadmin','admin','reseller')), stock_bytes INTEGER NOT NULL DEFAULT 0 CHECK(stock_bytes>=0),
           received_bytes INTEGER NOT NULL DEFAULT 0 CHECK(received_bytes>=0), active INTEGER NOT NULL DEFAULT 1,
           panel_until TEXT, created_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS devices(
@@ -185,7 +185,7 @@ def migrate() -> None:
         CREATE TABLE IF NOT EXISTS plans(
           id INTEGER PRIMARY KEY, owner_account INTEGER NOT NULL REFERENCES accounts(id),
           device_id INTEGER NOT NULL REFERENCES devices(id), customer_name TEXT NOT NULL,
-          plan_name TEXT NOT NULL, network TEXT NOT NULL DEFAULT '', quota_bytes INTEGER NOT NULL CHECK(quota_bytes>0),
+          plan_name TEXT NOT NULL, network TEXT NOT NULL DEFAULT '', quota_bytes INTEGER NOT NULL CHECK(quota_bytes>=0),
           used_bytes INTEGER NOT NULL DEFAULT 0 CHECK(used_bytes>=0), duration_days INTEGER NOT NULL DEFAULT 30 CHECK(duration_days>0),
           starts_at TEXT, expires_at TEXT, status TEXT NOT NULL DEFAULT 'available', paid INTEGER NOT NULL DEFAULT 1,
           activation_key_hash TEXT UNIQUE NOT NULL, activation_key_tail TEXT NOT NULL,
@@ -211,11 +211,39 @@ def migrate() -> None:
         CREATE INDEX IF NOT EXISTS tickets_device_idx ON tickets(device_id);
         CREATE INDEX IF NOT EXISTS events_device_idx ON user_events(device_id, id DESC);
         """)
+        # Rôles Zéphyr : superadmin (principal), admin (ses revendeurs et leurs
+        # clients), reseller. L'ancien schéma ne connaissait que admin/reseller :
+        # on convertit l'admin principal en superadmin sans perdre les comptes.
+        accounts_sql = ""
+        sql_row = DB.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='accounts'").fetchone()
+        if sql_row and sql_row["sql"]:
+            accounts_sql = str(sql_row["sql"])
+        needs_role_migration = bool(accounts_sql) and "'superadmin'" not in accounts_sql
+        if needs_role_migration:
+            DB.execute("PRAGMA foreign_keys=OFF")
+            try:
+                DB.execute("ALTER TABLE accounts RENAME TO accounts_old_roles")
+                DB.execute("""CREATE TABLE accounts(
+                  id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL,
+                  role TEXT NOT NULL CHECK(role IN ('superadmin','admin','reseller')), stock_bytes INTEGER NOT NULL DEFAULT 0 CHECK(stock_bytes>=0),
+                  received_bytes INTEGER NOT NULL DEFAULT 0 CHECK(received_bytes>=0), active INTEGER NOT NULL DEFAULT 1,
+                  panel_until TEXT, created_at TEXT NOT NULL)""")
+                cols = _table_columns("accounts_old_roles")
+                common = [c for c in ("id", "username", "password_hash", "stock_bytes", "received_bytes", "active", "panel_until", "created_at") if c in cols]
+                DB.execute(f"INSERT INTO accounts({','.join(common)},role) SELECT {','.join(common)}, CASE WHEN username=? AND role='admin' THEN 'superadmin' ELSE role END FROM accounts_old_roles", (OWNER_USERNAME,))
+                DB.execute("DROP TABLE accounts_old_roles")
+                # Colonnes ajoutées plus bas (au cas où l'ancien tableau les avait déjà).
+                for column, declaration in {"stock_bytes": "INTEGER NOT NULL DEFAULT 0", "received_bytes": "INTEGER NOT NULL DEFAULT 0", "active": "INTEGER NOT NULL DEFAULT 1", "panel_until": "TEXT"}.items():
+                    if column not in _table_columns("accounts"):
+                        DB.execute(f"ALTER TABLE accounts ADD COLUMN {column} {declaration}")
+            finally:
+                DB.execute("PRAGMA foreign_keys=ON")
+        DB.execute("INSERT OR IGNORE INTO schema_migrations(version,applied_at) VALUES(5,?)", (iso(now()),))
         # Ajouts non destructifs pour les bases Lot 2 plus anciennes, sans réinitialiser les données.
         for table, additions in {
-            "accounts": {"stock_bytes": "INTEGER NOT NULL DEFAULT 0", "received_bytes": "INTEGER NOT NULL DEFAULT 0", "active": "INTEGER NOT NULL DEFAULT 1", "panel_until": "TEXT"},
+            "accounts": {"stock_bytes": "INTEGER NOT NULL DEFAULT 0", "received_bytes": "INTEGER NOT NULL DEFAULT 0", "active": "INTEGER NOT NULL DEFAULT 1", "panel_until": "TEXT", "parent_admin_id": "INTEGER REFERENCES accounts(id)", "panel_id": "TEXT", "panel_status": "TEXT NOT NULL DEFAULT ''"},
             "devices": {"customer_name": "TEXT NOT NULL DEFAULT ''", "last_seen": "TEXT"},
-            "plans": {"used_bytes": "INTEGER NOT NULL DEFAULT 0", "duration_days": "INTEGER NOT NULL DEFAULT 30", "starts_at": "TEXT", "expires_at": "TEXT", "status": "TEXT NOT NULL DEFAULT 'legacy_unverified'", "paid": "INTEGER NOT NULL DEFAULT 1", "activation_key_hash": "TEXT", "activation_key_tail": "TEXT NOT NULL DEFAULT ''", "xnet_client_id": "TEXT", "inbound_id": "TEXT", "bound_device_id": "INTEGER", "deleted_at": "TEXT", "migration_note": "TEXT", "platform": "TEXT NOT NULL DEFAULT 'android'"},
+            "plans": {"used_bytes": "INTEGER NOT NULL DEFAULT 0", "duration_days": "INTEGER NOT NULL DEFAULT 30", "starts_at": "TEXT", "expires_at": "TEXT", "status": "TEXT NOT NULL DEFAULT 'legacy_unverified'", "paid": "INTEGER NOT NULL DEFAULT 1", "activation_key_hash": "TEXT", "activation_key_tail": "TEXT NOT NULL DEFAULT ''", "activation_key_enc": "TEXT", "xnet_client_id": "TEXT", "inbound_id": "TEXT", "bound_device_id": "INTEGER", "deleted_at": "TEXT", "migration_note": "TEXT", "platform": "TEXT NOT NULL DEFAULT 'android'", "panel_username": "TEXT NOT NULL DEFAULT ''", "created_by": "TEXT NOT NULL DEFAULT ''"},
         }.items():
             columns = _table_columns(table)
             for column, declaration in additions.items():
@@ -230,7 +258,7 @@ def migrate() -> None:
                     raw_hash = str(values.get("password_hash") or "")
                     saved_hash = "legacy_sha256$" + raw_hash if re.fullmatch(r"[0-9a-fA-F]{64}", raw_hash) else raw_hash
                     DB.execute("INSERT INTO accounts(id,username,password_hash,role,stock_bytes,received_bytes,active,panel_until,created_at) VALUES(?,?,?,?,?,?,?,?,?)",
-                               (values["id"], values["username"], saved_hash, values.get("role") if values.get("role") in ("admin", "reseller") else "reseller", stock, 0, 1, values.get("panel_until"), values.get("created_at") or iso(now())))
+                               (values["id"], values["username"], saved_hash, values.get("role") if values.get("role") in ("superadmin", "admin", "reseller") else "reseller", stock, 0, 1, values.get("panel_until"), values.get("created_at") or iso(now())))
             legacy_devices = renamed.get("devices")
             if legacy_devices:
                 for row in DB.execute(f"SELECT * FROM {legacy_devices}").fetchall():
@@ -284,7 +312,77 @@ migrate()
 
 def _is_boss(account: sqlite3.Row) -> bool:
     """Vrai uniquement pour le super-administrateur principal Zéphyr."""
-    return account["role"] == "admin" and account["username"] == OWNER_USERNAME
+    return account["role"] == "superadmin" or (account["role"] == "admin" and account["username"] == OWNER_USERNAME)
+
+
+def _role_label(role: str) -> str:
+    return {"superadmin": "Super administrateur", "admin": "Administrateur", "reseller": "Revendeur"}.get(role, role)
+
+
+def _panel_role(role_text: str) -> str:
+    """Traduit le rôle renvoyé par le panel en rôle Zéphyr."""
+    role = str(role_text or "").strip().lower()
+    if "reseller" in role or "agent" in role:
+        return "reseller"
+    if "super" in role:
+        return "admin"
+    if "admin" in role:
+        return "admin"
+    return ""
+
+
+def _panel_role_for_user(role_text: str, username: str) -> str:
+    role = _panel_role(role_text)
+    if role == "admin" and str(username).strip() == OWNER_USERNAME and "super" in str(role_text or "").lower():
+        return "superadmin"
+    return role
+
+
+# Packs Orange Cameroun repris des affiches officielles (nom, Go, jours, prix FCFA).
+# Go = 0 signifie illimité sur la durée indiquée.
+PACKS = [
+    {"id": "giga-5-10", "name": "5 Go · 10 jours", "gigabytes": 5, "days": 10, "priceFcfa": 500, "kind": "giga"},
+    {"id": "giga-10-20", "name": "10 Go · 20 jours", "gigabytes": 10, "days": 20, "priceFcfa": 1000, "kind": "giga"},
+    {"id": "giga-20-30", "name": "20 Go · 30 jours", "gigabytes": 20, "days": 30, "priceFcfa": 1500, "kind": "giga"},
+    {"id": "giga-25-30", "name": "25 Go · 30 jours", "gigabytes": 25, "days": 30, "priceFcfa": 2000, "kind": "giga"},
+    {"id": "giga-35-30", "name": "35 Go · 30 jours", "gigabytes": 35, "days": 30, "priceFcfa": 2500, "kind": "giga"},
+    {"id": "giga-50-30", "name": "50 Go · 30 jours", "gigabytes": 50, "days": 30, "priceFcfa": 3500, "kind": "giga"},
+    {"id": "giga-55-30", "name": "55 Go · 30 jours", "gigabytes": 55, "days": 30, "priceFcfa": 4000, "kind": "giga"},
+    {"id": "giga-75-30", "name": "75 Go · 30 jours", "gigabytes": 75, "days": 30, "priceFcfa": 5000, "kind": "giga"},
+    {"id": "giga-90-30", "name": "90 Go · 30 jours", "gigabytes": 90, "days": 30, "priceFcfa": 6500, "kind": "giga"},
+    {"id": "illimite-7", "name": "Illimité · 1 semaine", "gigabytes": 0, "days": 7, "priceFcfa": 2000, "kind": "illimite"},
+    {"id": "illimite-14", "name": "Illimité · 2 semaines", "gigabytes": 0, "days": 14, "priceFcfa": 4000, "kind": "illimite"},
+    {"id": "illimite-30", "name": "Illimité · 1 mois", "gigabytes": 0, "days": 30, "priceFcfa": 7000, "kind": "illimite"},
+]
+RESELLER_PACKS = [
+    {"id": "panel-150", "name": "Panel 150 Go", "gigabytes": 150, "priceFcfa": 5000},
+    {"id": "panel-250", "name": "Panel 250 Go", "gigabytes": 250, "priceFcfa": 8000},
+    {"id": "panel-350", "name": "Panel 350 Go", "gigabytes": 350, "priceFcfa": 11000},
+    {"id": "panel-500", "name": "Panel 500 Go", "gigabytes": 500, "priceFcfa": 15000},
+    {"id": "panel-750", "name": "Panel 750 Go", "gigabytes": 750, "priceFcfa": 21000},
+    {"id": "panel-1024", "name": "Panel 1 To", "gigabytes": 1024, "priceFcfa": 28000},
+]
+
+
+def _owned_reseller_ids(account: sqlite3.Row) -> set[int] | None:
+    """Revendeurs gérés par cet admin (None = tous, pour le superadmin)."""
+    if _is_boss(account):
+        return None
+    if account["role"] == "admin":
+        rows = DB.execute("SELECT id FROM accounts WHERE role='reseller' AND parent_admin_id=?", (account["id"],)).fetchall()
+        return {int(r["id"]) for r in rows}
+    return set()
+
+
+def _can_manage_plan(account: sqlite3.Row, plan: sqlite3.Row) -> bool:
+    if _is_boss(account):
+        return True
+    if int(plan["owner_account"]) == int(account["id"]):
+        return True
+    if account["role"] == "admin":
+        ids = _owned_reseller_ids(account)
+        return ids is not None and int(plan["owner_account"]) in ids
+    return False
 
 
 def _require_boss(headers: Any) -> sqlite3.Row:
@@ -557,13 +655,44 @@ def _verify_reseller_with_panel(username: str, password: str) -> dict | None:
             break
     if not token:
         return None
-    if role not in ("reseller", "agent", "admin", "reseller / agent", "super admin", "superadmin"):
-        return None
     if "reseller" in role or "agent" in role:
-        role = "reseller"
-    elif "admin" in role:
-        role = "admin"
-    return {"id": None, "username": username_panel, "role": role}
+        zrole = "reseller"
+    elif "super" in role:
+        zrole = "superadmin" if username_panel == OWNER_USERNAME else "admin"
+    elif "admin" in role or "operator" in role or "support" in role:
+        zrole = "admin"
+    else:
+        return None
+    return {"id": None, "username": username_panel, "role": zrole}
+
+
+def _key_encrypt(key: str) -> str:
+    secret = ENV("KEY_ENCRYPTION_SECRET", "") or ENV("PASSWORD_PEPPER", "zephyr-local-key-v1")
+    digest = hashlib.sha256(("zephyr-key:" + secret).encode()).digest()
+    raw = key.encode("ascii")
+    stream = bytearray()
+    counter = 0
+    while len(stream) < len(raw):
+        stream.extend(hashlib.sha256(digest + counter.to_bytes(4, "big")).digest())
+        counter += 1
+    return base64.urlsafe_b64encode(bytes(a ^ b for a, b in zip(raw, stream))).decode("ascii").rstrip("=")
+
+
+def _key_decrypt(encoded: str) -> str:
+    if not encoded:
+        return ""
+    try:
+        cipher = base64.urlsafe_b64decode(encoded + "=" * ((4 - len(encoded) % 4) % 4))
+        secret = ENV("KEY_ENCRYPTION_SECRET", "") or ENV("PASSWORD_PEPPER", "zephyr-local-key-v1")
+        digest = hashlib.sha256(("zephyr-key:" + secret).encode()).digest()
+        stream = bytearray()
+        counter = 0
+        while len(stream) < len(cipher):
+            stream.extend(hashlib.sha256(digest + counter.to_bytes(4, "big")).digest())
+            counter += 1
+        return bytes(a ^ b for a, b in zip(cipher, stream)).decode("ascii", "ignore")
+    except Exception:
+        return ""
 
 
 def _account_from_token(headers: Any, role: str | None = None) -> sqlite3.Row:
@@ -574,7 +703,7 @@ def _account_from_token(headers: Any, role: str | None = None) -> sqlite3.Row:
                      (digest, iso(now()))).fetchone() if token else None
     if row is None:
         raise ApiError(401, "auth", "Connexion requise ou expirée.")
-    if role and row["role"] != role and row["role"] != "admin":
+    if role and row["role"] != role and row["role"] not in ("admin", "superadmin"):
         raise ApiError(403, "forbidden", "Accès refusé pour ce rôle.")
     return row
 
@@ -622,7 +751,7 @@ def _plan_state(row: sqlite3.Row, selected: bool = False, used_override: int | N
         return "suspended"
     if expiry and expiry <= now():
         return "expired"
-    if used >= int(row["quota_bytes"]):
+    if int(row["quota_bytes"]) > 0 and used >= int(row["quota_bytes"]):
         return "quotaExhausted"
     return "active" if selected else ("available" if status == "available" else "selected")
 
@@ -631,7 +760,12 @@ def _public_plan(row: sqlite3.Row, selected: bool = False, used: int | None = No
     state = _plan_state(row, selected, used)
     quota = int(row["quota_bytes"])
     actual_used = int(used if used is not None else row["used_bytes"])
+    full_key = _key_decrypt(row["activation_key_enc"]) if "activation_key_enc" in row.keys() else ""
+    owner = DB.execute("SELECT username FROM accounts WHERE id=?", (row["owner_account"],)).fetchone()
     return {"id": row["id"], "subscriptionKey": str(row["id"]), "keyTail": "••••-" + row["activation_key_tail"],
+            "activationKey": full_key or None, "keyCopyable": bool(full_key),
+            "owner": owner["username"] if owner else "", "creator": (row["created_by"] if "created_by" in row.keys() and row["created_by"] else (owner["username"] if owner else "")),
+            "panelUsername": row["panel_username"] if "panel_username" in row.keys() else "",
             "status": state, "customerName": row["customer_name"], "planName": row["plan_name"],
             "deviceCode": row["device_code"], "quotaBytes": quota, "usedBytes": min(actual_used, quota),
             "remainingBytes": max(0, quota - actual_used), "expiresAt": row["expires_at"],
@@ -699,21 +833,25 @@ def _create_plan(account: sqlite3.Row, body: dict, *, audit_action: str = "creat
     device_code = valid_device(body.get("deviceCode"))
     customer_name = str(body.get("customerName", "")).strip()[:120]
     plan_name = str(body.get("planName", "")).strip()[:120]
-    network = str(body.get("network", "")).strip()[:60]
+    network = "Orange"
     platform = str(body.get("platform", "android")).strip().lower()
     if platform not in ("android", "iphone"):
         raise ApiError(400, "bad_request", "Plateforme invalide.")
+    pack = next((p for p in PACKS if p["id"] == str(body.get("packId", ""))), None)
+    if pack and not plan_name:
+        plan_name = pack["name"]
     try:
-        gigabytes = float(body.get("gigabytes"))
-        days = int(body.get("days"))
+        gigabytes = float(pack["gigabytes"]) if pack else float(body.get("gigabytes"))
+        days = int(pack["days"]) if pack else int(body.get("days"))
     except (ValueError, TypeError):
         raise ApiError(400, "bad_request", "Go et durée sont invalides.") from None
-    if not device_code or not customer_name or not 0 < gigabytes <= 1000 or not 1 <= days <= 3650:
+    unlimited = gigabytes == 0
+    if not device_code or not customer_name or gigabytes < 0 or gigabytes > 1000 or not 1 <= days <= 3650:
         raise ApiError(400, "bad_request", "Code appareil, nom, quota positif et durée valide obligatoires.")
-    quota = int(gigabytes * GIB)
+    quota = 0 if unlimited else int(gigabytes * GIB)
     # Seul le principal est hors quota. Les administrateurs secondaires
     # consomment leur propre stock, exactement comme les revendeurs.
-    if not _is_boss(account) and int(account["stock_bytes"]) < quota:
+    if not unlimited and not _is_boss(account) and int(account["stock_bytes"]) < quota:
         raise ApiError(409, "insufficient_stock", "Stock de Go insuffisant.")
     if not XNET.configured:
         raise ApiError(503, "vpn_unavailable", "Création refusée : la liaison au panneau VPN n’est pas configurée.")
@@ -735,20 +873,20 @@ def _create_plan(account: sqlite3.Row, body: dict, *, audit_action: str = "creat
             client = XNET.create_client(xnet_username, quota)
             client_id = str(client["id"])
             if not plan_name:
-                plan_name = f"Pack {gigabytes:g} Go Â· {days} jours"
+                plan_name = f"Illimité · {days} jours" if unlimited else f"Pack {gigabytes:g} Go · {days} jours"
             cur = DB.execute("""INSERT INTO plans(owner_account,device_id,customer_name,plan_name,network,quota_bytes,duration_days,
-              status,activation_key_hash,activation_key_tail,xnet_client_id,inbound_id,platform,created_at)
-              VALUES(?,?,?,?,?,?,?,'available',?,?,?,?,?,?)""",
+              status,activation_key_hash,activation_key_tail,activation_key_enc,xnet_client_id,inbound_id,platform,panel_username,created_by,created_at)
+              VALUES(?,?,?,?,?,?,?,'available',?,?,?,?,?,?,?,?,?)""",
               (account["id"], device_id, customer_name, plan_name, network, quota, days,
-               key_hash(key), key.replace("-", "")[-4:], client_id, INBOUND_ID, platform, iso(now())))
+               key_hash(key), key.replace("-", "")[-4:], _key_encrypt(key), client_id, INBOUND_ID, platform, xnet_username, account["username"], iso(now())))
             plan_id = int(cur.lastrowid)
-            if not _is_boss(account):
+            if not unlimited and not _is_boss(account):
                 changed = DB.execute("UPDATE accounts SET stock_bytes=stock_bytes-? WHERE id=? AND stock_bytes>=?", (quota, account["id"], quota)).rowcount
                 if changed != 1:
                     raise ApiError(409, "insufficient_stock", "Stock de Go insuffisant.")
             audit(account["username"], audit_action, f"plan:{plan_id}",
                   result="pending" if audit_action == "iphone_file_pending" else "ok",
-                  detail=f"{gigabytes:g} Go; {days} jours; appareil {device_code}; plateforme {platform}")
+                  detail=f"{'illimité' if unlimited else f'{gigabytes:g} Go'}; {days} jours; appareil {device_code}; plateforme {platform}")
             DB.commit()
         except ApiError:
             DB.rollback()
@@ -763,6 +901,7 @@ def _create_plan(account: sqlite3.Row, body: dict, *, audit_action: str = "creat
                 except XnetUnavailable: pass
             if isinstance(error, XnetUnavailable):
                 raise ApiError(503, "vpn_unavailable", str(error)) from None
+            print(f"create_plan sqlite error: {type(error).__name__}: {error}", flush=True)
             raise ApiError(500, "server_error", "Création du forfait impossible; aucune vente confirmée.") from None
     row = DB.execute("SELECT p.*,d.code device_code FROM plans p JOIN devices d ON d.id=p.device_id WHERE p.id=?", (plan_id,)).fetchone()
     return {"ok": True, "plan": _public_plan(row), "activationKey": key}
@@ -964,6 +1103,10 @@ def _find_client_plans(account: sqlite3.Row | None, admin: bool = False, query: 
     params: list[Any] = []
     if not admin:
         base += " AND p.owner_account=?"; params.append(account["id"])
+    elif account is not None and not _is_boss(account):
+        ids = sorted((_owned_reseller_ids(account) or set()) | {int(account["id"])})
+        base += " AND p.owner_account IN (%s)" % ",".join("?" for _ in ids)
+        params.extend(ids)
     if query:
         base += " AND (lower(p.customer_name) LIKE ? OR lower(d.code) LIKE ? OR lower(p.plan_name) LIKE ? OR p.activation_key_tail LIKE ?)"
         q = "%" + query.lower()[:100] + "%"; params.extend([q, q, q, query[-4:]])
@@ -978,7 +1121,7 @@ _PANEL_SYNC = [0.0]
 
 
 def sync_panel_resellers() -> None:
-    """Recopie les revendeurs du panel. Stock = restant du panel - Go vendus par Zephyr."""
+    """Synchronise tous les comptes du panel : rôles, identifiant panel, statut et quotas revendeurs."""
     if datetime.now().timestamp() - _PANEL_SYNC[0] < 10:
         return
     try:
@@ -988,23 +1131,34 @@ def sync_panel_resellers() -> None:
     with LOCK:
         for item in admins if isinstance(admins, list) else []:
             name = str(item.get("user", "")).strip()
-            if not name or "reseller" not in str(item.get("role", "")).lower():
+            zrole = _panel_role_for_user(str(item.get("role", "")), name) if name else ""
+            if not name or not zrole:
                 continue
             limit = int(item.get("maxTrafficLimitBytes") or 0)
             used = int(item.get("consumedTrafficBytes") or 0)
             remaining = int(item.get("remainingTrafficBytes", max(0, limit - used)) or 0)
             active = 1 if str(item.get("status", "")).upper() == "ACTIVE" else 0
+            panel_id = str(item.get("id", "") or "")
+            panel_status = str(item.get("status", "") or "")
             row = DB.execute("SELECT id, role FROM accounts WHERE username=?", (name,)).fetchone()
             if row is None:
-                DB.execute("INSERT INTO accounts(username,password_hash,role,active,created_at) VALUES(?,'','reseller',?,?)",
-                           (name, active, iso(now())))
+                DB.execute("INSERT INTO accounts(username,password_hash,role,active,panel_id,panel_status,created_at) VALUES(?,'',?,?,?,?,?)",
+                           (name, zrole, active, panel_id, panel_status, str(item.get("createdAt") or iso(now()))))
                 row = DB.execute("SELECT id, role FROM accounts WHERE username=?", (name,)).fetchone()
-            if row["role"] != "reseller":
-                continue
-            sold = DB.execute("SELECT COALESCE(SUM(CASE WHEN deleted_at IS NULL THEN quota_bytes ELSE used_bytes END),0) "
-                              "FROM plans WHERE owner_account=?", (row["id"],)).fetchone()[0]
-            DB.execute("UPDATE accounts SET stock_bytes=?, received_bytes=?, active=? WHERE id=?",
-                       (max(0, remaining - int(sold)), limit, active, row["id"]))
+            if zrole == "reseller":
+                sold = DB.execute("SELECT COALESCE(SUM(CASE WHEN deleted_at IS NULL THEN quota_bytes ELSE used_bytes END),0) "
+                                  "FROM plans WHERE owner_account=?", (row["id"],)).fetchone()[0]
+                DB.execute("UPDATE accounts SET role=?, stock_bytes=?, received_bytes=?, active=?, panel_id=?, panel_status=? WHERE id=?",
+                           (zrole, max(0, remaining - int(sold)), limit, active, panel_id, panel_status, row["id"]))
+            elif zrole == "admin":
+                # Un admin secondaire consomme son propre stock comme un revendeur.
+                sold = DB.execute("SELECT COALESCE(SUM(CASE WHEN deleted_at IS NULL THEN quota_bytes ELSE used_bytes END),0) "
+                                  "FROM plans WHERE owner_account=?", (row["id"],)).fetchone()[0]
+                DB.execute("UPDATE accounts SET role=?, stock_bytes=?, received_bytes=?, active=?, panel_id=?, panel_status=? WHERE id=?",
+                           (zrole, max(0, remaining - int(sold)), limit, active, panel_id, panel_status, row["id"]))
+            else:
+                DB.execute("UPDATE accounts SET role=?, active=?, panel_id=?, panel_status=? WHERE id=?",
+                           (zrole, active, panel_id, panel_status, row["id"]))
         DB.commit()
     _PANEL_SYNC[0] = datetime.now().timestamp()
 
@@ -1054,8 +1208,8 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
         account = DB.execute("SELECT * FROM accounts WHERE username=? AND active=1", (username,)).fetchone()
         if account and password_matches(password, account["password_hash"]):
             role = account["role"]
-            if role not in ("admin", "reseller"):
-                raise ApiError(403, "forbidden", "Ce compte n'a pas le droit d'accéder à l'espace revendeur.")
+            if role not in ("superadmin", "admin", "reseller"):
+                raise ApiError(403, "forbidden", "Compte non autorisé.")
         else:
             # Vérifier auprès du panel X-NET
             panel_info = _verify_reseller_with_panel(username, password)
@@ -1070,7 +1224,11 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
                 DB.commit()
                 account = DB.execute("SELECT * FROM accounts WHERE username=?", (username,)).fetchone()
             else:
+                # Le panel fait foi : rôle et statut actifs sont resynchronisés à la connexion.
+                DB.execute("UPDATE accounts SET role=?, active=1 WHERE id=?", (role, existing["id"]))
+                DB.commit()
                 account = existing
+                account = DB.execute("SELECT * FROM accounts WHERE username=?", (username,)).fetchone()
         token = secrets.token_urlsafe(36)
         DB.execute("INSERT INTO panel_sessions(token_hash,account_id,expires_at,created_at) VALUES(?,?,?,?)",
                    (hashlib.sha256(token.encode()).hexdigest(), account["id"], iso(now()+timedelta(hours=12)), iso(now())))
@@ -1078,14 +1236,33 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
         DB.commit()
         boss = _is_boss(account)
         return {"token": token, "admin": account["role"] == "admin", "boss": boss,
-                "role": account["role"], "username": account["username"]}
+                "role": account["role"], "roleLabel": _role_label(account["role"]), "username": account["username"]}
 
     if route == "/v1/me" and method == "GET":
         account = _account_from_token(headers)
         return {"id": account["id"], "username": account["username"], "role": account["role"],
+                "roleLabel": _role_label(account["role"]), "parentAdminId": account["parent_admin_id"] if "parent_admin_id" in account.keys() else None,
                 "boss": _is_boss(account),
                 "stockBytes": account["stock_bytes"], "receivedBytes": account["received_bytes"],
                 "active": bool(account["active"])}
+
+    if route == "/v1/packs" and method == "GET":
+        return {"network": "Orange", "packs": PACKS, "resellerPacks": RESELLER_PACKS}
+
+    if route == "/v1/app-version" and method == "GET":
+        try: min_code = int(ENV("APP_MIN_VERSION_CODE", "0") or 0)
+        except ValueError: min_code = 0
+        try: latest_code = int(ENV("APP_LATEST_VERSION_CODE", "0") or 0)
+        except ValueError: latest_code = 0
+        return {"minVersionCode": min_code, "latestVersionCode": latest_code,
+                "forceUpdate": min_code > 0, "url": ENV("APP_UPDATE_URL", ""),
+                "message": ENV("APP_UPDATE_MESSAGE", "")}
+
+    if route == "/v1/admin/app-version" and method == "PUT":
+        _require_boss(headers)
+        # Décision du super-administrateur uniquement : la valeur est appliquée
+        # via les variables d'environnement du service (APP_MIN_VERSION_CODE).
+        return {"ok": True, "note": "Définir APP_MIN_VERSION_CODE, APP_LATEST_VERSION_CODE et APP_UPDATE_URL dans l'environnement du service."}
 
     if route == "/v1/logout" and method == "POST":
         raw = str(headers.get("Authorization", ""))
@@ -1147,7 +1324,7 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
             try:
                 usage = XNET.usage(row["xnet_client_id"])
                 used = usage["usedBytes"]
-                if used >= int(row["quota_bytes"]):
+                if int(row["quota_bytes"]) > 0 and used >= int(row["quota_bytes"]):
                     XNET.update_client(row["xnet_client_id"], status="disabled")
                     DB.execute("UPDATE plans SET status='quotaExhausted',used_bytes=? WHERE id=?", (used, row["id"])); DB.commit()
                     raise ApiError(403, "quota_exhausted", "Le quota de ce forfait est épuisé.")
@@ -1246,7 +1423,7 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
             XNET.update_client(old["xnet_client_id"], status="disabled")
             usage = XNET.usage(chosen["xnet_client_id"])
             expiry = parse_time(chosen["expires_at"]) if chosen["starts_at"] else now()+timedelta(days=int(chosen["duration_days"]))
-            if usage["usedBytes"] >= int(chosen["quota_bytes"]): raise ApiError(409, "quota_exhausted", "Le quota est épuisé.")
+            if int(chosen["quota_bytes"]) > 0 and usage["usedBytes"] >= int(chosen["quota_bytes"]): raise ApiError(409, "quota_exhausted", "Le quota est épuisé.")
             profile = XNET.config_link(chosen["xnet_client_id"], chosen["plan_name"])
             XNET.update_client(chosen["xnet_client_id"], status="active", expireDate=iso(expiry), autoDisableOnExpiration=True)
             raw = str(headers.get("Authorization", ""))[7:]
@@ -1264,11 +1441,32 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
             DB.rollback(); raise ApiError(503, "vpn_unavailable", str(error)) from None
 
     if route == "/v1/reseller/dashboard" and method == "GET":
+        sync_panel_resellers()
         account = _account_from_token(headers, "reseller")
         count = DB.execute("SELECT COUNT(DISTINCT device_id) n FROM plans WHERE owner_account=? AND deleted_at IS NULL", (account["id"],)).fetchone()["n"]
         active = DB.execute("SELECT COUNT(*) n FROM plans WHERE owner_account=? AND status='selected' AND deleted_at IS NULL", (account["id"],)).fetchone()["n"]
+        total = DB.execute("SELECT COUNT(*) n FROM plans WHERE owner_account=? AND deleted_at IS NULL", (account["id"],)).fetchone()["n"]
+        expired = DB.execute("SELECT COUNT(*) n FROM plans WHERE owner_account=? AND deleted_at IS NULL AND ((expires_at IS NOT NULL AND expires_at<=?) OR status='expired')", (account["id"], iso(now()))).fetchone()["n"]
         return {"stockBytes": account["stock_bytes"], "receivedBytes": account["received_bytes"], "customers": count,
-                "activePlans": active, "vpnConfigured": bool(XNET.configured)}
+                "activePlans": active, "totalCreated": total, "active": active, "expired": expired,
+                "role": account["role"], "roleLabel": _role_label(account["role"]), "username": account["username"],
+                "boss": _is_boss(account), "vpnConfigured": bool(XNET.configured)}
+
+    if route == "/v1/admin/dashboard" and method == "GET":
+        sync_panel_resellers()
+        account = _account_from_token(headers, "admin")
+        if _is_boss(account):
+            return handle("/v1/admin/overview", "GET", {}, headers)
+        owned = _owned_reseller_ids(account) or set()
+        ids = [account["id"], *sorted(owned)]
+        placeholders = ",".join("?" for _ in ids)
+        total = DB.execute(f"SELECT COUNT(*) n FROM plans WHERE owner_account IN ({placeholders}) AND deleted_at IS NULL", ids).fetchone()["n"]
+        active = DB.execute(f"SELECT COUNT(*) n FROM plans WHERE owner_account IN ({placeholders}) AND status='selected' AND deleted_at IS NULL", ids).fetchone()["n"]
+        expired = DB.execute(f"SELECT COUNT(*) n FROM plans WHERE owner_account IN ({placeholders}) AND deleted_at IS NULL AND ((expires_at IS NOT NULL AND expires_at<=?) OR status='expired')", (*ids, iso(now()))).fetchone()["n"]
+        return {"stockBytes": account["stock_bytes"], "receivedBytes": account["received_bytes"],
+                "totalCreated": total, "active": active, "expired": expired, "activePlans": active,
+                "customers": DB.execute(f"SELECT COUNT(DISTINCT device_id) n FROM plans WHERE owner_account IN ({placeholders}) AND deleted_at IS NULL", ids).fetchone()["n"],
+                "role": account["role"], "roleLabel": _role_label(account["role"]), "username": account["username"], "boss": False}
 
     if route == "/v1/reseller/customers" and method == "GET":
         account = _account_from_token(headers, "reseller")
@@ -1288,7 +1486,7 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
         try: plan_id = int(body.get("id"))
         except (ValueError, TypeError): raise ApiError(400, "bad_request", "Forfait invalide.") from None
         plan = DB.execute("SELECT p.*,d.code device_code FROM plans p JOIN devices d ON d.id=p.device_id WHERE p.id=? AND p.deleted_at IS NULL", (plan_id,)).fetchone()
-        if not plan or (not _is_boss(account) and plan["owner_account"] != account["id"]):
+        if not plan or not _can_manage_plan(account, plan):
             raise ApiError(404, "not_found", "Forfait introuvable.")
         action = str(body.get("action", ""))
         if action in ("suspend", "resume"):
@@ -1316,6 +1514,68 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
             refund = max(0, int(plan["quota_bytes"]) - int(plan["used_bytes"]))
             DB.execute("UPDATE accounts SET stock_bytes=stock_bytes+? WHERE id=?", (refund, plan["owner_account"]))
             audit(account["username"], action, f"plan:{plan_id}", detail=f"remboursement vérifié: {refund} octets")
+        elif action == "renew":
+            try: days = int(body.get("days") or plan["duration_days"])
+            except (TypeError, ValueError): raise ApiError(400, "bad_request", "Durée invalide.") from None
+            if not 1 <= days <= 3650: raise ApiError(400, "bad_request", "Durée invalide.")
+            reset = bool(body.get("resetTraffic", False))
+            base = parse_time(plan["expires_at"]) if plan["expires_at"] else None
+            if not base or base <= now(): base = now()
+            new_expiry = base + timedelta(days=days)
+            try:
+                XNET.update_client(plan["xnet_client_id"], status="active", expireDate=iso(new_expiry), autoDisableOnExpiration=True, trafficLimitBytes=int(plan["quota_bytes"]), resetTraffic=reset)
+            except XnetUnavailable as error: raise ApiError(503, "vpn_unavailable", str(error)) from None
+            DB.execute("UPDATE plans SET expires_at=?,status=? WHERE id=?", (iso(new_expiry), "selected" if plan["starts_at"] else "available", plan_id))
+            if reset: DB.execute("UPDATE plans SET used_bytes=0 WHERE id=?", (plan_id,))
+            audit(account["username"], action, f"plan:{plan_id}", detail=f"+{days} jours; reset={reset}")
+        elif action == "change-device":
+            new_code = valid_device(body.get("deviceCode") or body.get("newDeviceCode"))
+            if not new_code: raise ApiError(400, "bad_request", "Nouveau code appareil invalide.")
+            try:
+                if plan["xnet_client_id"]:
+                    XNET.kick(plan["xnet_client_id"]); XNET.update_client(plan["xnet_client_id"], status="disabled")
+            except XnetUnavailable as error: raise ApiError(503, "vpn_unavailable", str(error)) from None
+            DB.execute("DELETE FROM tickets WHERE selected_plan_id=?", (plan_id,))
+            target = DB.execute("SELECT id FROM devices WHERE code=?", (new_code,)).fetchone()
+            if target:
+                target_id = int(target["id"])
+                DB.execute("UPDATE devices SET customer_name=? WHERE id=?", (plan["customer_name"], target_id))
+            else:
+                cur = DB.execute("INSERT INTO devices(code,customer_name,created_at) VALUES(?,?,?)", (new_code, plan["customer_name"], iso(now())))
+                target_id = int(cur.lastrowid)
+            DB.execute("UPDATE plans SET device_id=?, bound_device_id=NULL, status='available' WHERE id=?", (target_id, plan_id))
+            audit(account["username"], action, f"plan:{plan_id}", detail=f"ancien {plan['device_code']} -> nouveau {new_code}; quota conservé")
+        elif action in ("change-plan", "change-pack"):
+            pack = next((p for p in PACKS if p["id"] == str(body.get("packId", ""))), None)
+            try:
+                gigabytes = float(pack["gigabytes"]) if pack else float(body.get("gigabytes"))
+                days = int(pack["days"]) if pack else int(body.get("days") or plan["duration_days"])
+            except (TypeError, ValueError): raise ApiError(400, "bad_request", "Pack invalide.") from None
+            if gigabytes < 0 or gigabytes > 1000 or not 1 <= days <= 3650: raise ApiError(400, "bad_request", "Pack invalide.")
+            new_quota = 0 if gigabytes == 0 else int(gigabytes * GIB)
+            old_quota = int(plan["quota_bytes"])
+            diff = new_quota - old_quota
+            owner_id = int(plan["owner_account"])
+            if diff > 0 and not _is_boss(account):
+                owner = DB.execute("SELECT stock_bytes FROM accounts WHERE id=?", (owner_id,)).fetchone()
+                if not owner or int(owner["stock_bytes"]) < diff: raise ApiError(409, "insufficient_stock", "Stock de Go insuffisant.")
+            base = parse_time(plan["expires_at"]) if plan["starts_at"] and plan["expires_at"] else now()
+            if base <= now(): base = now()
+            new_expiry = base + timedelta(days=days)
+            try:
+                XNET.update_client(plan["xnet_client_id"], trafficLimitBytes=new_quota, expireDate=iso(new_expiry), autoDisableOnExpiration=True)
+            except XnetUnavailable as error: raise ApiError(503, "vpn_unavailable", str(error)) from None
+            if diff and not _is_boss(account):
+                DB.execute("UPDATE accounts SET stock_bytes=stock_bytes-? WHERE id=?", (diff, owner_id))
+            DB.execute("UPDATE plans SET quota_bytes=?,duration_days=?,expires_at=?,plan_name=?,network='Orange' WHERE id=?",
+                       (new_quota, days, iso(new_expiry), (pack["name"] if pack else plan["plan_name"]), plan_id))
+            audit(account["username"], action, f"plan:{plan_id}", detail=f"quota {old_quota} -> {new_quota}; +{days} jours")
+        elif action == "rename":
+            new_name = str(body.get("customerName", "")).strip()[:120]
+            if not new_name: raise ApiError(400, "bad_request", "Nom invalide.")
+            DB.execute("UPDATE plans SET customer_name=? WHERE id=?", (new_name, plan_id))
+            DB.execute("UPDATE devices SET customer_name=? WHERE id=?", (new_name, plan["device_id"]))
+            audit(account["username"], action, f"plan:{plan_id}", detail=new_name)
         else: raise ApiError(400, "bad_request", "Action inconnue.")
         audit(account["username"], action, f"plan:{plan_id}")
         DB.commit()
@@ -1333,32 +1593,99 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
                 "vpnConfigured": bool(XNET.configured)}
 
     if route == "/v1/admin/resellers" and method == "GET":
-        _require_boss(headers)
-        return [dict(row) for row in DB.execute("SELECT id,username,role,stock_bytes stockBytes,received_bytes receivedBytes,active,created_at createdAt FROM accounts WHERE role='reseller' ORDER BY username").fetchall()]
+        sync_panel_resellers()
+        account = _account_from_token(headers, "admin")
+        if _is_boss(account):
+            rows = DB.execute("SELECT id,username,role,stock_bytes stockBytes,received_bytes receivedBytes,active,parent_admin_id parentAdminId,panel_id panelId,panel_status panelStatus,created_at createdAt FROM accounts WHERE role IN ('admin','reseller') ORDER BY role,username").fetchall()
+        elif account["role"] == "admin":
+            rows = DB.execute("SELECT id,username,role,stock_bytes stockBytes,received_bytes receivedBytes,active,parent_admin_id parentAdminId,panel_id panelId,panel_status panelStatus,created_at createdAt FROM accounts WHERE role='reseller' AND parent_admin_id=? ORDER BY username", (account["id"],)).fetchall()
+        else:
+            raise ApiError(403, "forbidden", "Accès refusé.")
+        out = []
+        for row in rows:
+            item = dict(row)
+            item["roleLabel"] = _role_label(item["role"])
+            item["usedBytes"] = max(0, int(item["receivedBytes"] or 0) - int(item["stockBytes"] or 0)) if item["role"] == "reseller" else 0
+            item["clientsCreated"] = DB.execute("SELECT COUNT(*) n FROM plans WHERE owner_account=? AND deleted_at IS NULL", (item["id"],)).fetchone()["n"]
+            out.append(item)
+        return out
 
     if route == "/v1/admin/resellers" and method == "POST":
-        admin = _require_boss(headers)
+        admin = _account_from_token(headers, "admin")
         username, password = str(body.get("username", "")).strip(), str(body.get("password", ""))
         try: stock_gb = float(body.get("gigabytes", 0))
         except (TypeError, ValueError): raise ApiError(400, "bad_request", "Stock invalide.") from None
+        requested_role = str(body.get("role", "reseller")).strip().lower()
+        if requested_role not in ("admin", "reseller"):
+            raise ApiError(400, "bad_request", "Rôle invalide.")
+        if requested_role == "admin" and not _is_boss(admin):
+            raise ApiError(403, "forbidden", "Seul le super-administrateur crée un administrateur.")
+        parent_admin_id = int(admin["id"]) if requested_role == "reseller" and not _is_boss(admin) else (int(body["parentAdminId"]) if body.get("parentAdminId") else None)
         if not re.fullmatch(r"[A-Za-z0-9_.-]{3,64}", username) or len(password) < 12 or not 0 <= stock_gb <= 100000:
             raise ApiError(400, "bad_request", "Identifiant invalide, mot de passe de 12 caractères minimum et stock valide requis.")
+        panel_created = None
+        if XNET.configured:
+            try:
+                panel_role = "Reseller / Agent" if requested_role == "reseller" else "Admin"
+                panel_created = XNET._request("POST", "/admins", {"user": username, "pass": password, "role": panel_role, "maxTrafficLimitBytes": int(stock_gb * GIB)})
+            except XnetUnavailable as error:
+                raise ApiError(503, "vpn_unavailable", str(error)) from None
         try:
-            DB.execute("INSERT INTO accounts(username,password_hash,role,stock_bytes,received_bytes,created_at) VALUES(?,?,'reseller',?,?,?)",
-                       (username, password_hash(password), int(stock_gb*GIB), int(stock_gb*GIB), iso(now())))
+            panel_id = str(panel_created.get("id", "")) if isinstance(panel_created, dict) else ""
+            DB.execute("INSERT INTO accounts(username,password_hash,role,stock_bytes,received_bytes,parent_admin_id,panel_id,panel_status,created_at) VALUES(?,?,?,?,?,?,?,?,?)",
+                       (username, password_hash(password), requested_role, int(stock_gb*GIB), int(stock_gb*GIB), parent_admin_id, panel_id, "ACTIVE" if panel_created else "", iso(now())))
         except sqlite3.IntegrityError: raise ApiError(409, "exists", "Cet identifiant existe déjà.") from None
-        audit(admin["username"], "create_reseller", username)
+        audit(admin["username"], "create_account", username, detail=f"role={requested_role}; parent={parent_admin_id or ''}")
         DB.commit(); return {"ok": True}
 
     if route == "/v1/admin/resellers/action" and method == "POST":
-        admin = _require_boss(headers)
+        admin = _account_from_token(headers, "admin")
         try: reseller_id = int(body.get("id"))
         except (TypeError, ValueError): raise ApiError(400, "bad_request", "Revendeur invalide.") from None
         action = str(body.get("action", ""))
-        if action not in ("suspend", "activate"):
+        if action not in ("suspend", "activate", "delete", "set-stock", "set-limit", "set-password", "notify"):
             raise ApiError(400, "bad_request", "Action de compte inconnue.")
-        reseller = DB.execute("SELECT * FROM accounts WHERE id=? AND role='reseller'", (reseller_id,)).fetchone()
+        reseller = DB.execute("SELECT * FROM accounts WHERE id=? AND role IN ('admin','reseller')", (reseller_id,)).fetchone()
         if not reseller: raise ApiError(404, "not_found", "Revendeur introuvable.")
+        if not _is_boss(admin):
+            if admin["role"] != "admin" or int(reseller["parent_admin_id"] or -1) != int(admin["id"]) or reseller["role"] != "reseller":
+                raise ApiError(403, "forbidden", "Ce compte est hors de votre périmètre.")
+        if _is_boss(reseller) and action != "notify":
+            raise ApiError(409, "protected", "Le compte principal ne peut pas être modifié ainsi.")
+        if action == "notify":
+            message = str(body.get("message", "")).strip()[:500]
+            if not message: raise ApiError(400, "bad_request", "Message requis.")
+            audit(admin["username"], "notify_account", reseller["username"], detail=message)
+            DB.commit(); return {"ok": True, "notified": True}
+        if action == "set-password":
+            new_password = str(body.get("password", ""))
+            if len(new_password) < 12: raise ApiError(400, "bad_request", "Mot de passe de 12 caractères minimum.")
+            DB.execute("UPDATE accounts SET password_hash=? WHERE id=?", (password_hash(new_password), reseller_id))
+            DB.execute("DELETE FROM panel_sessions WHERE account_id=?", (reseller_id,))
+            audit(admin["username"], "set_password", reseller["username"])
+            DB.commit(); return {"ok": True}
+        if action in ("set-stock", "set-limit"):
+            try: gb = float(body.get("gigabytes"))
+            except (TypeError, ValueError): raise ApiError(400, "bad_request", "Quantité invalide.") from None
+            if not 0 <= gb <= 100000: raise ApiError(400, "bad_request", "Quantité invalide.")
+            amount = int(gb * GIB)
+            if action == "set-stock":
+                DB.execute("UPDATE accounts SET stock_bytes=? WHERE id=?", (amount, reseller_id))
+            else:
+                DB.execute("UPDATE accounts SET received_bytes=? WHERE id=?", (amount, reseller_id))
+                if reseller["panel_id"]:
+                    try: XNET._request("PUT", f"/admins/{reseller['panel_id']}", {"maxTrafficLimitBytes": amount})
+                    except XnetUnavailable as error: raise ApiError(503, "vpn_unavailable", str(error)) from None
+            audit(admin["username"], action, reseller["username"], detail=f"{gb:g} Go")
+            DB.commit(); return {"ok": True}
+        if action == "delete":
+            if reseller["panel_id"]:
+                try: XNET._request("DELETE", f"/admins/{reseller['panel_id']}")
+                except XnetUnavailable as error: raise ApiError(503, "vpn_unavailable", str(error)) from None
+            DB.execute("DELETE FROM panel_sessions WHERE account_id=?", (reseller_id,))
+            DB.execute("UPDATE accounts SET active=0 WHERE id=?", (reseller_id,))
+            audit(admin["username"], "delete_account", reseller["username"])
+            DB.commit(); return {"ok": True, "active": False}
         active = 0 if action == "suspend" else 1
         DB.execute("UPDATE accounts SET active=? WHERE id=?", (active, reseller_id))
         if not active:
@@ -1368,12 +1695,14 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
         return {"ok": True, "active": bool(active)}
 
     if route == "/v1/admin/stock" and method == "POST":
-        admin = _require_boss(headers)
+        admin = _account_from_token(headers, "admin")
         username = str(body.get("username", ""))
         try: gb = float(body.get("gigabytes"))
         except (ValueError, TypeError): raise ApiError(400, "bad_request", "Quantité de stock invalide.") from None
         reseller = DB.execute("SELECT * FROM accounts WHERE username=? AND role='reseller' AND active=1", (username,)).fetchone()
         if not reseller or not 0 < gb <= 100000: raise ApiError(400, "bad_request", "Revendeur ou quantité invalide.")
+        if not _is_boss(admin) and int(reseller["parent_admin_id"] or -1) != int(admin["id"]):
+            raise ApiError(403, "forbidden", "Revendeur hors de votre périmètre.")
         amount = int(gb*GIB)
         DB.execute("UPDATE accounts SET stock_bytes=stock_bytes+?,received_bytes=received_bytes+? WHERE id=?", (amount, amount, reseller["id"]))
         audit(admin["username"], "allocate_stock", username, detail=f"{gb:g} Go")

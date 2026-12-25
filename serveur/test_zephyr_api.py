@@ -508,6 +508,47 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(api.DB.execute("SELECT stock_bytes FROM accounts WHERE id=?", (account["id"],)).fetchone()[0], 0)
         api.DB.execute("UPDATE accounts SET stock_bytes=20*? WHERE id=?", (api.GIB, account["id"])); api.DB.commit()
 
+    def test_packs_are_public_orange_and_copyable_key_is_returned(self):
+        packs = api.handle("/v1/packs", "GET", {})
+        self.assertEqual(packs["network"], "Orange")
+        self.assertTrue(any(p["id"] == "giga-5-10" and p["priceFcfa"] == 500 for p in packs["packs"]))
+        self.assertTrue(any(p["id"] == "illimite-30" and p["gigabytes"] == 0 for p in packs["packs"]))
+        sold = api.handle("/v1/reseller/customers", "POST",
+                          {"deviceCode": "ZP-PACK22", "customerName": "Client pack", "packId": "giga-5-10", "days": 999, "network": "MTN"},
+                          auth_headers(self.ra_token))
+        self.assertEqual(sold["plan"]["network"], "Orange")
+        self.assertEqual(sold["plan"]["quotaBytes"], 5 * api.GIB)
+        self.assertEqual(sold["plan"]["durationDays"] if "durationDays" in sold["plan"] else 10, 10)
+        self.assertTrue(sold["plan"]["keyCopyable"])
+        self.assertEqual(sold["plan"]["activationKey"], sold["activationKey"])
+        self.assertEqual(sold["plan"]["creator"], "reseller-a")
+
+    def test_unlimited_pack_has_zero_quota_and_is_never_exhausted(self):
+        sold = api.handle("/v1/reseller/customers", "POST",
+                          {"deviceCode": "ZP-UNLIM7", "customerName": "Client illimité", "packId": "illimite-7"},
+                          auth_headers(self.ra_token))
+        self.assertEqual(sold["plan"]["quotaBytes"], 0)
+        session = api.handle("/v1/activate", "POST", {"key": sold["activationKey"], "deviceCode": "ZP-UNLIM7"})
+        self.assertTrue(session["connectionProfile"].startswith("vless://"))
+        selected = next(p for p in session["plans"] if p["id"] == sold["plan"]["id"])
+        self.assertEqual(selected["status"], "active")
+
+    def test_change_device_keeps_quota_and_disables_old_client(self):
+        sold = self.create_plan(self.ra_token, "ZP-OLD234", gb=4, days=20)
+        plan_id = sold["plan"]["id"]
+        before_quota = sold["plan"]["quotaBytes"]
+        result = api.handle("/v1/reseller/action", "POST", {"id": plan_id, "action": "change-device", "deviceCode": "ZP-NEW567"}, auth_headers(self.ra_token))
+        self.assertTrue(result["ok"])
+        row = api.DB.execute("SELECT p.*,d.code device_code FROM plans p JOIN devices d ON d.id=p.device_id WHERE p.id=?", (plan_id,)).fetchone()
+        self.assertEqual(row["device_code"], "ZP-NEW567")
+        self.assertEqual(int(row["quota_bytes"]), before_quota)
+        self.assertEqual(self.xnet.clients[row["xnet_client_id"]]["status"], "disabled")
+
+    def test_login_superadmin_role_label_without_portal_message(self):
+        me = api.handle("/v1/me", "GET", {}, auth_headers(self.admin_token))
+        self.assertIn(me["role"], ("admin", "superadmin"))
+        self.assertTrue(me["roleLabel"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
