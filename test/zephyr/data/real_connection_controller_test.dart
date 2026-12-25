@@ -209,6 +209,34 @@ void main() {
       expect(synchronousController.status, ConnectionStatus.connected);
       expect(synchronousController.connectedAt, isNotNull);
     });
+
+    test('repeated identical core statuses are not re-emitted to subscribers', () async {
+      coreStatuses.add(const CoreStatus.started());
+      await _pumpStreamEvents();
+
+      final events = <ConnectionStatus>[];
+      final subscription = controller.statusStream.listen(events.add);
+      addTearDown(subscription.cancel);
+      await _pumpStreamEvents();
+      events.clear();
+
+      coreStatuses.add(const CoreStatus.started());
+      coreStatuses.add(const CoreStatus.started());
+      await _pumpStreamEvents();
+
+      expect(events, isEmpty);
+      expect(controller.status, ConnectionStatus.connected);
+    });
+
+    test('an unsolicited started-stopped cycle without stopping is counted once', () async {
+      coreStatuses.add(const CoreStatus.started());
+      await _pumpStreamEvents();
+      coreStatuses.add(const CoreStatus.stopped());
+      await _pumpStreamEvents();
+
+      expect(controller.unintentionalDisconnectionCount, 1);
+      expect(controller.status, ConnectionStatus.disconnected);
+    });
   });
 }
 

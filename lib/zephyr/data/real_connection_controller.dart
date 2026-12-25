@@ -34,6 +34,7 @@ class RealConnectionController implements ConnectionController {
   final _usageController = StreamController<int>.broadcast();
 
   ConnectionStatus _status = ConnectionStatus.disconnected;
+  ConnectionStatus? _lastEmittedStatus;
   int _unintentionalDisconnections = 0;
   bool _userDisconnecting = false;
   bool _userStopPending = false;
@@ -84,6 +85,10 @@ class RealConnectionController implements ConnectionController {
 
   void _emit() {
     if (_disposed) return;
+    // Le moteur peut republier le même état plusieurs fois (ex. Started
+    // répété) : on ne notifie les abonnés que sur un vrai changement.
+    if (_lastEmittedStatus == _status) return;
+    _lastEmittedStatus = _status;
     _statusController.add(_status);
   }
 
@@ -103,6 +108,8 @@ class RealConnectionController implements ConnectionController {
     if (_disposed) return;
     final wasCoreActive = _coreWasActive;
     final wasError = _status == ConnectionStatus.error;
+    // Évite de recompter une coupure si le moteur republie Stopped.
+    final wasAlreadyStopped = coreStatus is CoreStopped && !_coreWasActive && _status == ConnectionStatus.disconnected;
 
     switch (coreStatus) {
       case CoreStarted():
@@ -137,7 +144,7 @@ class RealConnectionController implements ConnectionController {
         _connectedAt = null;
         final userInitiatedStop = _userDisconnecting || _userStopPending;
         _userStopPending = false;
-        if (wasCoreActive && !userInitiatedStop) {
+        if (wasCoreActive && !userInitiatedStop && !wasAlreadyStopped) {
           _unintentionalDisconnections++;
           _disconnectsController.add(_unintentionalDisconnections);
         }
