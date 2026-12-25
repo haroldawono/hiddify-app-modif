@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Zéphyr · iPhone</title>
+<style>
+:root{color-scheme:dark;--bg:#070b16;--surface:#111a30;--text:#eaf2ff;--muted:#aab9d8;--accent:#4a8dff;--cyan:#79d7ff;--warn:#ffc261;--danger:#ff7a7a;--ok:#54e6b0;--r:20px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:linear-gradient(160deg,var(--bg),#0d1426 70%,#151d38);color:var(--text);font:15px/1.45 system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+main{width:min(640px,100%);margin:auto;padding:22px 18px calc(60px + env(safe-area-inset-bottom,0px))}
+.top{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:44px;height:44px;flex:0 0 auto;border-radius:15px;background:linear-gradient(135deg,var(--accent),var(--cyan));display:grid;place-items:center;color:#07132b;font-size:23px;font-weight:900}
+.top h1{font-size:21px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.muted{color:var(--muted)}
+.card{background:linear-gradient(145deg,#182541ee,#111a30ee);border:1px solid #ffffff18;border-radius:var(--r);padding:20px;margin:14px 0;box-shadow:0 18px 70px #0003;min-width:0}
+.hero{padding:26px 22px}
+.hero h2{margin:0 0 8px;font-size:26px}
+.btn{border:0;border-radius:13px;padding:13px 15px;background:#ffffff10;color:var(--text);cursor:pointer;font-weight:650;min-height:48px;width:100%}
+.btn.primary{background:linear-gradient(105deg,var(--accent),var(--cyan));color:#07132b}
+.btn:disabled{opacity:.55;cursor:wait}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+a{color:var(--cyan)}
+input,textarea{width:100%;max-width:100%;padding:13px 14px;margin:6px 0 4px;color:var(--text);background:#080f22;border:1px solid #ffffff20;border-radius:13px;outline:0;font-size:16px}
+input:focus,textarea:focus{border-color:var(--accent)}
+label{display:block;color:var(--muted);font-size:13px;margin-top:14px}
+.hint{color:var(--muted);font-size:13px;margin:4px 0 0}
+.error{color:#ffabab;margin:12px 0 0}
+.success{color:var(--ok);margin:12px 0 0}
+.notice{padding:12px 14px;border-radius:13px;background:#ffc26118;color:var(--warn);margin:12px 0;overflow-wrap:anywhere}
+.hidden{display:none!important}
+.result{margin-top:18px}
+.result h3{margin:0 0 8px;font-size:17px}
+.link{font:12px/1.5 ui-monospace,monospace;max-height:140px;resize:vertical}
+.steps{margin:14px 0;padding-left:20px;color:var(--muted)}
+.steps li{margin:8px 0}
+.small{font-size:12px;color:var(--muted);text-align:center;line-height:1.6;margin:18px 8px 0}
+@media(max-width:480px){
+  main{padding:14px 12px calc(44px + env(safe-area-inset-bottom,0px))}
+  .card{padding:16px;border-radius:16px}
+  .hero{padding:20px 16px}
+  .logo{width:40px;height:40px;font-size:21px}
+  .top h1{font-size:19px}
+  .hero h2{font-size:23px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="logo" aria-hidden="true">Z</div>
+    <div><h1>Zéphyr</h1><small class="muted">Portail iPhone</small></div>
+  </header>
+
+  <section class="card hero">
+    <h2>Zéphyr sur iPhone</h2>
+    <p class="muted">Récupère ton lien de connexion et ajoute-le à ton application VPN compatible. Tu as besoin de la clé remise par ton vendeur et du code appareil préparé pour ce forfait.</p>
+    <form id="form" autocomplete="off" novalidate>
+      <label for="key">Ta clé d’activation</label>
+      <input id="key" name="key" type="text" inputmode="text" maxlength="14" placeholder="XXXX-XXXX-XXXX" autocapitalize="characters" spellcheck="false" required aria-describedby="keyHint">
+      <p class="hint" id="keyHint">La clé complète au format XXXX-XXXX-XXXX. Ne la partage pas publiquement.</p>
+
+      <label for="device">Code appareil de ton forfait</label>
+      <input id="device" name="device" type="text" inputmode="text" maxlength="9" placeholder="ZP-XXXXXX" autocapitalize="characters" spellcheck="false" required aria-describedby="deviceHint">
+      <p class="hint" id="deviceHint">Le code au format ZP-XXXXXX que ton vendeur a préparé pour toi. Sur Android, il se trouve dans Mon compte → Code de cet appareil.</p>
+
+      <div style="height:16px"></div>
+      <button class="btn primary" id="submit" type="submit">Obtenir mon lien</button>
+      <p class="error" id="error" role="alert"></p>
+    </form>
+
+    <section class="result hidden" id="result" aria-live="polite">
+      <h3>Ton lien de connexion est prêt</h3>
+      <p class="muted" id="plan"></p>
+      <label for="profile">Lien à copier dans ton application VPN</label>
+      <textarea class="link" id="profile" readonly rows="4" spellcheck="false"></textarea>
+      <div style="height:10px"></div>
+      <button class="copy btn" id="copy" type="button">Copier le lien</button>
+      <p class="success" id="copied" role="status"></p>
+      <ol class="steps">
+        <li>Ouvre ton application VPN compatible sur l’iPhone.</li>
+        <li>Choisis l’ajout d’un profil depuis le presse-papiers.</li>
+        <li>Colle ce lien, puis active le profil.</li>
+      </ol>
+      <div class="notice">Ne partage pas ce lien : il donne accès à ton forfait.</div>
+    </section>
+  </section>
+
+  <p class="small">Le portail ne crée pas de nouvel appareil et ne conserve pas ta clé dans le navigateur. Le lien est fourni par le serveur Zéphyr pour le forfait déjà préparé par ton vendeur.</p>
+</main>
+
+<script>
+(() => {
+  const form = document.getElementById('form');
+  const key = document.getElementById('key');
+  const device = document.getElementById('device');
+  const submit = document.getElementById('submit');
+  const error = document.getElementById('error');
+  const result = document.getElementById('result');
+  const profile = document.getElementById('profile');
+  const plan = document.getElementById('plan');
+  const copied = document.getElementById('copied');
+  const copy = document.getElementById('copy');
+
+  function formatKey(value) {
+    const raw = value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    return raw.match(/.{1,4}/g)?.join('-') ?? '';
+  }
+  function formatDevice(value) {
+    const raw = value.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^ZP/, '').slice(0, 6);
+    return raw ? 'ZP-' + raw : '';
+  }
+
+  key.addEventListener('input', () => { key.value = formatKey(key.value); });
+  device.addEventListener('input', () => { device.value = formatDevice(device.value); });
+
+  function friendlyError(data, status) {
+    const code = data && data.code;
+    if (code === 'device_mismatch') return 'Ce code appareil ne correspond pas à cette clé. Vérifie le code préparé par ton vendeur.';
+    if (code === 'device_required') return 'Le code appareil est requis au format ZP-XXXXXX.';
+    if (code === 'invalid_key') return 'Clé inconnue ou format invalide. Vérifie la clé complète XXXX-XXXX-XXXX.';
+    if (code === 'expired_key') return 'Ce forfait est expiré. Contacte ton vendeur pour le renouveler.';
+    if (code === 'quota_exhausted') return 'Le quota de ce forfait est épuisé.';
+    if (code === 'suspended_key') return 'Ce forfait est suspendu. Contacte ton vendeur.';
+    if (code === 'revoked') return 'Ce forfait a été révoqué.';
+    if (code === 'legacy_unverified') return 'Ce forfait n’a jamais été lié à un vrai client VPN. Demande une nouvelle clé à ton vendeur.';
+    if (code === 'vpn_unavailable' || status === 503) return 'Le serveur VPN est temporairement indisponible. Réessaie dans quelques minutes.';
+    return (data && data.message) || 'Impossible de préparer ce lien. Réessaie.';
+  }
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    error.textContent = '';
+    copied.textContent = '';
+    result.classList.add('hidden');
+
+    const normalizedKey = key.value.replace(/-/g, '');
+    const deviceCode = device.value.trim().toUpperCase();
+    if (normalizedKey.length !== 12) {
+      error.textContent = 'Entre une clé complète au format XXXX-XXXX-XXXX.';
+      key.focus();
+      return;
+    }
+    if (!/^ZP-[A-Z2-9]{6}$/.test(deviceCode)) {
+      error.textContent = 'Entre le code appareil au format ZP-XXXXXX.';
+      device.focus();
+      return;
+    }
+
+    submit.disabled = true;
+    submit.textContent = 'Préparation du lien…';
+    try {
+      const response = await fetch('/v1/iphone', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({key: key.value, deviceCode})
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw Object.assign(new Error(friendlyError(data, response.status)), {status: response.status});
+      if (!data.connectionProfile) throw new Error('Le serveur n’a pas retourné de lien de connexion.');
+      profile.value = data.connectionProfile;
+      const expiry = data.expiresAt ? ' · échéance : ' + new Date(data.expiresAt).toLocaleDateString('fr-FR') : '';
+      plan.textContent = (data.planName || 'Forfait Zéphyr') + expiry;
+      key.value = '';
+      result.classList.remove('hidden');
+      result.scrollIntoView({behavior: 'smooth', block: 'start'});
+    } catch (e) {
+      error.textContent = (e && e.message) || 'Erreur réseau. Vérifie ta connexion, puis réessaie.';
+    } finally {
+      submit.disabled = false;
+      submit.textContent = 'Obtenir mon lien';
+    }
+  });
+
+  copy.addEventListener('click', async () => {
+    copied.textContent = '';
+    try {
+      await navigator.clipboard.writeText(profile.value);
+      copied.textContent = 'Lien copié.';
+    } catch (_) {
+      profile.focus();
+      profile.select();
+      document.execCommand('copy');
+      copied.textContent = 'Lien copié.';
+    }
+  });
+})();
+</script>
+</body>
+</html>

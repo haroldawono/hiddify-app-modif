@@ -239,6 +239,11 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
                           onPressed: () => context.push('/seller'),
                           child: const Text('Espace administrateur / revendeur'),
                         ),
+                        TextButton.icon(
+                          onPressed: () => context.push('/iphone'),
+                          icon: const Icon(Icons.phone_iphone_rounded, size: 18),
+                          label: const Text('Je suis sur iPhone : ouvrir le portail'),
+                        ),
                         const SizedBox(height: 40),
                         Text(
                           t.pages.activation.fieldLabel,
