@@ -8,6 +8,7 @@ import 'package:hiddify/zephyr/domain/activation_models.dart';
 import 'package:hiddify/zephyr/domain/zephyr_session.dart';
 import 'package:hiddify/zephyr/features/blocked/blocked_page.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _BlockedVariant {
   const _BlockedVariant(this.reason, this.title, this.message);
@@ -39,12 +40,17 @@ const _variants = <_BlockedVariant>[
 
 final _connectionEvents = <String>[];
 
+Future<SharedPreferences> _mockPreferences() async {
+  SharedPreferences.setMockInitialValues({});
+  return SharedPreferences.getInstance();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   for (final variant in _variants) {
     testWidgets('écran bloqué ${variant.reason.name} affiche les textes prescrits', (tester) async {
-      final repository = ZephyrSessionRepository();
+      final repository = ZephyrSessionRepository(await _mockPreferences());
       await repository.setBlocked(variant.reason);
       await tester.pumpWidget(
         ProviderScope(
@@ -64,7 +70,7 @@ void main() {
   }
 
   testWidgets('la déconnexion est achevée avant que la session devienne bloquée', (tester) async {
-    final repository = _ObservedSessionRepository();
+    final repository = _ObservedSessionRepository(await _mockPreferences());
     _connectionEvents.clear();
 
     await tester.pumpWidget(
@@ -98,6 +104,8 @@ void main() {
 }
 
 class _ObservedSessionRepository extends ZephyrSessionRepository {
+  _ObservedSessionRepository(SharedPreferences preferences) : super(preferences);
+
   @override
   Future<void> setBlocked(ZephyrBlockReason reason) async {
     _connectionEvents.add('blocked');

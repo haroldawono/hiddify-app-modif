@@ -1,12 +1,13 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
-import 'package:hiddify/zephyr/core/zephyr_theme.dart';
-import 'package:hiddify/zephyr/features/seller/panel_page.dart';
-import 'package:hiddify/zephyr/widgets/z_logo_mark.dart';
+import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/data/activation_service_providers.dart';
 import 'package:hiddify/zephyr/data/zephyr_api_client.dart';
+import 'package:hiddify/zephyr/features/seller/iphone_file_page.dart';
+import 'package:hiddify/zephyr/features/seller/panel_page.dart';
+import 'package:hiddify/zephyr/widgets/z_logo_mark.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -127,6 +128,19 @@ class _SellerPageState extends ConsumerState<SellerPage> {
     await _load();
   });
 
+  void _openIphoneFile({String? clientName}) {
+    final token = _token;
+    if (token == null || token.isEmpty) {
+      _say('Connectez-vous à votre compte vendeur pour générer un fichier iPhone.');
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => IphoneFilePage(token: token, creatorName: _v('user'), clientName: clientName ?? ''),
+      ),
+    );
+  }
+
   Future<void> _create() => _run(() async {
     final json = await _api.post(
       '/v1/reseller/customers',
@@ -206,7 +220,7 @@ class _SellerPageState extends ConsumerState<SellerPage> {
     ),
   );
 
-  Widget _dashboard() => _page([
+  Widget _dashboard(Translations translations) => _page([
     _panel(
       child: ListTile(
         contentPadding: const EdgeInsets.all(16),
@@ -229,9 +243,22 @@ class _SellerPageState extends ConsumerState<SellerPage> {
         _stat(Icons.verified_outlined, 'Forfaits activés', '${_stats['activePlans'] ?? 0}'),
       ],
     ),
+    const SizedBox(height: 12),
+    _panel(
+      child: ListTile(
+        leading: const CircleAvatar(
+          backgroundColor: ZColors.bg2,
+          child: Icon(Icons.phone_iphone, color: ZColors.accent2),
+        ),
+        title: Text(translations.pages.zephyrIphoneFile.title),
+        subtitle: Text(translations.pages.zephyrIphoneFile.entrySubtitle),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => _openIphoneFile(),
+      ),
+    ),
   ]);
 
-  Widget _clientList() => _page([
+  Widget _clientList(Translations translations) => _page([
     TextField(
       controller: _c('q'),
       textInputAction: TextInputAction.search,
@@ -242,7 +269,10 @@ class _SellerPageState extends ConsumerState<SellerPage> {
     for (final p in _clients)
       _panel(
         child: ExpansionTile(
-          leading: const CircleAvatar(backgroundColor: ZColors.bg2, child: Icon(Icons.phone_android, color: ZColors.accent2)),
+          leading: const CircleAvatar(
+            backgroundColor: ZColors.bg2,
+            child: Icon(Icons.phone_android, color: ZColors.accent2),
+          ),
           title: Text(_fix(p['customerName'])),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -256,7 +286,9 @@ class _SellerPageState extends ConsumerState<SellerPage> {
           ),
           childrenPadding: const EdgeInsets.all(12),
           children: [
-            Text('Appareil : ${p['deviceCode']}\nQuota : ${_go(p['quotaBytes'])}\nExpire : ${p['expiresAt'] ?? 'après activation'}'),
+            Text(
+              'Appareil : ${p['deviceCode']}\nQuota : ${_go(p['quotaBytes'])}\nExpire : ${p['expiresAt'] ?? 'après activation'}',
+            ),
             Wrap(
               spacing: 8,
               children: [
@@ -267,6 +299,10 @@ class _SellerPageState extends ConsumerState<SellerPage> {
                     _newPlan();
                   },
                   child: const Text('Recharger'),
+                ),
+                TextButton(
+                  onPressed: () => _openIphoneFile(clientName: _fix(p['customerName'])),
+                  child: Text(translations.pages.zephyrIphoneFile.title),
                 ),
                 TextButton(
                   onPressed: () => _post('/v1/reseller/action', {
@@ -354,7 +390,10 @@ class _SellerPageState extends ConsumerState<SellerPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 6),
-              _gauge(((r['receivedBytes'] as num?) ?? 0) - ((r['stockBytes'] as num?) ?? 0), (r['receivedBytes'] as num?) ?? 0),
+              _gauge(
+                ((r['receivedBytes'] as num?) ?? 0) - ((r['stockBytes'] as num?) ?? 0),
+                (r['receivedBytes'] as num?) ?? 0,
+              ),
               const SizedBox(height: 4),
               Text('${_go(r['stockBytes'])} disponibles sur ${_go(r['receivedBytes'])}'),
             ],
@@ -402,17 +441,18 @@ class _SellerPageState extends ConsumerState<SellerPage> {
               Text('ZÉPHYR', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
               const Text('Espace vendeur', textAlign: TextAlign.center),
               const SizedBox(height: 32),
-            _field('user', 'Identifiant'),
-            _field('password', 'Mot de passe', secret: true),
-            FilledButton(onPressed: _busy ? null : _login, child: Text(_busy ? 'Connexion…' : 'Se connecter')),
+              _field('user', 'Identifiant'),
+              _field('password', 'Mot de passe', secret: true),
+              FilledButton(onPressed: _busy ? null : _login, child: Text(_busy ? 'Connexion…' : 'Se connecter')),
             ],
           ),
         ),
       );
     }
+    final translations = ref.watch(translationsProvider).requireValue;
     final tabs = <(String, Widget Function())>[
-      ('Accueil', _dashboard),
-      ('Clients', _clientList),
+      ('Accueil', () => _dashboard(translations)),
+      ('Clients', () => _clientList(translations)),
       if (_admin) ('Revendeurs', _resellerList),
     ];
     return DefaultTabController(
@@ -420,46 +460,48 @@ class _SellerPageState extends ConsumerState<SellerPage> {
       length: tabs.length,
       child: ZGradientBackground(
         child: Builder(
-        builder: (context) => Scaffold(
-          backgroundColor: Colors.transparent,
-          appBar: AppBar(
+          builder: (context) => Scaffold(
             backgroundColor: Colors.transparent,
-            title: Row(
-              mainAxisSize: MainAxisSize.min,
+            appBar: AppBar(
+              backgroundColor: Colors.transparent,
+              title: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const ZLogoMark(size: 32),
+                  const SizedBox(width: 8),
+                  Flexible(child: Text(_admin ? 'Zéphyr Admin' : 'Zéphyr Vente', overflow: TextOverflow.ellipsis)),
+                ],
+              ),
+              actions: [
+                IconButton(
+                  tooltip: _admin ? 'Gestion des revendeurs' : 'Mes clients',
+                  icon: const Icon(Icons.manage_accounts),
+                  onPressed: () =>
+                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PanelPage(token: _token!))),
+                ),
+                IconButton(tooltip: 'Actualiser', icon: const Icon(Icons.refresh), onPressed: () => _run(_load)),
+                IconButton(
+                  tooltip: 'Se déconnecter',
+                  icon: const Icon(Icons.logout),
+                  onPressed: () => setState(() => _token = null),
+                ),
+              ],
+              bottom: TabBar(tabs: [for (final t in tabs) Tab(text: t.$1)]),
+            ),
+            floatingActionButton: FloatingActionButton.extended(
+              onPressed: _busy ? null : _newPlan,
+              icon: const Icon(Icons.add),
+              label: const Text('Forfait'),
+            ),
+            body: Column(
               children: [
-                const ZLogoMark(size: 32),
-                const SizedBox(width: 8),
-                Flexible(child: Text(_admin ? 'Zéphyr Admin' : 'Zéphyr Vente', overflow: TextOverflow.ellipsis)),
+                if (_busy) const LinearProgressIndicator(),
+                Expanded(child: TabBarView(children: [for (final t in tabs) t.$2()])),
               ],
             ),
-            actions: [
-              IconButton(
-                tooltip: _admin ? 'Gestion des revendeurs' : 'Mes clients',
-                icon: const Icon(Icons.manage_accounts),
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PanelPage(token: _token!))),
-              ),
-              IconButton(tooltip: 'Actualiser', icon: const Icon(Icons.refresh), onPressed: () => _run(_load)),
-              IconButton(
-                tooltip: 'Se déconnecter',
-                icon: const Icon(Icons.logout),
-                onPressed: () => setState(() => _token = null),
-              ),
-            ],
-            bottom: TabBar(tabs: [for (final t in tabs) Tab(text: t.$1)]),
-          ),
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: _busy ? null : _newPlan,
-            icon: const Icon(Icons.add),
-            label: const Text('Forfait'),
-          ),
-          body: Column(
-            children: [
-              if (_busy) const LinearProgressIndicator(),
-              Expanded(child: TabBarView(children: [for (final t in tabs) t.$2()])),
-            ],
           ),
         ),
       ),
-    ));
+    );
   }
 }

@@ -16,35 +16,39 @@ void main() {
   testWidgets('affiche le plan actif, le r\u00e9seau, les donn\u00e9es et le temps restant', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    final repository = ZephyrSessionRepository();
-    await repository.setActive(licenseSession: LicenseSession(
-      userId: 'mock-user',
-      sessionId: 'mock-session',
-      ticket: 'mock-ticket',
-      ticketExpiresAt: DateTime(2027, 1, 15),
-      activeKey: 'ACTV-TEST-0001',
-      plans: <PlanSnapshot>[
-        PlanSnapshot(
-          subscriptionKey: 'ACTV-TEST-0001',
-          planName: 'Pack 30 jours',
-          networkName: 'MTN',
-          status: PlanStatus.active,
-          quotaTotalBytes: 10_000_000_000,
-          quotaUsedBytes: 2_300_000_000,
-          expiresAt: DateTime(2027, 2, 14),
-          speedLimitKbps: null,
-        ),
-      ],
-    ));
+    final repository = ZephyrSessionRepository(prefs);
+    await repository.setActive(
+      licenseSession: LicenseSession(
+        userId: 'mock-user',
+        sessionId: 'mock-session',
+        ticket: 'mock-ticket',
+        ticketExpiresAt: DateTime(2027, 1, 15),
+        activeKey: 'ACTV-TEST-0001',
+        plans: <PlanSnapshot>[
+          PlanSnapshot(
+            subscriptionKey: 'ACTV-TEST-0001',
+            planName: 'Pack 30 jours',
+            networkName: 'MTN',
+            status: PlanStatus.active,
+            quotaTotalBytes: 10_000_000_000,
+            quotaUsedBytes: 2_300_000_000,
+            expiresAt: DateTime(2027, 2, 14),
+            speedLimitKbps: null,
+          ),
+        ],
+      ),
+    );
 
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        translationsProvider.overrideWith((ref) => AppLocale.en.build()),
-        sharedPreferencesProvider.overrideWith((ref) async => prefs),
-        zephyrSessionRepositoryProvider.overrideWithValue(repository),
-      ],
-      child: const MaterialApp(home: HomePage()),
-    ));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          translationsProvider.overrideWith((ref) => AppLocale.en.build()),
+          sharedPreferencesProvider.overrideWith((ref) async => prefs),
+          zephyrSessionRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: const MaterialApp(home: HomePage()),
+      ),
+    );
     await tester.pump();
     await tester.pump();
     await tester.pump();

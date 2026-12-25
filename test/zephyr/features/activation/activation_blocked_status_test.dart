@@ -24,7 +24,7 @@ void main() {
     testWidgets('${scenario.$1} ouvre « ${scenario.$2} »', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
-      final repository = ZephyrSessionRepository();
+      final repository = ZephyrSessionRepository(prefs);
       final router = GoRouter(
         initialLocation: '/activation',
         routes: [

@@ -1,12 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
 import 'package:hiddify/zephyr/domain/zephyr_session.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('ZephyrSessionRepository', () {
     late ZephyrSessionRepository repository;
 
-    setUp(() => repository = ZephyrSessionRepository());
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      repository = ZephyrSessionRepository(await SharedPreferences.getInstance());
+    });
     tearDown(() => repository.dispose());
 
     test('starts unknown and publishes session transitions in memory', () async {
