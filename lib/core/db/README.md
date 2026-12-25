@@ -2,7 +2,7 @@
 
 Local SQLite via [drift](https://drift.simonbinder.eu).
 
-> **Applies to `drift` / `drift_dev` 2.26.x** (see `pubspec.lock`). The migration
+> **Applies to `drift` / `drift_dev` 2.35.x** (see `pubspec.lock`). The migration
 > tooling and CLI change between major versions — re-check the docs if that bumps.
 >
 > Official docs: [Migrations](https://drift.simonbinder.eu/Migrations/) ·
@@ -25,6 +25,21 @@ On startup drift compares the DB's stored version with `schemaVersion` and runs
 `stepByStep`, applying each `fromXToY` **in order** (a user on v3 → v7 runs 3→4→5→6→7).
 Each step gets a `Migrator m` and the **target version's `schema` snapshot** — always use
 `schema.<table>.<column>`, never the live table, so old steps keep compiling later.
+
+## Startup failures
+
+`bootstrap.dart::_openDatabase` checks the database before showing the app. A newer schema or an
+actual SQLite/database error can open the recovery prompt; profiles are only wiped after the user
+confirms, and salvage is attempted first. An FFI error such as `Couldn't resolve native function`
+or `No available native assets` is different: it means the SQLite native library was not available
+in the app build, and says nothing about the database file. That path shows a Zéphyr diagnostic,
+leaves the database and its sidecar files untouched, and does not offer a wipe. Android release
+packages are checked in CI for the bundled `libsqlite3.so` native asset.
+
+`sqlite3` 3.x obtains SQLite through Dart native-asset build hooks. The legacy
+`sqlite3_flutter_libs` 0.6.x package is intentionally a no-op; its presence as a transitive
+dependency of `drift_flutter` does not package SQLite. Keep the Flutter SDK used for builds at or
+above the project requirement in `pubspec.yaml` and verify the APK/AAB contains the library.
 
 ## Changing the schema
 

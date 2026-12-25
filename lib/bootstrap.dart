@@ -6,6 +6,7 @@ import 'package:hiddify/core/analytics/analytics_controller.dart';
 import 'package:hiddify/core/app_info/app_info_provider.dart';
 import 'package:hiddify/core/db/db.dart';
 import 'package:hiddify/core/db/db_error_prompt.dart';
+import 'package:hiddify/core/db/db_open_error.dart';
 import 'package:hiddify/core/db/db_recovery.dart';
 import 'package:hiddify/core/db/provider/db_providers.dart';
 import 'package:hiddify/core/directories/directories_provider.dart';
@@ -230,6 +231,11 @@ Future<void> _openDatabase(ProviderContainer container) async {
     await _askWipeDb(container, e);
   } catch (e, stackTrace) {
     if (kIsWeb) rethrow;
+    if (isSqliteNativeAssetLoadError(e)) {
+      Logger.bootstrap.error("SQLite native assets unavailable; saved database left untouched", e, stackTrace);
+      await _askSqliteNativeAssetError(container, e);
+      return;
+    }
     Logger.bootstrap.error("database can not be opened", e, stackTrace);
     await _askWipeDb(container, e);
   }
@@ -263,6 +269,16 @@ Future<void> _askWipeDb(ProviderContainer container, Object error) async {
   NativeSplash.remove();
   if (PlatformUtils.isDesktop) await container.read(windowNotifierProvider.notifier).show();
   await askWipeDb(container.read(localePreferencesProvider), container.read(translationsProvider).requireValue, error);
+}
+
+Future<void> _askSqliteNativeAssetError(ProviderContainer container, Object error) async {
+  NativeSplash.remove();
+  if (PlatformUtils.isDesktop) await container.read(windowNotifierProvider.notifier).show();
+  await askSqliteNativeAssetError(
+    container.read(localePreferencesProvider),
+    container.read(translationsProvider).requireValue,
+    error,
+  );
 }
 
 Future<T> _init<T>(String name, Future<T> Function() initializer, {int? timeout}) async {

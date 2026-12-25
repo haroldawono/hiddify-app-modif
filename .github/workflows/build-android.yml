@@ -129,6 +129,30 @@ jobs:
             sleep "$wait"
           done
 
+      - name: Verify SQLite native library is bundled
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ matrix.target }}" == apk ]]; then
+            apk_dir=build/app/outputs/flutter-apk
+            test -d "$apk_dir" || { echo "::error::Flutter produced no APK directory"; exit 1; }
+            mapfile -t packages < <(find "$apk_dir" -maxdepth 1 -type f -name '*.apk' -print)
+            ((${#packages[@]} > 0)) || { echo "::error::Flutter produced no APKs"; exit 1; }
+            for package in "${packages[@]}"; do
+              if ! unzip -Z1 "$package" | grep -Eq '^lib/[^/]+/libsqlite3\.so$'; then
+                echo "::error::SQLite native library is missing from $package"
+                exit 1
+              fi
+            done
+          else
+            package=build/app/outputs/bundle/release/app-release.aab
+            test -f "$package" || { echo "::error::Flutter produced no Android App Bundle"; exit 1; }
+            if ! unzip -Z1 "$package" | grep -Eq '^base/lib/[^/]+/libsqlite3\.so$'; then
+              echo "::error::SQLite native library is missing from $package"
+              exit 1
+            fi
+          fi
+
       - name: Upload debug symbols to Sentry
         if: inputs.release && inputs.upload-symbols
         env:

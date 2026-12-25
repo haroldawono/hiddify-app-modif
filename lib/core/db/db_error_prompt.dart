@@ -28,12 +28,35 @@ Future<void> askWipeDb(AppLocale locale, Translations t, Object error) {
   return wipeChosen.future;
 }
 
+/// Stops startup without offering to delete saved data when SQLite's native library is missing.
+Future<void> askSqliteNativeAssetError(AppLocale locale, Translations t, Object error) {
+  runApp(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      locale: locale.flutterLocale,
+      supportedLocales: AppLocaleUtils.supportedLocales,
+      localizationsDelegates: appLocalizationsDelegates,
+      theme: ThemeData(useMaterial3: true),
+      darkTheme: ThemeData(useMaterial3: true, brightness: Brightness.dark),
+      home: _Prompt(t: t, error: error, onWipe: null, sqliteNativeAssetUnavailable: true),
+    ),
+  );
+  // Keep bootstrap suspended: the database was not opened and startup must not continue.
+  return Completer<void>().future;
+}
+
 class _Prompt extends StatelessWidget {
-  const _Prompt({required this.t, required this.error, required this.onWipe});
+  const _Prompt({
+    required this.t,
+    required this.error,
+    required this.onWipe,
+    this.sqliteNativeAssetUnavailable = false,
+  });
 
   final Translations t;
   final Object error;
-  final VoidCallback onWipe;
+  final VoidCallback? onWipe;
+  final bool sqliteNativeAssetUnavailable;
 
   bool get _newer => error is DbNewerThanAppException;
 
@@ -41,20 +64,33 @@ class _Prompt extends StatelessWidget {
   Widget build(BuildContext context) {
     final newer = t.dialogs.dbNewerThanApp;
     final broken = t.dialogs.dbBroken;
+    final nativeUnavailable = t.dialogs.sqliteNativeAssetUnavailable;
     final theme = Theme.of(context);
     return Scaffold(
       body: Center(
         child: SingleChildScrollView(
           child: AlertDialog(
             icon: const Icon(Icons.warning_amber_rounded),
-            title: Text(_newer ? newer.title : broken.title),
+            title: Text(
+              sqliteNativeAssetUnavailable
+                  ? nativeUnavailable.title
+                  : _newer
+                  ? newer.title
+                  : broken.title,
+            ),
             content: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(_newer ? newer.msg : broken.msg),
+                  Text(
+                    sqliteNativeAssetUnavailable
+                        ? nativeUnavailable.msg
+                        : _newer
+                        ? newer.msg
+                        : broken.msg,
+                  ),
                   if (!_newer) ...[
                     const SizedBox(height: 16),
                     Container(
@@ -80,9 +116,14 @@ class _Prompt extends StatelessWidget {
               if (!_newer)
                 TextButton(
                   onPressed: () => Clipboard.setData(ClipboardData(text: '$error')),
-                  child: Text(broken.copyError),
+                  child: Text(sqliteNativeAssetUnavailable ? nativeUnavailable.copyError : broken.copyError),
                 ),
-              if (_newer)
+              if (sqliteNativeAssetUnavailable)
+                FilledButton(
+                  onPressed: () => SystemNavigator.pop(),
+                  child: Text(nativeUnavailable.closeApp),
+                )
+              else if (_newer)
                 TextButton(onPressed: () => _confirmWipe(context), child: Text(newer.deleteData))
               else
                 FilledButton(onPressed: () => _confirmWipe(context), child: Text(broken.wipeData)),
@@ -111,6 +152,6 @@ class _Prompt extends StatelessWidget {
         ],
       ),
     );
-    if (confirmed ?? false) onWipe();
+    if (confirmed ?? false) onWipe?.call();
   }
 }

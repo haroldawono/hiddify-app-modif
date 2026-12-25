@@ -1403,17 +1403,23 @@
     },
     "dbNewerThanApp": {
       "title": "Les données enregistrées viennent d'une version plus récente",
-      "msg": "Vos profils et réglages ont été enregistrés par une version plus récente de Hiddify, et cette version plus ancienne ne peut pas les lire. Installez la dernière version pour les garder, ou effacez-les pour utiliser cette version.",
+      "msg": "Vos profils et réglages ont été enregistrés par une version plus récente de Zéphyr, et cette version plus ancienne ne peut pas les lire. Installez la dernière version pour les garder, ou effacez-les pour utiliser cette version.",
       "deleteData": "Effacer les données",
       "deleteConfirm": "Les données enregistrées sont effacées. Vos abonnements et profils locaux sont rajoutés quand c'est possible ; tout le reste enregistré par la version plus récente est perdu.",
       "downloadLatest": "Télécharger la dernière version"
     },
     "dbBroken": {
       "title": "Impossible d'ouvrir les données enregistrées",
-      "msg": "Hiddify n'a pas pu ouvrir ses profils enregistrés. Effacez les données enregistrées pour repartir de zéro : vos abonnements et profils locaux sont rajoutés quand c'est possible, et vos réglages sont conservés.",
+      "msg": "Zéphyr n'a pas pu ouvrir ses profils enregistrés. Effacez les données enregistrées pour repartir de zéro : vos abonnements et profils locaux sont rajoutés quand c'est possible, et vos réglages sont conservés.",
       "wipeData": "Effacer les données",
-      "wipeConfirm": "Les données enregistrées sont effacées et Hiddify redémarre. Les profils encore lisibles sont rajoutés ; le reste ne peut pas être récupéré.",
+      "wipeConfirm": "Les données enregistrées sont effacées et Zéphyr redémarre. Les profils encore lisibles sont rajoutés ; le reste ne peut pas être récupéré.",
       "copyError": "Copier l'erreur"
+    },
+    "sqliteNativeAssetUnavailable": {
+      "title": "Moteur de base de données indisponible",
+      "msg": "Cette version de Zéphyr n'a pas pu charger son moteur SQLite. Vos données enregistrées n'ont pas été supprimées. Fermez l'application, installez une version corrigée de Zéphyr, puis réessayez.",
+      "copyError": "Copier l'erreur",
+      "closeApp": "Fermer l'application"
     },
     "telegramChannel": {
       "title": "Rejoignez Hiddify sur Telegram",
