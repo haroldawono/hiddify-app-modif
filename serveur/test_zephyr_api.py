@@ -202,6 +202,32 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(raised.exception.status, 404)
         self.assertEqual(raised.exception.code, "not_found")
 
+    def test_public_assets_logo_and_tarifs_are_served_with_mime(self):
+        logo = api.handle("/assets/zephyr-logo.png", "GET")
+        self.assertEqual(logo[0], "asset")
+        self.assertEqual(logo[1], "image/png")
+        self.assertTrue(logo[2].startswith(b"\x89PNG"))
+        giga = api.handle("/assets/tarif-giga.jpg", "GET")
+        self.assertEqual(giga[0], "asset")
+        self.assertEqual(giga[1], "image/jpeg")
+        self.assertTrue(giga[2].startswith(b"\xff\xd8"))
+        with self.assertRaises(api.ApiError) as refused:
+            api.handle("/assets/../zephyr_api.py", "GET")
+        self.assertEqual(refused.exception.status, 404)
+
+    def test_web_pages_show_logo_tarifs_banner_and_password_eye(self):
+        for name in ("reseller.html", "panel.html"):
+            html = (ROOT / name).read_text(encoding="utf-8")
+            self.assertIn("/assets/zephyr-logo.png", html, name)
+            self.assertIn("/assets/tarif-giga.jpg", html, name)
+            self.assertIn("/assets/tarif-illimite.jpg", html, name)
+            self.assertIn('id="tarifs"', html, name)
+            self.assertIn("togglePassword", html, name)
+            self.assertIn('type="password"', html, name)
+            self.assertIn("https://wa.me/237697851140", html, name)
+            self.assertIn("5 000 FCFA", html, name)
+            self.assertIn("7000", html, name)
+
     def test_creator_seal_uses_server_key_recipient_lock_and_v6_response(self):
         raw_file = b"NPVS\x06sealed-test"
         encoded = base64.urlsafe_b64encode(raw_file).decode("ascii").rstrip("=")

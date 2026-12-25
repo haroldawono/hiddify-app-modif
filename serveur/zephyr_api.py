@@ -990,6 +990,21 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
     if route == "/revendeur" and method == "GET":
         try: return ("html", Path(__file__).with_name("reseller.html").read_bytes())
         except OSError: raise ApiError(503, "panel_unavailable", "Portail revendeur indisponible.") from None
+    if route.startswith("/assets/") and method == "GET":
+        # Assets publics des sites web (logo Zéphyr, visuels tarifs) :
+        # liste blanche stricte, aucun accès au reste du dossier serveur.
+        _ASSETS_PUBLICS = {
+            "/assets/zephyr-logo.png": ("image/png", "zephyr-logo.png"),
+            "/assets/tarif-giga.jpg": ("image/jpeg", "tarif-giga.jpg"),
+            "/assets/tarif-illimite.jpg": ("image/jpeg", "tarif-illimite.jpg"),
+            "/assets/tarif-panel.jpg": ("image/jpeg", "tarif-panel.jpg"),
+            "/assets/tarif-business.jpg": ("image/jpeg", "tarif-business.jpg"),
+        }
+        if route not in _ASSETS_PUBLICS:
+            raise ApiError(404, "not_found", "Route inconnue.")
+        _mime, _nom = _ASSETS_PUBLICS[route]
+        try: return ("asset", _mime, Path(__file__).with_name("assets").joinpath(_nom).read_bytes())
+        except OSError: raise ApiError(503, "panel_unavailable", "Visuel indisponible.") from None
 
     if route == "/v1/reseller/login" and method == "POST":
         username = str(body.get("username", "")).strip()
@@ -1423,6 +1438,11 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(result[1]))); self.send_header("X-Content-Type-Options", "nosniff")
                 self.end_headers(); self.wfile.write(result[1]); return
+            if isinstance(result, tuple) and result[0] == "asset":
+                self.send_response(200); self.send_header("Content-Type", result[1])
+                self.send_header("Content-Length", str(len(result[2]))); self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Cache-Control", "public, max-age=86400")
+                self.end_headers(); self.wfile.write(result[2]); return
             code = 200
         except ApiError as error:
             code, result = error.status, {"error": error.code, "message": error.message, "requestId": request_id}

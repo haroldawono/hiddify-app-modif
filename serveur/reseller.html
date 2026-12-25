@@ -1,77 +1,171 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>Zéphyr · Revendeur</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#050A18"><meta name="description" content="Zéphyr — espace revendeur. Prépare tes forfaits Android et tes fichiers iPhone, consulte tes tarifs et ton stock.">
+<title>Zéphyr · Espace revendeur</title>
+<link rel="icon" type="image/png" href="/assets/zephyr-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#070b16;--surface:#111a30;--text:#eaf2ff;--muted:#aab9d8;--accent:#4a8dff;--cyan:#79d7ff;--warn:#ffc261;--danger:#ff7a7a;--ok:#54e6b0;--r:20px}
+:root{color-scheme:dark;--bg0:#050A18;--bg1:#0A1330;--bg2:#10204A;--surface:#111a30;--text:#EAF2FF;--muted:#9FB2D6;--accent:#3E8BFF;--cyan:#5DE0FF;--orange:#FF7A1A;--orange2:#FFB03A;--warn:#FFC261;--danger:#FF7A7A;--ok:#54E6B0;--r:22px;--line:rgba(255,255,255,.09)}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:linear-gradient(160deg,var(--bg),#0d1426 70%,#151d38);color:var(--text);font:15px/1.45 system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
-main{width:min(1100px,100%);margin:auto;padding:22px 18px calc(60px + env(safe-area-inset-bottom,0px))}
-.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:12px;min-width:0}
-.logo{width:44px;height:44px;flex:0 0 auto;border-radius:15px;background:linear-gradient(135deg,var(--accent),var(--cyan));display:grid;place-items:center;color:#07132b;font-size:23px;font-weight:900}
-.brand h1{font-size:21px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;color:var(--text);font:15px/1.55 "Plus Jakarta Sans",system-ui,sans-serif;min-height:100vh;overflow-x:hidden;background:radial-gradient(1100px 620px at 85% -10%,rgba(62,139,255,.20),transparent 60%),radial-gradient(900px 560px at -10% 25%,rgba(93,224,255,.10),transparent 55%),radial-gradient(800px 500px at 110% 75%,rgba(255,122,26,.10),transparent 60%),linear-gradient(170deg,var(--bg0),var(--bg1) 55%,var(--bg2))}
+.aurora{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5}
+.orb-a{width:420px;height:420px;background:rgba(62,139,255,.28);top:-140px;right:-80px}
+.orb-b{width:340px;height:340px;background:rgba(93,224,255,.16);top:38%;left:-140px}
+.orb-c{width:380px;height:380px;background:rgba(255,122,26,.14);bottom:-160px;right:12%}
+.grid-overlay{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:52px 52px;mask-image:radial-gradient(ellipse 90% 60% at 50% 0%,#000 30%,transparent 75%)}
+main,header.topbar,footer.sitefoot{position:relative;z-index:1}
+main{width:min(1120px,100%);margin:auto;padding:18px 18px calc(56px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-family:"Sora","Plus Jakarta Sans",system-ui,sans-serif;letter-spacing:-.01em}
+.offer-banner{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;text-decoration:none;color:var(--text);margin:14px auto 0;width:min(1120px,calc(100% - 24px));padding:11px 18px;border-radius:99px;border:1px solid rgba(255,176,58,.35);background:linear-gradient(105deg,rgba(255,122,26,.16),rgba(62,139,255,.12));font-size:13.5px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.offer-banner strong{color:var(--orange2)}
+.offer-banner:hover{border-color:rgba(255,176,58,.65)}
+.offer-dot{width:8px;height:8px;border-radius:50%;background:var(--orange);box-shadow:0 0 12px var(--orange);flex:0 0 auto;animation:pulse 2.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.6}}
+.topbar{width:min(1120px,100%);margin:auto;padding:20px 18px 4px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:13px;min-width:0;text-decoration:none;color:var(--text)}
+.brand-logo{width:52px;height:52px;flex:0 0 auto;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,rgba(255,255,255,.10),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.14);box-shadow:0 0 0 1px rgba(62,139,255,.15),0 10px 28px rgba(62,139,255,.28)}
+.brand-logo img{width:40px;height:40px;display:block}
+.brand h1{font-size:22px;margin:0;font-weight:800;letter-spacing:.14em;background:linear-gradient(100deg,#fff 30%,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand small{color:var(--muted);font-size:12.5px;letter-spacing:.04em}
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.top-link{color:var(--muted);text-decoration:none;font-weight:600;font-size:14px;padding:10px 12px;border-radius:12px}
+.top-link:hover{color:var(--text);background:rgba(255,255,255,.06)}
 .muted{color:var(--muted)}
-.card{background:linear-gradient(145deg,#182541ee,#111a30ee);border:1px solid #ffffff18;border-radius:var(--r);padding:20px;margin:14px 0;box-shadow:0 18px 70px #0003;min-width:0}
-.hero{padding:26px 22px}
+.card{background:linear-gradient(150deg,rgba(28,44,82,.88),rgba(13,22,44,.92));border:1px solid var(--line);border-radius:var(--r);padding:22px;margin:14px 0;box-shadow:0 24px 70px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07);min-width:0;backdrop-filter:blur(8px)}
+.hero{position:relative;padding:34px 30px 28px;text-align:center;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--orange),var(--accent),var(--cyan))}
+.hero-logo{width:84px;height:84px;margin:2px auto 16px;border-radius:24px;display:grid;place-items:center;background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.16);box-shadow:0 0 34px rgba(62,139,255,.35)}
+.hero-logo img{width:64px;height:64px;display:block}
+.eyebrow{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);border:1px solid rgba(93,224,255,.35);background:rgba(93,224,255,.08);padding:5px 12px;border-radius:99px}
+.hero h2{font-size:29px;margin:16px 0 8px;line-height:1.2}
+.hero .lead{color:var(--muted);max-width:440px;margin:0 auto 22px}
+.login-wrap{width:min(540px,100%);margin:26px auto 0}
+.login-form{text-align:left;max-width:400px;margin:0 auto}
+.field{margin-bottom:14px}
+label{display:block;color:var(--muted);font-size:13px;font-weight:600;margin-bottom:6px}
+input,select,textarea{width:100%;max-width:100%;padding:13px 14px;color:var(--text);background:rgba(5,10,24,.72);border:1px solid rgba(255,255,255,.14);border-radius:14px;outline:0;font-size:16px;font-family:inherit;transition:border-color .18s,box-shadow .18s}
+input::placeholder{color:#5f7197}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(62,139,255,.22)}
+.pwd-wrap{position:relative}
+.pwd-wrap input{padding-right:52px}
+.pwd-toggle{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.pwd-toggle:hover{color:var(--cyan);background:rgba(255,255,255,.06)}
+.pwd-toggle svg{width:22px;height:22px}
+.pwd-toggle .slash{display:none}
+.pwd-toggle.shown .slash{display:block}
+.pwd-toggle.shown{color:var(--cyan)}
+.login-help{font-size:13.5px;color:var(--muted);margin:16px 0 0;text-align:center}
+.login-help a{color:var(--cyan);font-weight:700;text-decoration:none}
+.login-help a:hover{text-decoration:underline}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.stat{padding:17px;border-radius:16px;background:#ffffff08;border:1px solid #ffffff0c;min-width:0}
-.stat b{display:block;font-size:25px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stat{padding:19px;border-radius:18px;background:rgba(255,255,255,.045);border:1px solid var(--line);min-width:0}
+.stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin-top:4px}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
-.tabs button,.btn{border:0;border-radius:13px;padding:12px 15px;background:#ffffff10;color:var(--text);cursor:pointer;font-weight:650;min-height:44px}
-.tabs button.active,.btn.primary{background:linear-gradient(105deg,var(--accent),var(--cyan));color:#07132b}
-.btn.danger{background:#ff7a7a22;color:#ffb0b0}
-.btn.outline{border:1px solid #ffffff20;background:transparent}
-.btn:disabled{opacity:.55;cursor:wait}
+.tabs button,.btn{border:0;border-radius:14px;padding:12px 17px;background:rgba(255,255,255,.07);color:var(--text);cursor:pointer;font-weight:700;min-height:46px;font-family:inherit;font-size:14.5px;transition:transform .15s,box-shadow .15s,background .15s;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.tabs button:hover,.btn:hover{transform:translateY(-1px)}
+.tabs button.active,.btn.primary{background:linear-gradient(105deg,var(--accent),var(--cyan));color:#04122B;box-shadow:0 8px 26px rgba(62,139,255,.38)}
+.btn.whatsapp{background:linear-gradient(105deg,#1FAF57,#25D366);color:#04150A;box-shadow:0 8px 24px rgba(37,211,102,.28)}
+.btn.orange{background:linear-gradient(105deg,var(--orange),var(--orange2));color:#2B1200;box-shadow:0 8px 26px rgba(255,122,26,.35)}
+.btn.full{width:100%}
+.btn.danger{background:rgba(255,122,122,.14);color:#FFB0B0;border:1px solid rgba(255,122,122,.25)}
+.btn.outline{border:1px solid rgba(255,255,255,.18);background:transparent}
+.btn:disabled{opacity:.55;cursor:wait;transform:none}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 a{color:var(--cyan)}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #ffffff0e;min-width:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 0;border-bottom:1px solid rgba(255,255,255,.07);min-width:0}
 .row:last-child{border-bottom:0}
 .row>div{min-width:0}
 .actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
-.pill{display:inline-flex;max-width:100%;padding:4px 10px;border-radius:99px;background:#ffffff12;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
-.pill.ok{background:#54e6b022;color:var(--ok)}.pill.warn{background:#ffc26122;color:var(--warn)}.pill.bad{background:#ff7a7a22;color:#ffaaaa}
-input,select,textarea{width:100%;max-width:100%;padding:12px 13px;margin:6px 0 12px;color:var(--text);background:#080f22;border:1px solid #ffffff20;border-radius:13px;outline:0;font-size:16px}
-input:focus,select:focus,textarea:focus{border-color:var(--accent)}
-label{display:block;color:var(--muted);font-size:13px}
+.pill{display:inline-flex;max-width:100%;padding:4px 11px;border-radius:99px;background:rgba(255,255,255,.08);color:var(--muted);font-size:12px;font-weight:700;overflow-wrap:anywhere}
+.pill.ok{background:rgba(84,230,176,.14);color:var(--ok)}.pill.warn{background:rgba(255,194,97,.14);color:var(--warn)}.pill.bad{background:rgba(255,122,122,.14);color:#FFAAAA}
 .hidden{display:none!important}
-.error{color:#ffabab;margin:10px 0}.success{color:var(--ok);margin:10px 0}
-.notice{padding:12px 14px;border-radius:13px;background:#ffc26118;color:var(--warn);margin:12px 0;overflow-wrap:anywhere}
-.notice.error-box{background:#ff7a7a18;color:#ffabab}
+.error{color:#FFABAB;margin:10px 0}.success{color:var(--ok);margin:10px 0}
+.notice{padding:13px 15px;border-radius:14px;background:rgba(255,194,97,.10);border:1px solid rgba(255,194,97,.22);color:var(--warn);margin:12px 0;overflow-wrap:anywhere}
+.notice.error-box{background:rgba(255,122,122,.10);border-color:rgba(255,122,122,.25);color:#FFABAB}
 .small{font-size:12px}
 .code{font:700 16px ui-monospace,monospace;color:var(--cyan);overflow-wrap:anywhere;word-break:break-all}
 .search-field{width:100%;max-width:380px;margin:0;flex:1 1 220px}
-#loginBtn{width:100%}
-.empty-state{text-align:center;padding:10px 4px}
+#loginBtn{width:100%;min-height:50px;font-size:15.5px;margin-top:4px}
+.empty-state{text-align:center;padding:14px 4px}
 .empty-state h3{margin:6px 0 4px}
-.skeleton{background:linear-gradient(100deg,#ffffff08 40%,#ffffff16 50%,#ffffff08 60%);background-size:200% 100%;animation:shimmer 1.4s linear infinite;border-radius:12px}
+.skeleton{background:linear-gradient(100deg,rgba(255,255,255,.05) 40%,rgba(255,255,255,.11) 50%,rgba(255,255,255,.05) 60%);background-size:200% 100%;animation:shimmer 1.4s linear infinite;border-radius:12px}
 @keyframes shimmer{to{background-position:-200% 0}}
 .skel-line{height:16px;margin:12px 0}
 .skel-title{height:22px;width:45%;margin:4px 0 16px}
+/* ===== Tarifs & forfaits ===== */
+.tarifs{margin-top:34px;scroll-margin-top:20px}
+.tarifs-head{text-align:center;max-width:640px;margin:0 auto 22px}
+.tarifs-head h2{font-size:30px;margin:14px 0 8px}
+.tarifs-head p{color:var(--muted);margin:0}
+.price-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.price-card{border-radius:var(--r);padding:24px;border:1px solid var(--line);background:linear-gradient(155deg,rgba(28,44,82,.88),rgba(12,20,42,.94));box-shadow:0 22px 60px rgba(0,0,0,.4);min-width:0}
+.price-card.orange{border-top:3px solid var(--orange)}
+.price-card.cyan{border-top:3px solid var(--cyan)}
+.price-card header{display:flex;align-items:center;gap:13px;margin-bottom:16px}
+.price-icon{width:48px;height:48px;flex:0 0 auto;border-radius:15px;display:grid;place-items:center;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.price-icon svg{width:24px;height:24px}
+.price-card h3{margin:0;font-size:20px}
+.price-card header p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.plan-list{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-direction:column;gap:8px}
+.plan-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border-radius:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06)}
+.plan-price{font-family:"Sora",sans-serif;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+.plan-price small{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.05em}
+.orange .plan-price{color:var(--orange2)}
+.cyan .plan-price{color:var(--cyan)}
+.plan-desc{color:var(--text);font-weight:600;font-size:14px;text-align:right}
+.plan-list li.featured{background:linear-gradient(105deg,rgba(255,122,26,.22),rgba(255,176,58,.12));border-color:rgba(255,176,58,.45)}
+.plan-list li.featured-c{background:linear-gradient(105deg,rgba(93,224,255,.20),rgba(62,139,255,.10));border-color:rgba(93,224,255,.4)}
+.badge{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:var(--orange);color:#2B1200;vertical-align:2px;margin-left:7px}
+.badge.cyanb{background:var(--cyan);color:#04263B}
+.panel-card{margin-top:16px;border-top:3px solid var(--accent);text-align:center}
+.panel-card h3{font-size:23px;margin:8px 0 6px}
+.panel-card .muted{max-width:560px;margin:0 auto 18px}
+.stock-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:left;margin-bottom:18px}
+.stock-cell{padding:15px 16px;border-radius:15px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.stock-cell b{display:block;font-family:"Sora",sans-serif;font-size:19px}
+.stock-cell span{color:var(--orange2);font-weight:800;font-size:16px}
+.stock-cell.featured{background:linear-gradient(120deg,rgba(255,122,26,.24),rgba(255,176,58,.10));border-color:rgba(255,176,58,.5)}
+.visuals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:16px}
+.visuals figure{margin:0;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#0B1226;box-shadow:0 16px 44px rgba(0,0,0,.4)}
+.visuals img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
+.visuals figcaption{padding:12px 14px}
+.visuals figcaption strong{display:block;font-size:14px}
+.visuals figcaption span{color:var(--muted);font-size:12.5px}
+.tarifs-note{text-align:center;margin-top:14px}
+.trust-row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px}
+.trust-row span{font-size:12.5px;font-weight:700;color:var(--muted);border:1px solid var(--line);background:rgba(255,255,255,.04);padding:7px 13px;border-radius:99px}
+.sitefoot{width:min(1120px,100%);margin:auto;padding:6px 18px 30px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px}
+.sitefoot .brand-mini{display:flex;align-items:center;gap:9px;color:var(--text);font-weight:700}
+.sitefoot img{width:26px;height:26px}
 .toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;z-index:80;width:min(480px,calc(100vw - 24px));pointer-events:none}
-.toast{pointer-events:auto;display:flex;align-items:flex-start;gap:10px;padding:13px 14px;border-radius:14px;background:#182541f2;border:1px solid #ffffff22;color:var(--text);box-shadow:0 14px 44px #0009;font-size:14px}
-.toast.success{border-color:#54e6b055}
-.toast.error{border-color:#ff7a7a66}
-.toast.info{border-color:#79d7ff55}
+.toast{pointer-events:auto;display:flex;align-items:flex-start;gap:10px;padding:13px 14px;border-radius:14px;background:rgba(24,37,65,.96);border:1px solid rgba(255,255,255,.16);color:var(--text);box-shadow:0 14px 44px rgba(0,0,0,.6);font-size:14px}
+.toast.success{border-color:rgba(84,230,176,.4)}
+.toast.error{border-color:rgba(255,122,122,.45)}
+.toast.info{border-color:rgba(93,224,255,.4)}
 .toast .toast-text{flex:1;min-width:0;overflow-wrap:anywhere}
 .toast .toast-close{flex:0 0 auto;border:0;background:transparent;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:2px 4px;min-height:32px;min-width:32px}
-.overlay{position:fixed;inset:0;background:#04070fd9;display:grid;place-items:center;padding:16px;z-index:90}
+.overlay{position:fixed;inset:0;background:rgba(4,7,15,.86);display:grid;place-items:center;padding:16px;z-index:90}
 .modal{width:min(440px,100%);margin:0}
 .modal-actions{justify-content:flex-end;margin-top:18px}
 .modal-actions .btn{min-width:120px}
 @media(max-width:900px){
   .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}
   .grid3 .stat:last-child{grid-column:1/-1}
+  .visuals{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:700px){
-  .grid,.grid3{grid-template-columns:1fr}
+  .grid,.grid3,.price-grid{grid-template-columns:1fr}
   .grid3 .stat:last-child{grid-column:auto}
-  .top{align-items:flex-start}
+  .stock-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .row{align-items:flex-start;flex-direction:column}
   .actions{justify-content:flex-start;width:100%}
   .hero h2{font-size:24px}
+  .tarifs-head h2{font-size:25px}
   .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px;margin-right:-18px;padding-right:18px}
   .tabs button{flex:0 0 auto;white-space:nowrap}
   .search-field{max-width:none}
@@ -80,22 +174,114 @@ label{display:block;color:var(--muted);font-size:13px}
 }
 @media(max-width:480px){
   main{padding:14px 12px calc(44px + env(safe-area-inset-bottom,0px))}
-  .card{padding:16px;border-radius:16px}
-  .hero{padding:20px 16px}
-  .logo{width:40px;height:40px;font-size:21px}
+  .topbar{padding:16px 12px 2px}
+  .card{padding:17px;border-radius:18px}
+  .hero{padding:26px 18px 22px}
+  .brand-logo{width:46px;height:46px}
+  .brand-logo img{width:35px;height:35px}
   .brand h1{font-size:19px}
   .stat b{font-size:22px}
   .btn,.tabs button{min-height:48px}
   .tabs{margin-right:-12px;padding-right:12px}
+  .visuals{gap:10px}
+  .stock-grid{grid-template-columns:1fr 1fr}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
-<body><main>
-<header class="top"><div class="brand"><div class="logo" aria-hidden="true">Z</div><div><h1>Zéphyr</h1><small class="muted">Espace revendeur</small></div></div><button id="logoutBtn" class="btn outline hidden" onclick="logout()">Se déconnecter</button></header>
-<section id="login" class="card hero"><h2>Connexion revendeur</h2><p class="muted">Prépare tes forfaits Android et tes fichiers iPhone depuis ton téléphone ou ton ordinateur. Les autorisations sont vérifiées par le serveur.</p><form id="loginForm" onsubmit="login(event)"><label for="user">Identifiant</label><input id="user" autocomplete="username"><label for="pass">Mot de passe</label><input id="pass" type="password" autocomplete="current-password"><button id="loginBtn" class="btn primary" type="submit">Se connecter</button></form><div id="loginMsg" aria-live="polite"></div></section>
+<body>
+<div class="aurora" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span><div class="grid-overlay"></div></div>
+<a class="offer-banner" href="#tarifs"><span class="offer-dot" aria-hidden="true"></span><span><strong>Offre Noël — stock limité.</strong> Forfaits GIGA et illimités à petit prix, panels revendeur en promotion. Voir les tarifs et les offres →</span></a>
+<header class="topbar">
+  <div class="brand"><span class="brand-logo"><img src="/assets/zephyr-logo.png" alt="Logo Zéphyr"></span><span><h1>ZÉPHYR</h1><small>Espace revendeur</small></span></div>
+  <div class="top-actions">
+    <a class="top-link" href="#tarifs">Tarifs &amp; forfaits</a>
+    <a class="btn whatsapp" href="https://wa.me/237697851140?text=Bonjour%20Z%C3%A9phyr%2C%20je%20veux%20un%20acc%C3%A8s%20revendeur." target="_blank" rel="noopener">WhatsApp</a>
+    <button id="logoutBtn" class="btn outline hidden" onclick="logout()">Se déconnecter</button>
+  </div>
+</header>
+<main>
+<section id="login">
+  <div class="login-wrap">
+    <div class="card hero">
+      <div class="hero-logo"><img src="/assets/zephyr-logo.png" alt="Logo Zéphyr"></div>
+      <span class="eyebrow">Bienvenue chez Zéphyr</span>
+      <h2>Connexion revendeur — content de te revoir.</h2>
+      <p class="lead">Prépare tes forfaits Android et tes fichiers iPhone depuis ton téléphone ou ton ordinateur. Ton stock, tes clients et tes ventes, au même endroit.</p>
+      <form id="loginForm" class="login-form" onsubmit="login(event)">
+        <div class="field"><label for="user">Identifiant</label><input id="user" autocomplete="username" placeholder="Ton identifiant revendeur"></div>
+        <div class="field"><label for="pass">Mot de passe</label><div class="pwd-wrap"><input id="pass" type="password" autocomplete="current-password" placeholder="Ton mot de passe"><button type="button" class="pwd-toggle" onclick="togglePassword('pass',this)" aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/><line class="slash" x1="2" y1="2" x2="22" y2="22"/></svg></button></div></div>
+        <button id="loginBtn" class="btn primary" type="submit">Se connecter</button>
+      </form>
+      <div id="loginMsg" aria-live="polite"></div>
+      <p class="login-help">Pas encore revendeur ? <a href="https://wa.me/237697851140?text=Bonjour%20Z%C3%A9phyr%2C%20je%20veux%20devenir%20revendeur." target="_blank" rel="noopener">Demande ton accès sur WhatsApp</a> — réponse rapide, sans engagement.</p>
+    </div>
+  </div>
+
+  <section id="tarifs" class="tarifs" aria-label="Tarifs et forfaits">
+    <div class="tarifs-head">
+      <span class="eyebrow">Tarifs &amp; forfaits</span>
+      <h2>Des prix clairs, sans surprise.</h2>
+      <p>Que tu achètes pour toi ou pour revendre, tu vois exactement ce que tu paies. La durée de ton forfait commence le jour où tu actives ta clé, pas avant.</p>
+    </div>
+    <div class="price-grid">
+      <article class="price-card orange">
+        <header><span class="price-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#FFB03A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="#FFB03A"/></svg></span><div><h3>Forfaits GIGA</h3><p>Internet rapide, stable, à petit prix.</p></div></header>
+        <ul class="plan-list">
+          <li><span class="plan-price">500 <small>FCFA</small></span><span class="plan-desc">5 Go · 10 jours</span></li>
+          <li><span class="plan-price">1000 <small>FCFA</small></span><span class="plan-desc">10 Go · 20 jours</span></li>
+          <li><span class="plan-price">1500 <small>FCFA</small></span><span class="plan-desc">20 Go · 30 jours</span></li>
+          <li><span class="plan-price">2000 <small>FCFA</small></span><span class="plan-desc">25 Go · 30 jours</span></li>
+          <li><span class="plan-price">2500 <small>FCFA</small></span><span class="plan-desc">35 Go · 30 jours</span></li>
+          <li><span class="plan-price">4000 <small>FCFA</small></span><span class="plan-desc">55 Go · 30 jours</span></li>
+          <li class="featured"><span class="plan-price">5000 <small>FCFA</small><span class="badge">Populaire</span></span><span class="plan-desc">75 Go · 30 jours</span></li>
+          <li><span class="plan-price">6500 <small>FCFA</small></span><span class="plan-desc">90 Go · 30 jours</span></li>
+        </ul>
+        <a class="btn orange full" href="https://wa.me/237697851140?text=Bonjour%20Z%C3%A9phyr%2C%20je%20veux%20commander%20un%20forfait%20GIGA." target="_blank" rel="noopener">Commander sur WhatsApp</a>
+      </article>
+      <article class="price-card cyan">
+        <header><span class="price-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#5DE0FF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18.6 6.6a3.5 3.5 0 1 1 0 6.8c-2.4 0-4.6-2.4-6.6-6.8-2 4.4-4.2 6.8-6.6 6.8a3.5 3.5 0 1 1 0-6.8c2.4 0 4.6 2.4 6.6 6.8 2-4.4 4.2-6.8 6.6-6.8z"/></svg></span><div><h3>Forfaits illimités</h3><p>Pour ceux qui ne comptent pas les gigas.</p></div></header>
+        <ul class="plan-list">
+          <li><span class="plan-price">2000 <small>FCFA</small></span><span class="plan-desc">1 semaine illimitée</span></li>
+          <li><span class="plan-price">4000 <small>FCFA</small></span><span class="plan-desc">2 semaines illimitées</span></li>
+          <li class="featured-c"><span class="plan-price">7000 <small>FCFA</small><span class="badge cyanb">Meilleure offre</span></span><span class="plan-desc">1 mois illimité</span></li>
+        </ul>
+        <p class="muted" style="margin:0 0 18px">L’illimité, c’est simple : tu l’actives, tu navigues, tu ne regardes plus le compteur pendant la période choisie.</p>
+        <a class="btn primary full" href="https://wa.me/237697851140?text=Bonjour%20Z%C3%A9phyr%2C%20je%20veux%20un%20forfait%20illimit%C3%A9." target="_blank" rel="noopener">Commander sur WhatsApp</a>
+      </article>
+    </div>
+
+    <article class="price-card panel-card">
+      <span class="eyebrow">Panel revendeur</span>
+      <h3>C’est ton business. Tu deviens ton propre patron.</h3>
+      <p class="muted">Tu achètes ton stock une fois, tu fixes tes prix, tu gardes ta marge. Activation rapide, panel fiable, support 7j/7. Offre Noël : stock limité.</p>
+      <div class="stock-grid">
+        <div class="stock-cell"><b>150 Go</b><span>5 000 FCFA</span></div>
+        <div class="stock-cell"><b>250 Go</b><span>8 000 FCFA</span></div>
+        <div class="stock-cell"><b>350 Go</b><span>11 000 FCFA</span></div>
+        <div class="stock-cell"><b>500 Go</b><span>15 000 FCFA</span></div>
+        <div class="stock-cell"><b>750 Go</b><span>21 000 FCFA</span></div>
+        <div class="stock-cell featured"><b>1 To</b><span>28 000 FCFA</span> <span class="badge">Meilleure offre</span></div>
+      </div>
+      <a class="btn primary" href="https://wa.me/237697851140?text=Bonjour%20Z%C3%A9phyr%2C%20je%20veux%20mon%20panel%20revendeur." target="_blank" rel="noopener">Je veux mon panel — écris-nous sur WhatsApp</a>
+    </article>
+
+    <div class="visuals">
+      <figure><img src="/assets/tarif-giga.jpg" alt="Affiche SpectreZone des forfaits GIGA et illimités" loading="lazy"><figcaption><strong>Forfaits GIGA &amp; illimités</strong><span>Tous les prix, en un coup d’œil.</span></figcaption></figure>
+      <figure><img src="/assets/tarif-illimite.jpg" alt="Affiche SpectreZone Free Orange Cameroun, offre Noël" loading="lazy"><figcaption><strong>Free Orange Cameroun — Noël</strong><span>Internet rapide, stable, à petit prix.</span></figcaption></figure>
+      <figure><img src="/assets/tarif-panel.jpg" alt="Affiche des formules de panel revendeur SpectreZone" loading="lazy"><figcaption><strong>Ton panel revendeur</strong><span>De 150 Go à 1 To de stock.</span></figcaption></figure>
+      <figure><img src="/assets/tarif-business.jpg" alt="Affiche SpectreZone : deviens ton propre patron avec le panel revendeur" loading="lazy"><figcaption><strong>Tu fixes tes prix</strong><span>Tu gardes ta marge, en toute liberté.</span></figcaption></figure>
+    </div>
+    <div class="trust-row"><span>Activation rapide</span><span>Panel fiable</span><span>Support 7j/7 sur WhatsApp</span><span>Durée qui démarre à l’activation</span></div>
+    <p class="small muted tarifs-note">Les forfaits sont préparés par ton revendeur et activés avec ta clé sur ton appareil. En cas de doute, écris-nous sur WhatsApp avant de payer : on te répond vite.</p>
+  </section>
+</section>
 <section id="app" class="hidden"><div class="card"><strong id="greeting">Espace revendeur</strong><div id="roleLine" class="muted"></div></div><nav class="tabs" id="tabs" aria-label="Sections revendeur"></nav><div id="view" aria-live="polite"></div></section>
 </main>
+<footer class="sitefoot">
+  <span class="brand-mini"><img src="/assets/zephyr-logo.png" alt="">Zéphyr par SpectreZone</span>
+  <span>Internet rapide, stable, à petit prix. <a href="https://wa.me/237697851140" target="_blank" rel="noopener">Support WhatsApp</a></span>
+</footer>
 <div id="toasts" class="toasts" aria-live="polite"></div>
 <div id="confirmOverlay" class="overlay hidden"><div class="modal card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle"><h3 id="confirmTitle"></h3><p id="confirmText" class="muted"></p><div class="actions modal-actions"><button id="confirmCancel" class="btn outline" type="button">Annuler</button><button id="confirmOk" class="btn danger" type="button">Confirmer</button></div></div></div>
 <script>
@@ -106,6 +292,13 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&
 const gb=n=>n==null?'—':`${(Number(n)/1073741824).toFixed(2).replace('.',',')} Go`;
 const date=s=>s?new Date(s).toLocaleString('fr-FR'):'—';
 const msg=(text,kind='error')=>`<p class="${kind}" role="status">${esc(text)}</p>`;
+function togglePassword(id,btn){
+  const input=$(id);if(!input)return;
+  const show=input.type==='password';
+  input.type=show?'text':'password';
+  if(btn){btn.setAttribute('aria-pressed',show?'true':'false');btn.setAttribute('aria-label',show?'Masquer le mot de passe':'Afficher le mot de passe');btn.classList.toggle('shown',show)}
+  input.focus({preventScroll:true});
+}
 function toast(text,kind='info'){
   const box=$('toasts');if(!box)return;
   const el=document.createElement('div');el.className='toast '+kind;el.setAttribute('role','status');
@@ -135,7 +328,7 @@ function expireSession(){
   token='';me=null;activeTab='';
   sessionStorage.removeItem('zephyr-iphone-request');
   $('app').classList.add('hidden');$('logoutBtn').classList.add('hidden');
-  $('login').classList.remove('hidden');$('pass').value='';
+  $('login').classList.remove('hidden');$('pass').value='';const pt=document.querySelector('.pwd-toggle');if(pt){pt.classList.remove('shown');pt.setAttribute('aria-pressed','false')}
   $('view').replaceChildren();
   $('loginMsg').innerHTML='<p class="notice error-box" role="status">Ta session a expiré. Reconnecte-toi pour continuer.</p>';
   $('user').focus();

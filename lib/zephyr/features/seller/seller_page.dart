@@ -10,6 +10,7 @@ import 'package:hiddify/zephyr/data/zephyr_api_client.dart';
 import 'package:hiddify/zephyr/features/seller/iphone_file_page.dart';
 import 'package:hiddify/zephyr/features/seller/panel_page.dart';
 import 'package:hiddify/zephyr/widgets/z_logo_mark.dart';
+import 'package:hiddify/zephyr/widgets/z_password_field.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -169,13 +170,17 @@ class _SellerPageState extends ConsumerState<SellerPage> {
 
   Future<void> _login() async {
     final ok = await _run(() async {
-      final json = await _api.post('/v1/reseller/login', body: {
-        'username': _v('user'),
-        'password': _c('password').text,
-      });
+      final json = await _api.post(
+        '/v1/reseller/login',
+        body: {'username': _v('user'), 'password': _c('password').text},
+      );
       final token = json['token'] as String?;
       if (token == null || token.isEmpty) {
-        throw const ZephyrApiException(statusCode: 500, code: 'bad_response', message: 'Réponse de connexion invalide.');
+        throw const ZephyrApiException(
+          statusCode: 500,
+          code: 'bad_response',
+          message: 'Réponse de connexion invalide.',
+        );
       }
       _token = token;
       _boss = json['boss'] == true;
@@ -252,7 +257,9 @@ class _SellerPageState extends ConsumerState<SellerPage> {
         body: {
           'deviceCode': device,
           'customerName': name,
-          'planName': _v('plan').isEmpty ? 'Pack ${go.toStringAsFixed(go.truncateToDouble() == go ? 0 : 2)} Go · $days jours' : _v('plan'),
+          'planName': _v('plan').isEmpty
+              ? 'Pack ${go.toStringAsFixed(go.truncateToDouble() == go ? 0 : 2)} Go · $days jours'
+              : _v('plan'),
           'gigabytes': go,
           'days': days,
         },
@@ -316,13 +323,14 @@ class _SellerPageState extends ConsumerState<SellerPage> {
 
   Widget _field(String id, String label, {bool secret = false, TextInputType? type, String? hint}) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: TextField(
-      controller: _c(id),
-      obscureText: secret,
-      autocorrect: false,
-      keyboardType: type,
-      decoration: InputDecoration(labelText: label, hintText: hint, border: const OutlineInputBorder()),
-    ),
+    child: secret
+        ? ZPasswordField(controller: _c(id), labelText: label, hintText: hint)
+        : TextField(
+            controller: _c(id),
+            autocorrect: false,
+            keyboardType: type,
+            decoration: InputDecoration(labelText: label, hintText: hint, border: const OutlineInputBorder()),
+          ),
   );
 
   Widget _page(List<Widget> children) => RefreshIndicator(
@@ -353,7 +361,11 @@ class _SellerPageState extends ConsumerState<SellerPage> {
           const SizedBox(height: 12),
           Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
-          Text(message, textAlign: TextAlign.center, style: const TextStyle(color: ZColors.textSecondary)),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: ZColors.textSecondary),
+          ),
         ],
       ),
     ),
@@ -405,7 +417,12 @@ class _SellerPageState extends ConsumerState<SellerPage> {
           if (!_boss) _stat(Icons.data_usage, 'Stock disponible', sellerGo(_stats['stockBytes'])),
           if (!_boss) _stat(Icons.inventory_2_outlined, 'Limite reçue', sellerGo(_stats['receivedBytes'])),
           if (_boss) _stat(Icons.storefront, 'Revendeurs actifs', '${_stats['resellers'] ?? 0}'),
-          if (_boss) _stat(Icons.data_usage, 'Go distribués', '${(_stats['gigabytesDistributed'] as num?)?.toStringAsFixed(1) ?? '0'} Go'),
+          if (_boss)
+            _stat(
+              Icons.data_usage,
+              'Go distribués',
+              '${(_stats['gigabytesDistributed'] as num?)?.toStringAsFixed(1) ?? '0'} Go',
+            ),
           _stat(Icons.people_alt_outlined, 'Clients Zéphyr', '${_stats['customers'] ?? 0}'),
           _stat(Icons.verified_outlined, 'Forfaits activés', '${_stats['activePlans'] ?? 0}'),
           if (_boss) _stat(Icons.phone_iphone, 'Forfaits iPhone', '${_stats['iphonePlans'] ?? 0}'),
@@ -474,10 +491,7 @@ class _SellerPageState extends ConsumerState<SellerPage> {
         child: ExpansionTile(
           leading: CircleAvatar(
             backgroundColor: ZColors.bg2,
-            child: Icon(
-              p['platform'] == 'iphone' ? Icons.phone_iphone : Icons.phone_android,
-              color: ZColors.accent2,
-            ),
+            child: Icon(p['platform'] == 'iphone' ? Icons.phone_iphone : Icons.phone_android, color: ZColors.accent2),
           ),
           title: Text(sellerFixText(p['customerName'])),
           subtitle: Column(
@@ -612,7 +626,11 @@ class _SellerPageState extends ConsumerState<SellerPage> {
       label: const Text('Nouveau revendeur'),
     ),
     if (_resellers.isEmpty)
-      _emptyState(Icons.storefront_outlined, 'Aucun revendeur', 'Créez votre premier compte revendeur avec le bouton ci-dessus.'),
+      _emptyState(
+        Icons.storefront_outlined,
+        'Aucun revendeur',
+        'Créez votre premier compte revendeur avec le bouton ci-dessus.',
+      ),
     for (final r in _resellers)
       sellerPanel(
         child: ListTile(
@@ -659,12 +677,7 @@ class _SellerPageState extends ConsumerState<SellerPage> {
                   decoration: const InputDecoration(labelText: 'Identifiant'),
                 ),
                 const SizedBox(height: 12),
-                TextField(
-                  controller: password,
-                  obscureText: true,
-                  autocorrect: false,
-                  decoration: const InputDecoration(labelText: 'Mot de passe (12 caractères minimum)'),
-                ),
+                ZPasswordField(controller: password, labelText: 'Mot de passe (12 caractères minimum)'),
                 const SizedBox(height: 12),
                 TextField(
                   controller: stock,
@@ -827,10 +840,7 @@ class _SellerPageState extends ConsumerState<SellerPage> {
               const SizedBox(height: 32),
               _field('user', 'Identifiant'),
               _field('password', 'Mot de passe', secret: true),
-              FilledButton(
-                onPressed: _busy ? null : _login,
-                child: Text(_busy ? 'Connexion…' : 'Se connecter'),
-              ),
+              FilledButton(onPressed: _busy ? null : _login, child: Text(_busy ? 'Connexion…' : 'Se connecter')),
               const SizedBox(height: 16),
               TextButton.icon(
                 onPressed: _busy ? null : _openWhatsAppSupport,
@@ -901,9 +911,7 @@ class _SellerPageState extends ConsumerState<SellerPage> {
                 children: [
                   const ZLogoMark(size: 32),
                   const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(_boss ? 'Zéphyr Admin' : 'Zéphyr Vente', overflow: TextOverflow.ellipsis),
-                  ),
+                  Flexible(child: Text(_boss ? 'Zéphyr Admin' : 'Zéphyr Vente', overflow: TextOverflow.ellipsis)),
                 ],
               ),
               actions: [
@@ -912,8 +920,16 @@ class _SellerPageState extends ConsumerState<SellerPage> {
                   icon: const Icon(Icons.manage_accounts),
                   onPressed: _busy ? null : _openPanel,
                 ),
-                IconButton(tooltip: 'Actualiser', icon: const Icon(Icons.refresh), onPressed: _busy ? null : _loadWithState),
-                IconButton(tooltip: 'Se déconnecter', icon: const Icon(Icons.logout), onPressed: _busy ? null : _logout),
+                IconButton(
+                  tooltip: 'Actualiser',
+                  icon: const Icon(Icons.refresh),
+                  onPressed: _busy ? null : _loadWithState,
+                ),
+                IconButton(
+                  tooltip: 'Se déconnecter',
+                  icon: const Icon(Icons.logout),
+                  onPressed: _busy ? null : _logout,
+                ),
               ],
               bottom: TabBar(tabs: [for (final t in tabs) Tab(text: t.$1)]),
             ),
