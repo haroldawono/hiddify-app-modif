@@ -1,9 +1,80 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>Zéphyr · Gestion</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>Zéphyr · Gestion</title>
 <style>
-:root{color-scheme:dark;--bg:#070b16;--surface:#111a30;--text:#eaf2ff;--muted:#aab9d8;--accent:#4a8dff;--cyan:#79d7ff;--warn:#ffc261;--danger:#ff7a7a;--ok:#54e6b0;--r:20px}*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,var(--bg),#0d1426 70%,#151d38);color:var(--text);font:15px/1.45 system-ui,sans-serif;min-height:100vh}main{width:min(1100px,100%);margin:auto;padding:22px 18px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:15px;background:linear-gradient(135deg,var(--accent),var(--cyan));display:grid;place-items:center;color:#07132b;font-size:23px;font-weight:900}.brand h1{font-size:21px;margin:0}.muted{color:var(--muted)}.card{background:linear-gradient(145deg,#182541ee,#111a30ee);border:1px solid #ffffff18;border-radius:var(--r);padding:20px;margin:14px 0;box-shadow:0 18px 70px #0003}.hero{padding:26px 22px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.stat{padding:17px;border-radius:16px;background:#ffffff08;border:1px solid #ffffff0c}.stat b{display:block;font-size:25px;font-variant-numeric:tabular-nums}.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}.tabs button,.btn{border:0;border-radius:13px;padding:12px 15px;background:#ffffff10;color:var(--text);cursor:pointer;font-weight:650;min-height:44px}.tabs button.active,.btn.primary{background:linear-gradient(105deg,var(--accent),var(--cyan));color:#07132b}.btn.danger{background:#ff7a7a22;color:#ffb0b0}.btn.outline{border:1px solid #ffffff20;background:transparent}.btn:disabled{opacity:.55;cursor:wait}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #ffffff0e}.row:last-child{border-bottom:0}.actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}.pill{display:inline-flex;padding:4px 10px;border-radius:99px;background:#ffffff12;color:var(--muted);font-size:12px}.pill.ok{background:#54e6b022;color:var(--ok)}.pill.warn{background:#ffc26122;color:var(--warn)}.pill.bad{background:#ff7a7a22;color:#ffaaaa}input,select{width:100%;padding:12px 13px;margin:6px 0 12px;color:var(--text);background:#080f22;border:1px solid #ffffff20;border-radius:13px;outline:0}input:focus,select:focus{border-color:var(--accent)}label{display:block;color:var(--muted);font-size:13px}.hidden{display:none!important}.error{color:#ffabab;margin:10px 0}.success{color:var(--ok);margin:10px 0}.notice{padding:12px 14px;border-radius:13px;background:#ffc26118;color:var(--warn);margin:12px 0}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:11px 8px;border-bottom:1px solid #ffffff0e;vertical-align:top}th{color:var(--muted);font-size:12px;text-transform:uppercase}.small{font-size:12px}.code{font:700 16px ui-monospace,monospace;color:var(--cyan)}.scroll{overflow-x:auto}@media(max-width:700px){.grid,.grid3{grid-template-columns:1fr}.top{align-items:flex-start}.row{align-items:flex-start;flex-direction:column}.actions{justify-content:flex-start}.hero h2{font-size:24px}}
+:root{color-scheme:dark;--bg:#070b16;--surface:#111a30;--text:#eaf2ff;--muted:#aab9d8;--accent:#4a8dff;--cyan:#79d7ff;--warn:#ffc261;--danger:#ff7a7a;--ok:#54e6b0;--r:20px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:linear-gradient(160deg,var(--bg),#0d1426 70%,#151d38);color:var(--text);font:15px/1.45 system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+main{width:min(1100px,100%);margin:auto;padding:22px 18px calc(60px + env(safe-area-inset-bottom,0px))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:44px;height:44px;flex:0 0 auto;border-radius:15px;background:linear-gradient(135deg,var(--accent),var(--cyan));display:grid;place-items:center;color:#07132b;font-size:23px;font-weight:900}
+.brand h1{font-size:21px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.muted{color:var(--muted)}
+.card{background:linear-gradient(145deg,#182541ee,#111a30ee);border:1px solid #ffffff18;border-radius:var(--r);padding:20px;margin:14px 0;box-shadow:0 18px 70px #0003;min-width:0}
+.hero{padding:26px 22px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.stat{padding:17px;border-radius:16px;background:#ffffff08;border:1px solid #ffffff0c;min-width:0}
+.stat b{display:block;font-size:25px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+.tabs button,.btn{border:0;border-radius:13px;padding:12px 15px;background:#ffffff10;color:var(--text);cursor:pointer;font-weight:650;min-height:44px}
+.tabs button.active,.btn.primary{background:linear-gradient(105deg,var(--accent),var(--cyan));color:#07132b}
+.btn.danger{background:#ff7a7a22;color:#ffb0b0}
+.btn.outline{border:1px solid #ffffff20;background:transparent}
+.btn:disabled{opacity:.55;cursor:wait}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #ffffff0e;min-width:0}
+.row:last-child{border-bottom:0}
+.row>div{min-width:0}
+.actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.pill{display:inline-flex;max-width:100%;padding:4px 10px;border-radius:99px;background:#ffffff12;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.pill.ok{background:#54e6b022;color:var(--ok)}.pill.warn{background:#ffc26122;color:var(--warn)}.pill.bad{background:#ff7a7a22;color:#ffaaaa}
+input,select,textarea{width:100%;max-width:100%;padding:12px 13px;margin:6px 0 12px;color:var(--text);background:#080f22;border:1px solid #ffffff20;border-radius:13px;outline:0;font-size:16px}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+label{display:block;color:var(--muted);font-size:13px}
+.hidden{display:none!important}
+.error{color:#ffabab;margin:10px 0}.success{color:var(--ok);margin:10px 0}
+.notice{padding:12px 14px;border-radius:13px;background:#ffc26118;color:var(--warn);margin:12px 0;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:11px 8px;border-bottom:1px solid #ffffff0e;vertical-align:top;overflow-wrap:anywhere}
+th{color:var(--muted);font-size:12px;text-transform:uppercase;white-space:nowrap}
+.small{font-size:12px}
+.code{font:700 16px ui-monospace,monospace;color:var(--cyan);overflow-wrap:anywhere;word-break:break-all}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.scroll table{min-width:560px}
+.search-field{width:100%;max-width:380px;margin:0;flex:1 1 220px}
+#loginBtn{width:100%}
+@media(max-width:900px){
+  .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid3 .stat:last-child{grid-column:1/-1}
+}
+@media(max-width:700px){
+  .grid,.grid3{grid-template-columns:1fr}
+  .grid3 .stat:last-child{grid-column:auto}
+  .top{align-items:flex-start}
+  .row{align-items:flex-start;flex-direction:column}
+  .actions{justify-content:flex-start;width:100%}
+  .hero h2{font-size:24px}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px;margin-right:-18px;padding-right:18px}
+  .tabs button{flex:0 0 auto;white-space:nowrap}
+  .search-field{max-width:none}
+}
+@media(max-width:480px){
+  main{padding:14px 12px calc(44px + env(safe-area-inset-bottom,0px))}
+  .card{padding:16px;border-radius:16px}
+  .hero{padding:20px 16px}
+  .logo{width:40px;height:40px;font-size:21px}
+  .brand h1{font-size:19px}
+  .stat b{font-size:22px}
+  .btn,.tabs button{min-height:48px}
+  .tabs{margin-right:-12px;padding-right:12px}
+  td,th{padding:10px 6px}
+  .scroll table{min-width:520px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body><main>
@@ -27,7 +98,7 @@ async function iphoneRequestKey(body){const digest=await crypto.subtle.digest('S
 function iphoneForm(){$('view').innerHTML=`<div class="card"><h2>Générer un fichier iPhone</h2><p class="muted">Demandez au destinataire sa clé publique dans NPV Tunnel. La durée du forfait commence à la première activation.</p><div class="notice">Après génération, téléchargez le fichier NPVS et transmettez séparément la clé d’activation et le code appareil au client.</div><form id="iphoneForm"><div class="grid"><div><label for="iphoneCustomer">Nom du client</label><input id="iphoneCustomer" maxlength="120" autocomplete="off" required><label for="iphoneReward">Reward / nom de l’offre</label><input id="iphoneReward" maxlength="120" required><label for="iphoneCreator">Message du créateur</label><input id="iphoneCreator" maxlength="120" value="${esc(me.username)}" required></div><div><label for="iphoneKey">Clé publique du destinataire (base64url, 44 caractères)</label><input id="iphoneKey" minlength="44" maxlength="44" pattern="[A-Za-z0-9_-]{44}" autocomplete="off" spellcheck="false" required><label for="iphoneGb">Quota (Go)</label><input id="iphoneGb" type="number" min="0.1" max="1000" step="0.1" required><label for="iphoneDays">Durée (jours, après activation)</label><input id="iphoneDays" type="number" min="1" max="3650" step="1" required></div></div><button id="iphoneCreateBtn" class="btn primary" type="submit">Générer le NPVS</button></form><div id="iphoneResult" aria-live="polite"></div></div>`;$('iphoneForm').addEventListener('submit',createIphoneFile)}
 async function createIphoneFile(event){event.preventDefault();const button=$('iphoneCreateBtn');button.disabled=true;$('iphoneResult').textContent='';let completed=false;try{const body={customerName:$('iphoneCustomer').value.trim(),rewardName:$('iphoneReward').value.trim(),creatorMessage:$('iphoneCreator').value.trim(),recipientPublicKey:$('iphoneKey').value.trim(),gigabytes:Number($('iphoneGb').value),days:Number($('iphoneDays').value),activationMode:'deferred'};body.planName=`iPhone · ${body.gigabytes} Go · ${body.days} jours`;body.idempotencyKey=await iphoneRequestKey(body);const d=await api('reseller/iphone-file','POST',body);const encoded=String(d.npvsFile||'').replace(/-/g,'+').replace(/_/g,'/');const binary=atob(encoded+'='.repeat((4-encoded.length%4)%4));if(binary.length<5||binary.slice(0,4)!=='NPVS'||binary.charCodeAt(4)!==6)throw Error('Le serveur n’a pas renvoyé un fichier NPVS v6 valide. Vérifiez l’audit avant toute nouvelle demande.');const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));const link=document.createElement('a');const safeName=body.customerName.normalize('NFKD').replace(/[^A-Za-z0-9.-]+/g,'-').replace(/^-+|-+$/g,'')||'client';link.href=url;link.download=`zephyr-${safeName}.npvs`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$('iphoneResult').innerHTML=`${msg('Fichier NPVS v6 téléchargé.','success')}<p><strong>Client :</strong> ${esc(body.customerName)} · <strong>Reward :</strong> ${esc(body.rewardName)}</p><p><strong>Clé d’activation :</strong> <span class="code">${esc(d.activationKey)}</span></p><p><strong>Code appareil :</strong> <span class="code">${esc(d.deviceCode)}</span></p><p class="small muted">Remettez ces deux informations au client de façon sécurisée. La durée débute à l’activation.</p>`;sessionStorage.removeItem('zephyr-iphone-request');button.textContent='Fichier généré';completed=true}catch(error){$('iphoneResult').innerHTML=msg(error.message);if(error.message.includes('déjà en cours')||error.message.includes('vérification'))$('iphoneResult').innerHTML+=`<p class="notice">Ne relancez pas avec une nouvelle demande avant vérification de l’audit et du forfait.</p>`}finally{button.disabled=completed}}
 async function dashboard(){if(me.role==='admin'){const d=await api('admin/overview');$('view').innerHTML=`<div class="grid3"><div class="stat"><span class="muted">Profils clients</span><b>${Number(d.customers)||0}</b></div><div class="stat"><span class="muted">Forfaits sélectionnés</span><b>${Number(d.activePlans)||0}</b></div><div class="stat"><span class="muted">Revendeurs actifs</span><b>${Number(d.resellers)||0}</b></div></div><div class="card"><h3>État X-Net</h3><p>${d.vpnConfigured?'<span class="pill ok">Configuration présente</span>':'<span class="pill bad">VPN non configuré — ventes bloquées</span>'}</p></div>`;return}const d=await api('reseller/dashboard');$('view').innerHTML=`<div class="grid3"><div class="stat"><span class="muted">Stock disponible</span><b>${gb(d.stockBytes)}</b><small class="muted">${gb(d.receivedBytes)} reçus au total</small></div><div class="stat"><span class="muted">Clients gérés</span><b>${Number(d.customers)||0}</b></div><div class="stat"><span class="muted">Forfaits sélectionnés</span><b>${Number(d.activePlans)||0}</b></div></div><div class="card"><h3>Ventes reliées au VPN</h3><p class="muted">Chaque attribution crée un client X-Net désactivé. Le client VPN n’est activé qu’à la validation de la clé sur l’appareil préparé.</p>${d.vpnConfigured?'':msg('La liaison X-Net n’est pas configurée. Les ventes sont refusées.','error')}</div>`}
-async function customers(){const rows=await api(me.role==='admin'?'admin/customers':'reseller/customers');const content=rows.map(customerRow).join('')||'<p class="muted">Aucun forfait trouvé.</p>';$('view').innerHTML=`<div class="card"><div class="top"><h2>Forfaits clients</h2><input id="search" placeholder="Nom, code appareil, forfait ou fin de clé" oninput="filterRows()" style="max-width:380px;margin:0"></div><div id="customerRows">${content}</div></div>`}
+async function customers(){const rows=await api(me.role==='admin'?'admin/customers':'reseller/customers');const content=rows.map(customerRow).join('')||'<p class="muted">Aucun forfait trouvé.</p>';$('view').innerHTML=`<div class="card"><div class="top"><h2>Forfaits clients</h2><input id="search" class="search-field" placeholder="Nom, code appareil, forfait ou fin de clé" oninput="filterRows()"></div><div id="customerRows">${content}</div></div>`}
 function customerRow(p){const status=String(p.status||'unknown');const tone=status==='active'?'ok':(['available','selected','expired','quotaExhausted'].includes(status)?'warn':'bad');const name=esc(p.customerName),code=esc(p.deviceCode),plan=esc(p.planName),keyTail=esc(p.keyTail||'');const search=esc(`${p.customerName||''} ${p.deviceCode||''} ${p.planName||''} ${p.keyTail||''}`.toLowerCase());return `<article class="row customer" data-search="${search}"><div><strong>${name||'Client'}</strong><div class="small muted"><span class="code">${code}</span> · ${plan}</div><div class="small muted">Clé : ${keyTail||'masquée'} · ${esc(p.network||'Réseau non défini')}</div></div><div><span class="pill ${tone}">${esc(status)}</span><div class="small muted">${gb(p.remainingBytes)} restants / ${gb(p.quotaBytes)} · échéance ${date(p.expiresAt)}</div></div><div class="actions">${status==='suspended'?`<button class="btn outline" onclick="action(${Number(p.id)},'resume')">Réactiver</button>`:`<button class="btn outline" onclick="action(${Number(p.id)},'suspend')" ${['revoked','expired','quotaExhausted'].includes(status)?'disabled':''}>Suspendre</button>`}<button class="btn danger" onclick="removePlan(${Number(p.id)})">Révoquer</button></div></article>`}
 function filterRows(){const query=($('search')?.value||'').toLowerCase();document.querySelectorAll('.customer').forEach(row=>row.hidden=!row.dataset.search.includes(query))}
 function newCustomer(){ $('view').innerHTML=`<div class="card"><h2>Préparer un forfait</h2><p class="muted">La clé n’est affichée qu’une fois. Communique-la de façon sécurisée au client.</p><div class="grid"><div><label for="device">Code appareil client</label><input id="device" placeholder="ZP-XXXXXX" autocomplete="off"><label for="customer">Nom client</label><input id="customer" maxlength="120"><label for="plan">Nom du forfait</label><input id="plan" maxlength="120" placeholder="Pack 10 Go · 30 jours"></div><div><label for="gbInput">Quota (Go)</label><input id="gbInput" type="number" min="0.1" max="1000" step="0.1"><label for="days">Durée (jours, à partir de la première activation)</label><input id="days" type="number" min="1" max="3650"><label for="network">Réseau</label><select id="network"><option>MTN</option><option>Orange</option></select></div></div><button id="createBtn" class="btn primary" onclick="createPlan()">Créer le forfait</button><div id="createMsg" aria-live="polite"></div></div>`}

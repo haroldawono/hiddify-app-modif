@@ -160,6 +160,19 @@ class ApiTests(unittest.TestCase):
         self.assertIn(b"reseller/iphone-file", panel[1])
         self.assertIn(b"idempotencyKey", panel[1])
 
+    def test_bundled_panel_asset_is_responsive_on_mobile(self):
+        html = (ROOT / "panel.html").read_text(encoding="utf-8")
+        self.assertIn("viewport-fit=cover", html)
+        self.assertIn("@media(max-width:900px)", html)
+        self.assertIn("@media(max-width:700px)", html)
+        self.assertIn("@media(max-width:480px)", html)
+        self.assertIn(".search-field", html)
+        self.assertIn("overflow-x:auto", html)
+        # 16px sur les champs : pas de zoom automatique iOS au focus.
+        self.assertIn("font-size:16px", html)
+        # Le champ de recherche ne doit plus etre fige en inline.
+        self.assertNotIn('style="max-width:380px', html)
+
     def test_creator_seal_uses_server_key_recipient_lock_and_v6_response(self):
         raw_file = b"NPVS\x06sealed-test"
         encoded = base64.urlsafe_b64encode(raw_file).decode("ascii").rstrip("=")
