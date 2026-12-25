@@ -261,12 +261,13 @@ class CoreInterfaceMobile extends CoreInterface with InfraLogger {
     _isBgClientAvailable = true;
     loggy.info('Waiting for starting core');
     final waitingSince = DateTime.now();
-    // The reply to "start" only means the service was asked to start; whether it did arrives
-    // later on the status stream. Wait for the first status that settles it: up, or stopped
-    // with a reason. On timeout the port check below decides.
+    // Le statut natif tranche vite quand il arrive ; sinon le port gRPC local
+    // (vérifié juste après) fait foi. Attendre 20 s le seul flux d'événements
+    // rendait la connexion longue alors que le core tournait déjà : on borne
+    // donc l'attente du flux à 6 s, puis on décide sur le port réel.
     try {
       final res = await _status.get(
-        timeout: const Duration(seconds: 20),
+        timeout: const Duration(seconds: 6),
         where: (status) => switch (status) {
           // the platform service is up: the core's own status takes over from here
           CoreStarted() || CoreWaiting() || CoreNoAvailableProxies() || CoreHotReloading() => true,
@@ -276,7 +277,7 @@ class CoreInterfaceMobile extends CoreInterface with InfraLogger {
       );
       if (res is CoreStopped) return res;
     } on TimeoutException {
-      loggy.warning('no start status from the service in 20 s');
+      loggy.warning('no start status from the service in 6 s; falling back to the local core port');
     }
     loggy.info('Waiting for starting core finished after ${DateTime.now().difference(waitingSince).inMilliseconds}ms');
 

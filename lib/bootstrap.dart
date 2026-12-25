@@ -127,16 +127,25 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
 
   await _init("profile repository", () => _awaitListened(container, profileRepositoryProvider.future));
 
-  await _safeInit("active profile", () => _awaitListened(container, activeProfileProvider.future), timeout: 1000);
-  await _init(
-    "chain profile extra security",
-    () => _awaitListened(container, chainProfileNotifierProvider(ChainType.extraSecurity).future),
+  // Le profil actif, les profils de chaîne et le setup du core avant-plan ne
+  // doivent pas retenir le premier frame : les attendre ici laissait l'écran
+  // de démarrage natif figé (logo statique) pendant plusieurs secondes au
+  // lancement. Ils démarrent maintenant en arrière-plan ; l'UI affiche son
+  // splash animé puis attend ces providers sans bloquer l'affichage.
+  unawaited(_safeInit("active profile", () => _awaitListened(container, activeProfileProvider.future), timeout: 1000));
+  unawaited(
+    _safeInit(
+      "chain profile extra security",
+      () => _awaitListened(container, chainProfileNotifierProvider(ChainType.extraSecurity).future),
+    ),
   );
-  await _init(
-    "chain profile unblocker",
-    () => _awaitListened(container, chainProfileNotifierProvider(ChainType.unblocker).future),
+  unawaited(
+    _safeInit(
+      "chain profile unblocker",
+      () => _awaitListened(container, chainProfileNotifierProvider(ChainType.unblocker).future),
+    ),
   );
-  await _safeInit("hiddify-core", () => container.read(hiddifyCoreServiceProvider).init());
+  unawaited(_safeInit("hiddify-core", () => container.read(hiddifyCoreServiceProvider).init()));
 
   // Eagerly listen to activeProxyNotifierProvider to force synchronous evaluation in microtasks,
   // avoiding lazy build-phase flushes and sibling dependency collisions on the Home page.
@@ -178,20 +187,19 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
     }
   }
 
-  // the first frame is drawn in the system's colors (Material You), not in the default blue that changed a
-  // moment later (#2862); a late answer only brings back that change, so it holds the app for a second at most
-  await _safeInit("system colors", () => _awaitListened(container, systemColorSchemesProvider.future), timeout: 1000);
-
-  // the home title draws the logo in the app's first frame, so it must be decoded by then (#2800); if this
-  // fails or is slow (on the web the asset is a network request) the logo only appears a moment later, as
-  // before, so it never stops the app and holds it for a second at most
-  await _safeInit("logo", NativeSplash.precacheLogo, timeout: 1000);
-
-  // Initialisation de la session Zéphyr : démarre à unknown, puis signéOut
-  // (la persistance arrive en P7).
-  await _init("zephyr session", () async {
-    await container.read(zephyrSessionRepositoryProvider).setSignedOut();
-  });
+  // Zéphyr démarre vite : les couleurs système, le précache du logo et la
+  // session ne doivent plus retenir le premier frame (l'utilisateur voyait
+  // le logo natif figé pendant plusieurs secondes). Ils se terminent en
+  // arrière-plan ; le SplashPage Flutter prend le relais avec son animation.
+  unawaited(
+    _safeInit("system colors", () => _awaitListened(container, systemColorSchemesProvider.future), timeout: 1000),
+  );
+  unawaited(_safeInit("logo", NativeSplash.precacheLogo, timeout: 1000));
+  unawaited(
+    _safeInit("zephyr session", () async {
+      await container.read(zephyrSessionRepositoryProvider).setSignedOut();
+    }),
+  );
 
   // Données de symbole de date pour le français (utilisées par formatExpiry).
   await initializeDateFormatting('fr');
@@ -199,12 +207,7 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
   Logger.bootstrap.info("bootstrap took [${stopWatch.elapsedMilliseconds}ms]");
   stopWatch.stop();
 
-  runApp(
-    UncontrolledProviderScope(
-      container: container,
-      child: NativeSplash.cover(const App()),
-    ),
-  );
+  runApp(UncontrolledProviderScope(container: container, child: NativeSplash.cover(const App())));
 
   // the router removes the splash after the first frame of its real routes; this only lets the frames through
   // if that screen never comes

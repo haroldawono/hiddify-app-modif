@@ -16,6 +16,11 @@ class GoRouterNotifer extends _$GoRouterNotifer {
   static final rConfig = ValueNotifier<RoutingConfig>(loadingConfig);
   @override
   GoRouter build() {
+    // Le splash natif ne doit rester que jusqu'au tout premier frame Flutter
+    // (notre SplashPage animée prend ensuite le relais). Sans cela, l'écran
+    // de démarrage reste figé sur le logo tant que la config de routage
+    // n'est pas prête — c'est la cause des ~20 s perçues au lancement.
+    WidgetsBinding.instance.addPostFrameCallback((_) => NativeSplash.remove());
     ref.listen(routingConfigNotifierProvider, (_, next) {
       rConfig.value = next;
       // the loading route is a blank page until the layout is known: the native splash stays over it, and

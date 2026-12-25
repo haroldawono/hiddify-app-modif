@@ -451,8 +451,9 @@ class XnetAdapter:
             link = result.get("conf") or result.get("link") if isinstance(result, dict) else None
             if not isinstance(link, str) or not link.lower().startswith(("vless://", "vmess://", "trojan://", "hysteria2://", "tuic://")):
                 raise XnetUnavailable("X-Net n’a pas fourni une configuration client reconnue.")
-            return link
+            return _public_client_link(link)
         return _xnet_cached(f"config_link:{client_id}:{remark}", 300, fetch)
+
 
     def usage(self, client_id: str) -> dict:
         def fetch():
@@ -487,6 +488,47 @@ class XnetAdapter:
             raise XnetUnavailable("X-Net n’a pas confirmé la fermeture des sessions.")
         _xnet_invalidate(f"usage:{client_id}")
         _xnet_invalidate_prefix(f"config_link:{client_id}:")
+
+
+def _public_client_link(link: str, public_host: str | None = None, public_port: int | None = None) -> str:
+    """Présente le lien X-Panel au téléphone via TLS 443 (Caddy -> même inbound).
+
+    X-Panel reste la source des clients, UUID et quotas : seul le transport
+    livré au client change. X-Panel génère du WebSocket en clair sur le port
+    interne de l'inbound ; sur les réseaux opérateurs, ce trafic clair vers
+    un port inhabituel est ralenti ou coupé de façon aléatoire (WhatsApp,
+    YouTube...). Caddy termine déjà le TLS 443 sur l'hôte public TLS (PUBLIC_TLS_HOST) et relaie
+    /vless vers le même inbound sing-box : le téléphone se connecte donc en
+    WSS classique sur 443, sans toucher à X-Panel ni à sing-box.
+    Retour arrière : poser PUBLIC_LINK_TLS=0 dans l'environnement du serveur.
+    """
+    host = (public_host if public_host is not None else ENV("PUBLIC_TLS_HOST", PUBLIC_HOST) or PUBLIC_HOST).strip()
+    port = public_port if public_port is not None else PUBLIC_PORT
+    if ENV("PUBLIC_LINK_TLS", "1") == "0" or not host or not link.lower().startswith("vless://"):
+        return link
+    try:
+        parsed = urllib.parse.urlparse(link)
+        params = urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+        values = dict(params)
+        if (values.get("type") or "tcp").lower() != "ws":
+            return link
+        if (values.get("security") or "").lower() == "tls":
+            return link
+        netloc = f"{parsed.username}@{host}:{port}" if parsed.username else f"{host}:{port}"
+        if parsed.password:
+            netloc = f"{parsed.username}:{parsed.password}@{host}:{port}"
+        path = values.get("path") or WS_PATH
+        query = urllib.parse.urlencode([
+            ("encryption", "none"),
+            ("security", "tls"),
+            ("sni", host),
+            ("type", "ws"),
+            ("host", host),
+            ("path", path),
+        ])
+        return urllib.parse.urlunparse((parsed.scheme, netloc, parsed.path, "", query, parsed.fragment))
+    except Exception:
+        return link
 
 
 XNET: XnetAdapter = XnetAdapter()

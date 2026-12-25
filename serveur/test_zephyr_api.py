@@ -140,6 +140,22 @@ class ApiTests(unittest.TestCase):
         refreshed = api.handle("/v1/refresh", "POST", {}, auth_headers(session["ticket"]))
         self.assertEqual(refreshed["sessionId"], session["sessionId"])
 
+    def test_public_client_link_rewrites_clear_vless_ws_to_tls443(self):
+        # X-Panel reste la source de l'UUID ; seul le transport livré au
+        # téléphone passe en WSS 443 via Caddy (même inbound sing-box).
+        clear = "vless://uuid-c1@freesurf.example.test:10001?path=%2Fvless&security=none&type=ws#Zephyr-test"
+        rewritten = api._public_client_link(clear, public_host="vps.example.test", public_port=443)
+        self.assertIn("uuid-c1@vps.example.test:443", rewritten)
+        self.assertIn("security=tls", rewritten)
+        self.assertIn("sni=vps.example.test", rewritten)
+        self.assertIn("host=vps.example.test", rewritten)
+        self.assertIn("path=%2Fvless", rewritten)
+        self.assertTrue(rewritten.endswith("#Zephyr-test"))
+        # Déjà TLS ou autre protocole : inchangé.
+        already = "vless://uuid-c1@vps.example.test:443?security=tls&type=ws&path=%2Fvless#Zephyr-test"
+        self.assertEqual(api._public_client_link(already, public_host="vps.example.test"), already)
+        self.assertEqual(api._public_client_link("vmess://abc", public_host="vps.example.test"), "vmess://abc")
+
     def test_device_status_uses_ticket_selected_plan_and_me_is_authenticated(self):
         sold = self.create_plan(self.ra_token, "ZP-DEV246")
         session = api.handle("/v1/activate", "POST", {"key": sold["activationKey"], "deviceCode": "ZP-DEV246"})
