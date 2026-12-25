@@ -8,6 +8,7 @@ and name; when a page and the code disagree, the code is right and the page need
 
 - [Core link](core-link.md): how the app talks to hiddify-core (gRPC, ports, setup, streams).
 - [Connection](connection.md): connect, disconnect, the status, reconnect and restore at startup.
+- [Zéphyr VPN lifecycle](zephyr-vpn-cycle.md): how the Zéphyr Android home screen follows the real core lifecycle.
 - [Profiles](profiles.md): adding, downloading, parsing and updating profiles and subscriptions.
 - [Settings](settings.md): from a preference to the core's options, and how a change reaches a
   running core; how to add a setting.
