@@ -49,6 +49,13 @@ class AccountPage extends ConsumerWidget {
         _ActivePlanCard(session),
         const SizedBox(height: 20),
         _AllPlansCard(session),
+        const SizedBox(height: 20),
+        Section(
+          title: 'Appareils',
+          children: [
+            navTile(Icons.devices_outlined, 'Mes appareils', () => context.push('/account/devices')),
+          ],
+        ),
         const SizedBox(height: 24),
         ZPrimaryButton(
           label: 'Changer de clé',
