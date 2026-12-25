@@ -319,6 +319,21 @@ def _role_label(role: str) -> str:
     return {"superadmin": "Super administrateur", "admin": "Administrateur", "reseller": "Revendeur"}.get(role, role)
 
 
+def _public_account_row(account_id: int) -> dict | None:
+    row = DB.execute(
+        "SELECT id,username,role,stock_bytes stockBytes,received_bytes receivedBytes,active,parent_admin_id parentAdminId,panel_id panelId,panel_status panelStatus,created_at createdAt FROM accounts WHERE id=?",
+        (account_id,),
+    ).fetchone()
+    if row is None:
+        return None
+    item = dict(row)
+    item["roleLabel"] = _role_label(item["role"])
+    item["usedBytes"] = max(0, int(item["receivedBytes"] or 0) - int(item["stockBytes"] or 0)) if item["role"] == "reseller" else 0
+    item["clientsCreated"] = DB.execute("SELECT COUNT(*) n FROM plans WHERE owner_account=? AND deleted_at IS NULL", (item["id"],)).fetchone()["n"]
+    item["active"] = bool(item["active"])
+    return item
+
+
 def _panel_role(role_text: str) -> str:
     """Traduit le rôle renvoyé par le panel en rôle Zéphyr."""
     role = str(role_text or "").strip().lower()
@@ -1580,7 +1595,10 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
         else: raise ApiError(400, "bad_request", "Action inconnue.")
         audit(account["username"], action, f"plan:{plan_id}")
         DB.commit()
-        return {"ok": True}
+        if action == "delete":
+            return {"ok": True, "deleted": True, "id": plan_id}
+        updated = DB.execute("SELECT p.*,d.code device_code FROM plans p JOIN devices d ON d.id=p.device_id WHERE p.id=?", (plan_id,)).fetchone()
+        return {"ok": True, "plan": _public_plan(updated) if updated else None}
 
     if route == "/v1/admin/overview" and method == "GET":
         account = _require_boss(headers)
@@ -1664,7 +1682,7 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
             DB.execute("UPDATE accounts SET password_hash=? WHERE id=?", (password_hash(new_password), reseller_id))
             DB.execute("DELETE FROM panel_sessions WHERE account_id=?", (reseller_id,))
             audit(admin["username"], "set_password", reseller["username"])
-            DB.commit(); return {"ok": True}
+            DB.commit(); return {"ok": True, "account": _public_account_row(reseller_id)}
         if action in ("set-stock", "set-limit"):
             try: gb = float(body.get("gigabytes"))
             except (TypeError, ValueError): raise ApiError(400, "bad_request", "Quantité invalide.") from None
@@ -1678,7 +1696,7 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
                     try: XNET._request("PUT", f"/admins/{reseller['panel_id']}", {"maxTrafficLimitBytes": amount})
                     except XnetUnavailable as error: raise ApiError(503, "vpn_unavailable", str(error)) from None
             audit(admin["username"], action, reseller["username"], detail=f"{gb:g} Go")
-            DB.commit(); return {"ok": True}
+            DB.commit(); return {"ok": True, "account": _public_account_row(reseller_id)}
         if action == "delete":
             if reseller["panel_id"]:
                 try: XNET._request("DELETE", f"/admins/{reseller['panel_id']}")
@@ -1686,14 +1704,14 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
             DB.execute("DELETE FROM panel_sessions WHERE account_id=?", (reseller_id,))
             DB.execute("UPDATE accounts SET active=0 WHERE id=?", (reseller_id,))
             audit(admin["username"], "delete_account", reseller["username"])
-            DB.commit(); return {"ok": True, "active": False}
+            DB.commit(); return {"ok": True, "active": False, "account": _public_account_row(reseller_id)}
         active = 0 if action == "suspend" else 1
         DB.execute("UPDATE accounts SET active=? WHERE id=?", (active, reseller_id))
         if not active:
             DB.execute("DELETE FROM panel_sessions WHERE account_id=?", (reseller_id,))
         audit(admin["username"], action + "_reseller", reseller["username"])
         DB.commit()
-        return {"ok": True, "active": bool(active)}
+        return {"ok": True, "active": bool(active), "account": _public_account_row(reseller_id)}
 
     if route == "/v1/admin/stock" and method == "POST":
         admin = _account_from_token(headers, "admin")

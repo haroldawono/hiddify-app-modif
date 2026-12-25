@@ -160,6 +160,37 @@ def handle(z, route, method, body, headers):
                 raise z["ApiError"](400, "bad_request", "Action inconnue.")
         else:
             raise z["ApiError"](403, "forbidden", "Action non autorisée.")
+        if route == "/v1/panel/client" and action == "delete":
+            if action:
+                z["audit"](account["username"], f"panel_{action}", ident)
+            return {"ok": True, "deleted": True, "id": ident, "inbound": str(body.get("inbound"))}
+        if route == "/v1/panel/client" and action in ("toggle", "renew", "quota"):
+            # Relire l'inbound pour renvoyer la ligne à jour au web (mise à jour ciblée).
+            fresh = None
+            for inbound in xnet._request("GET", "/inbounds") or []:
+                if not isinstance(inbound, dict):
+                    continue
+                for c in inbound.get("clients") or []:
+                    if isinstance(c, dict) and str(c.get("id")) == ident and str(inbound.get("id")) == str(body.get("inbound")):
+                        fresh = (inbound["id"], _client_owner(c, admins_by_name, admins_by_id), c)
+                        break
+                if fresh:
+                    break
+            if fresh:
+                inbound_id, owner, c = fresh
+                quota = int(c.get("trafficLimitBytes") or 0)
+                used = int(c.get("trafficUsedBytes", c.get("usedTrafficBytes", 0)) or 0)
+                if action:
+                    z["audit"](account["username"], f"panel_{action}", ident)
+                return {"ok": True, "client": {
+                    "inbound": inbound_id, "id": c["id"], "name": c.get("username", ""),
+                    "remark": c.get("remark", ""), "owner": owner, "creator": owner,
+                    "createdBy": c.get("createdBy", owner), "createdAt": c.get("createdAt"),
+                    "quota": quota, "used": used, "remaining": max(0, quota - used) if quota else 0,
+                    "unlimited": quota == 0, "expires": c.get("expireDate"), "status": c.get("status", ""),
+                    "deviceLimit": c.get("deviceLimit"), "maxConnections": c.get("maxConnections"),
+                    "activeSessions": c.get("activeSessions", 0),
+                }}
     except z["XnetUnavailable"] as error:
         raise z["ApiError"](503, "vpn_unavailable", str(error)) from None
     if action:
