@@ -54,7 +54,6 @@ class AccountPage extends ConsumerWidget {
           title: 'Appareils',
           children: [
             navTile(Icons.devices_outlined, 'Mes appareils', () => context.push('/account/devices')),
-            navTile(Icons.phone_iphone_rounded, 'Zéphyr sur iPhone', () => context.push('/iphone')),
           ],
         ),
         const SizedBox(height: 20),

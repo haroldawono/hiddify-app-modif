@@ -192,18 +192,15 @@ class ApiTests(unittest.TestCase):
         self.assertNotIn(b"admin/stock", portal[1])
         self.assertNotIn(b"panel/", portal[1])
 
-    def test_iphone_portal_is_served_with_real_activation_contract(self):
-        portal = api.handle("/iphone", "GET")
-        self.assertEqual(portal[0], "html")
-        self.assertIn(b"Portail iPhone", portal[1])
-        self.assertIn(b"/v1/iphone", portal[1])
-        self.assertIn(b"deviceCode", portal[1])
-        self.assertIn(b"ZP-XXXXXX", portal[1])
-        self.assertIn(b"connectionProfile", portal[1])
-        # Le portail client ne doit exposer aucune route revendeur/admin.
-        self.assertNotIn(b"reseller/", portal[1])
-        self.assertNotIn(b"admin/", portal[1])
-        self.assertNotIn(b"panel/", portal[1])
+    def test_iphone_web_portal_was_removed(self):
+        # La page web /iphone a été retirée à la demande du propriétaire :
+        # la clé d'activation est déjà liée au code appareil à la création
+        # par le revendeur, redemander le code sur une page web est inutile.
+        # La route API POST /v1/iphone reste, elle, conservée pour l'app.
+        with self.assertRaises(api.ApiError) as raised:
+            api.handle("/iphone", "GET")
+        self.assertEqual(raised.exception.status, 404)
+        self.assertEqual(raised.exception.code, "not_found")
 
     def test_creator_seal_uses_server_key_recipient_lock_and_v6_response(self):
         raw_file = b"NPVS\x06sealed-test"

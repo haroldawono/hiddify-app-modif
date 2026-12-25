@@ -10,7 +10,6 @@ import 'package:hiddify/zephyr/features/about/about_page.dart';
 import 'package:hiddify/zephyr/features/home/home_page.dart';
 import 'package:hiddify/zephyr/features/settings/settings_page.dart';
 import 'package:hiddify/zephyr/features/settings/legal_pages.dart';
-import 'package:hiddify/zephyr/features/onboarding/iphone_portal_page.dart';
 
 import 'package:hiddify/zephyr/features/account/account_page.dart';
 import 'package:hiddify/zephyr/features/account/devices_page.dart';
@@ -38,9 +37,7 @@ class ZephyrRedirect {
     // Laisse le splash s'afficher jusqu'au bout : le SplashPage redirige après son animation de 600 ms.
     if (location == '/splash') return null;
     // L'espace vendeur a sa propre connexion, contrôlée par le serveur.
-    // Le portail iPhone est une page web externe : il doit aussi rester
-    // accessible depuis l'écran d'activation, avant toute session.
-    if (location == '/seller' || location == '/iphone') return null;
+    if (location == '/seller') return null;
     if (RegExp('^/(account|support|sharing|about)').hasMatch(location) &&
         (session.status == ZephyrSessionStatus.active || session.status == ZephyrSessionStatus.blocked)) {
       return null;
@@ -91,7 +88,6 @@ class ZephyrRouter {
     GoRoute(path: '/support/journal', builder: (context, state) => const ConnectionJournalPage()),
     GoRoute(path: '/sharing', builder: (context, state) => const SharingPage()),
     GoRoute(path: '/seller', builder: (context, state) => const SellerPage()),
-    GoRoute(path: '/iphone', builder: (context, state) => const IphonePortalPage()),
     GoRoute(path: '/about', builder: (context, state) => const AboutPage()),
     GoRoute(path: '/about/terms', builder: (context, state) => const TermsPage()),
     GoRoute(path: '/about/privacy', builder: (context, state) => const PrivacyPage()),

@@ -18,9 +18,4 @@ class ZephyrConfig {
     'ZEPHYR_API_BASE_URL',
     defaultValue: 'https://zephyr.spectrezones.top',
   );
-
-  /// Portail web iPhone servi par le même serveur que l'API
-  /// (route GET /iphone de zephyr_api.py). Dérivé de [apiBaseUrl] pour
-  /// ne jamais pointer vers un domaine différent de celui de l'API.
-  static String get iphonePortalUrl => '${apiBaseUrl.replaceAll(RegExp(r'/+$'), '')}/iphone';
 }
