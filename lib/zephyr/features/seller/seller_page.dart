@@ -35,7 +35,7 @@ String sellerGo(Object? bytes) {
 
 const _statusLabels = {
   'available': 'Prêt à activer',
-  'selected': 'Sélectionné',
+  'selected': 'Actif',
   'active': 'Actif',
   'suspended': 'Suspendu',
   'expired': 'Expiré',
@@ -46,6 +46,40 @@ const _statusLabels = {
 };
 
 String sellerStatusLabel(Object? status) => _statusLabels['$status'] ?? '$status';
+
+/// Couleur de jauge façon panel : vert, puis orange dès 75 %, rouge dès 90 %.
+Color sellerGaugeColor(num used, num total) {
+  if (total <= 0) return ZColors.accent2;
+  final pct = (used / total).clamp(0, 1);
+  if (pct >= 0.9) return ZColors.error;
+  if (pct >= 0.75) return ZColors.warning;
+  return ZColors.accent2;
+}
+
+/// Barre de quota d'une ligne client ou compte, avec pourcentages.
+Widget sellerQuotaBar(num used, num total, {bool unlimited = false}) => Column(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: LinearProgressIndicator(
+        minHeight: 8,
+        value: unlimited || total <= 0 ? 1 : (used / total).clamp(0, 1).toDouble(),
+        backgroundColor: ZColors.bg2,
+        color: sellerGaugeColor(used, total),
+      ),
+    ),
+    const SizedBox(height: 4),
+    Text(
+      unlimited || total <= 0
+          ? '${sellerGo(used)} utilisés · Illimité'
+          : '${sellerGo(used)} utilisés · ${((used / total) * 100).round()}% · ${sellerGo(total - used)} restants',
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(color: ZColors.textSecondary, fontSize: 12),
+    ),
+  ],
+);
 
 /// Carte arrondie commune à tout l'espace vendeur.
 Widget sellerPanel({required Widget child}) => Container(
@@ -66,7 +100,7 @@ Widget sellerGauge(num used, num total) => ClipRRect(
     minHeight: 8,
     value: total > 0 ? (used / total).clamp(0, 1).toDouble() : 0,
     backgroundColor: ZColors.bg2,
-    color: ZColors.accent2,
+    color: sellerGaugeColor(used, total),
   ),
 );
 
@@ -88,6 +122,7 @@ class _SellerPageState extends ConsumerState<SellerPage> {
   Json _stats = {};
   List<Json> _clients = [];
   List<Json> _resellers = [];
+  List<Json> _packs = [];
 
   TextEditingController _c(String id) => _fields.putIfAbsent(id, TextEditingController.new);
   String _v(String id) => _c(id).text.trim();
@@ -142,6 +177,14 @@ class _SellerPageState extends ConsumerState<SellerPage> {
     _clients = clients.cast<Json>();
     if (_boss) {
       _resellers = (await _api.getList('$base/resellers', bearer: _token)).cast<Json>();
+    }
+    if (_packs.isEmpty) {
+      try {
+        final packs = await _api.get('/v1/packs', bearer: _token);
+        _packs = ((packs['packs'] as List?) ?? []).cast<Json>();
+      } catch (_) {
+        // La saisie manuelle reste disponible si les packs ne répondent pas.
+      }
     }
     if (mounted) {
       setState(() {
@@ -202,6 +245,7 @@ class _SellerPageState extends ConsumerState<SellerPage> {
       _stats = {};
       _clients = [];
       _resellers = [];
+      _packs = [];
     });
     if (token != null && token.isNotEmpty) {
       try {
@@ -241,8 +285,8 @@ class _SellerPageState extends ConsumerState<SellerPage> {
       _say('Code appareil et nom du client sont obligatoires.');
       return;
     }
-    if (go == null || go <= 0 || go > 1000) {
-      _say('Quota invalide : entre 0 et 1000 Go.');
+    if (go == null || go < 0 || go > 1000) {
+      _say('Quota invalide : entre 0 et 1000 Go (0 = illimité).');
       return;
     }
     if (days == null || days < 1 || days > 3650) {
@@ -250,6 +294,7 @@ class _SellerPageState extends ConsumerState<SellerPage> {
       return;
     }
     String? key;
+    final packId = _v('packId');
     final ok = await _run(() async {
       final json = await _api.post(
         '/v1/reseller/customers',
@@ -262,9 +307,11 @@ class _SellerPageState extends ConsumerState<SellerPage> {
               : _v('plan'),
           'gigabytes': go,
           'days': days,
+          'network': 'Orange',
+          if (packId.isNotEmpty) 'packId': packId,
         },
       );
-      key = '${json['activationKey'] ?? ''}';
+      key = '${json['activationKey'] ?? ''}'.trim();
     });
     if (!ok || key == null || key!.isEmpty) return;
     await _loadWithState();
@@ -281,6 +328,15 @@ class _SellerPageState extends ConsumerState<SellerPage> {
             const Text('Donnez cette clé au client pour activer son accès :'),
             const SizedBox(height: 8),
             SelectableText(activationKey, style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => Clipboard.setData(ClipboardData(text: activationKey)),
+                icon: const Icon(Icons.copy),
+                label: const Text('Copier la clé'),
+              ),
+            ),
           ],
         ),
         actions: [
@@ -295,6 +351,95 @@ class _SellerPageState extends ConsumerState<SellerPage> {
         ],
       ),
     );
+  }
+
+  Future<String?> _promptText(String title, String label, {String initial = ''}) async {
+    final input = TextEditingController(text: initial);
+    try {
+      return await showDialog<String>(
+        context: context,
+        builder: (d) => AlertDialog(
+          title: Text(title),
+          content: TextField(
+            controller: input,
+            autocorrect: false,
+            decoration: InputDecoration(labelText: label),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d), child: const Text('Annuler')),
+            FilledButton(onPressed: () => Navigator.pop(d, input.text.trim()), child: const Text('Confirmer')),
+          ],
+        ),
+      );
+    } finally {
+      input.dispose();
+    }
+  }
+
+  Future<void> _renewClient(Json p) async {
+    final answer = await _promptText('Renouveler le forfait', 'Prolonger de combien de jours ?', initial: '30');
+    if (answer == null || answer.isEmpty) return;
+    final days = int.tryParse(answer);
+    if (days == null || days < 1 || days > 3650) {
+      _say('Durée invalide : entre 1 et 3650 jours.');
+      return;
+    }
+    await _post('/v1/reseller/action', {'id': p['id'], 'action': 'renew', 'days': days, 'resetTraffic': false}, 'Forfait renouvelé.');
+  }
+
+  Future<void> _changeDevice(Json p) async {
+    final answer = await _promptText('Changer d’appareil', 'Nouveau code appareil (ZP-XXXXXX)');
+    if (answer == null || answer.isEmpty) return;
+    await _post(
+      '/v1/reseller/action',
+      {'id': p['id'], 'action': 'change-device', 'deviceCode': answer.toUpperCase()},
+      'Appareil changé. Le forfait est conservé.',
+    );
+  }
+
+  Future<void> _changePack(Json p) async {
+    if (_packs.isEmpty) {
+      _say('Les packs Orange sont indisponibles pour le moment.');
+      return;
+    }
+    final chosen = await showDialog<Json>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Changer de pack'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final pack in _packs)
+                ListTile(
+                  title: Text(sellerFixText(pack['name'])),
+                  subtitle: Text('${pack['priceFcfa']} FCFA · Orange'),
+                  onTap: () => Navigator.pop(d, pack),
+                ),
+            ],
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('Annuler'))],
+      ),
+    );
+    if (chosen == null) return;
+    await _post(
+      '/v1/reseller/action',
+      {'id': p['id'], 'action': 'change-pack', 'packId': chosen['id']},
+      'Pack changé.',
+    );
+  }
+
+  Future<void> _renameClient(Json p) async {
+    final answer = await _promptText('Renommer le client', 'Nouveau nom', initial: sellerFixText(p['customerName']));
+    if (answer == null || answer.isEmpty) return;
+    await _post('/v1/reseller/action', {'id': p['id'], 'action': 'rename', 'customerName': answer}, 'Nom mis à jour.');
+  }
+
+  void _copyKey(String key) {
+    Clipboard.setData(ClipboardData(text: key));
+    _say('Clé copiée.');
   }
 
   Future<bool> _confirm(String title, {String? message, String confirmLabel = 'Confirmer'}) async =>
@@ -396,13 +541,13 @@ class _SellerPageState extends ConsumerState<SellerPage> {
   );
 
   Widget _dashboard(Translations translations) {
-    final roleLabel = _boss ? 'Super administrateur Zéphyr' : 'Revendeur Zéphyr';
+    final roleLabel = _boss ? 'Super administrateur' : 'Revendeur';
     return _page([
       sellerPanel(
         child: ListTile(
           contentPadding: const EdgeInsets.all(16),
           leading: const ZLogoMark(size: 48),
-          title: Text('Bonjour $_username'),
+          title: Text(_username),
           subtitle: Text(roleLabel),
         ),
       ),
@@ -423,8 +568,8 @@ class _SellerPageState extends ConsumerState<SellerPage> {
               'Go distribués',
               '${(_stats['gigabytesDistributed'] as num?)?.toStringAsFixed(1) ?? '0'} Go',
             ),
-          _stat(Icons.people_alt_outlined, 'Clients Zéphyr', '${_stats['customers'] ?? 0}'),
-          _stat(Icons.verified_outlined, 'Forfaits activés', '${_stats['activePlans'] ?? 0}'),
+          _stat(Icons.people_alt_outlined, 'Clients', '${_stats['customers'] ?? 0}'),
+          _stat(Icons.verified_outlined, 'Actifs', '${_stats['activePlans'] ?? 0}'),
           if (_boss) _stat(Icons.phone_iphone, 'Forfaits iPhone', '${_stats['iphonePlans'] ?? 0}'),
         ],
       ),
@@ -447,8 +592,8 @@ class _SellerPageState extends ConsumerState<SellerPage> {
             backgroundColor: ZColors.bg2,
             child: Icon(Icons.manage_accounts, color: ZColors.accent2),
           ),
-          title: Text(_boss ? 'Gestion des revendeurs et clients' : 'Mes clients sur le panel VPN'),
-          subtitle: Text(_boss ? 'Limites, quotas et renouvellements côté X-Net.' : 'Voir vos clients côté panel VPN.'),
+          title: Text(_boss ? 'Clients du panel' : 'Mes clients'),
+          subtitle: Text(_boss ? 'Comptes, quotas, créateurs et renouvellements.' : 'Vos clients, leurs quotas et leurs échéances.'),
           trailing: const Icon(Icons.chevron_right),
           onTap: _busy ? null : _openPanel,
         ),
@@ -498,27 +643,58 @@ class _SellerPageState extends ConsumerState<SellerPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${sellerFixText(p['planName'])} · ${sellerStatusLabel(p['status'])}',
+                '${sellerFixText(p['deviceCode'] ?? '')} · ${sellerFixText(p['planName'])} · Orange · ${sellerStatusLabel(p['status'])}',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
+              if ('${p['creator'] ?? p['owner'] ?? ''}'.isNotEmpty)
+                Text(
+                  'Créateur : ${sellerFixText(p['creator'] ?? p['owner'])}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: ZColors.textSecondary, fontSize: 12),
+                ),
               const SizedBox(height: 6),
-              sellerGauge((p['usedBytes'] as num?) ?? 0, (p['quotaBytes'] as num?) ?? 0),
+              sellerQuotaBar(
+                (p['usedBytes'] as num?) ?? 0,
+                (p['quotaBytes'] as num?) ?? 0,
+                unlimited: ((p['quotaBytes'] as num?) ?? 0) <= 0,
+              ),
               const SizedBox(height: 4),
               Text(
-                '${sellerGo(p['remainingBytes'])} restants sur ${sellerGo(p['quotaBytes'])}',
+                'Échéance : ${p['expiresAt'] ?? 'démarre à l’activation'}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: ZColors.textSecondary, fontSize: 12),
               ),
             ],
           ),
           childrenPadding: const EdgeInsets.all(12),
           children: [
-            Text(
-              'Code appareil : ${p['deviceCode']}\n'
-              'Clé : ${p['keyTail'] ?? '—'}\n'
-              'Quota : ${sellerGo(p['quotaBytes'])}\n'
-              'Expire : ${p['expiresAt'] ?? 'après activation'}',
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Code appareil : ${p['deviceCode']}'),
+                  const SizedBox(height: 4),
+                  if ('${p['activationKey'] ?? ''}'.isNotEmpty) ...[
+                    const Text('Clé d’activation :'),
+                    SelectableText(
+                      '${p['activationKey']}',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    TextButton.icon(
+                      onPressed: _busy ? null : () => _copyKey('${p['activationKey']}'),
+                      icon: const Icon(Icons.copy),
+                      label: const Text('Copier la clé'),
+                    ),
+                  ] else
+                    const Text('Clé d’activation : indisponible'),
+                  Text('Quota : ${((p['quotaBytes'] as num?) ?? 0) <= 0 ? 'Illimité' : sellerGo(p['quotaBytes'])}'),
+                  Text('Expire : ${p['expiresAt'] ?? 'après activation'}'),
+                ],
+              ),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -548,6 +724,10 @@ class _SellerPageState extends ConsumerState<SellerPage> {
                         }, p['status'] == 'suspended' ? 'Accès rétabli.' : 'Accès suspendu.'),
                   child: Text(p['status'] == 'suspended' ? 'Réactiver' : 'Suspendre'),
                 ),
+                TextButton(onPressed: _busy ? null : () => _renewClient(p), child: const Text('Renouveler')),
+                TextButton(onPressed: _busy ? null : () => _changeDevice(p), child: const Text('Changer d’appareil')),
+                TextButton(onPressed: _busy ? null : () => _changePack(p), child: const Text('Changer de pack')),
+                TextButton(onPressed: _busy ? null : () => _renameClient(p), child: const Text('Renommer')),
                 TextButton(
                   onPressed: _busy
                       ? null
@@ -555,7 +735,7 @@ class _SellerPageState extends ConsumerState<SellerPage> {
                           final confirmed = await _confirm(
                             'Supprimer ce forfait ?',
                             message:
-                                'Le forfait de ${sellerFixText(p['customerName'])} sera supprimé côté Zéphyr et X-Net. '
+                                'Le forfait de ${sellerFixText(p['customerName'])} sera supprimé. '
                                 'Les Go non consommés vérifiés seront rendus à votre stock. Cette action est définitive.',
                             confirmLabel: 'Supprimer',
                           );
@@ -583,16 +763,42 @@ class _SellerPageState extends ConsumerState<SellerPage> {
             Text('Nouveau forfait', style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 4),
             const Text(
-              'Le client active ensuite sa clé sur son téléphone. La durée commence à l’activation.',
+              'Réseau Orange. Le client active ensuite sa clé sur son téléphone. La durée commence à l’activation.',
               style: TextStyle(color: ZColors.textSecondary),
             ),
             const SizedBox(height: 16),
             _field('device', 'Code appareil (ZP-XXXXXX)'),
             _field('name', 'Nom du client'),
             _field('plan', 'Nom du forfait (optionnel)'),
+            if (_packs.isNotEmpty) ...[
+              DropdownButtonFormField<String>(
+                initialValue: _v('packId').isEmpty ? '' : _v('packId'),
+                decoration: const InputDecoration(labelText: 'Pack Orange', border: OutlineInputBorder()),
+                items: [
+                  const DropdownMenuItem(value: '', child: Text('Personnaliser')),
+                  for (final pack in _packs)
+                    DropdownMenuItem(
+                      value: '${pack['id']}',
+                      child: Text('${sellerFixText(pack['name'])} — ${pack['priceFcfa']} FCFA'),
+                    ),
+                ],
+                onChanged: _busy
+                    ? null
+                    : (value) {
+                        _c('packId').text = value ?? '';
+                        final pack = _packs.where((p) => '${p['id']}' == value).firstOrNull;
+                        if (pack != null) {
+                          _c('go').text = '${pack['gigabytes']}';
+                          _c('days').text = '${pack['days']}';
+                          _c('plan').text = sellerFixText(pack['name']);
+                        }
+                      },
+              ),
+              const SizedBox(height: 12),
+            ],
             Row(
               children: [
-                Expanded(child: _field('go', 'Go', type: TextInputType.number)),
+                Expanded(child: _field('go', 'Go (0 = illimité)', type: TextInputType.number)),
                 const SizedBox(width: 12),
                 Expanded(child: _field('days', 'Jours', type: TextInputType.number)),
               ],
@@ -639,17 +845,25 @@ class _SellerPageState extends ConsumerState<SellerPage> {
             backgroundColor: r['active'] == 1 ? ZColors.accent : ZColors.error,
             child: Text('${r['username']}'.substring(0, 1).toUpperCase()),
           ),
-          title: Text('${r['username']}${r['active'] == 1 ? '' : ' (suspendu)'}'),
+          title: Text('${r['username']} · ${sellerFixText(r['roleLabel'] ?? r['role'] ?? '')}'),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text(
+                '${r['active'] == 1 ? 'Actif' : 'Suspendu'} · ${r['clientsCreated'] ?? 0} client(s) créé(s)',
+                style: const TextStyle(color: ZColors.textSecondary, fontSize: 12),
+              ),
               const SizedBox(height: 6),
-              sellerGauge(
+              sellerQuotaBar(
                 ((r['receivedBytes'] as num?) ?? 0) - ((r['stockBytes'] as num?) ?? 0),
                 (r['receivedBytes'] as num?) ?? 0,
               ),
-              const SizedBox(height: 4),
-              Text('${sellerGo(r['stockBytes'])} disponibles sur ${sellerGo(r['receivedBytes'])}'),
+              Text(
+                'Disponible : ${sellerGo(r['stockBytes'])} · Reçu : ${sellerGo(r['receivedBytes'])}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: ZColors.textSecondary, fontSize: 12),
+              ),
             ],
           ),
           trailing: const Icon(Icons.chevron_right),
@@ -731,6 +945,8 @@ class _SellerPageState extends ConsumerState<SellerPage> {
             trailing: Text(sellerGo(((r['receivedBytes'] as num?) ?? 0) - ((r['stockBytes'] as num?) ?? 0))),
           ),
           ListTile(title: const Text('État'), trailing: Text(r['active'] == 1 ? 'Actif' : 'Suspendu')),
+          ListTile(title: const Text('Rôle'), trailing: Text(sellerFixText(r['roleLabel'] ?? r['role'] ?? '—'))),
+          ListTile(title: const Text('Clients créés'), trailing: Text('${r['clientsCreated'] ?? 0}')),
           ListTile(title: const Text('Créé le'), trailing: Text('${r['createdAt'] ?? '—'}')),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -743,9 +959,18 @@ class _SellerPageState extends ConsumerState<SellerPage> {
                       ? null
                       : () {
                           Navigator.pop(s);
-                          _allocateStock(r);
+                          _allocateStock(r, add: true);
                         },
                   child: const Text('Attribuer du stock'),
+                ),
+                OutlinedButton(
+                  onPressed: _busy
+                      ? null
+                      : () {
+                          Navigator.pop(s);
+                          _allocateStock(r, add: false);
+                        },
+                  child: const Text('Retirer du stock'),
                 ),
                 OutlinedButton(
                   onPressed: _busy
@@ -764,31 +989,48 @@ class _SellerPageState extends ConsumerState<SellerPage> {
     ),
   );
 
-  Future<void> _allocateStock(Json r) async {
+  Future<void> _allocateStock(Json r, {required bool add}) async {
     final input = TextEditingController();
     try {
       final answer = await showDialog<String>(
         context: context,
         builder: (d) => AlertDialog(
-          title: Text('Stock pour ${r['username']}'),
+          title: Text(add ? 'Attribuer du stock' : 'Retirer du stock'),
           content: TextField(
             controller: input,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Quantité en Go'),
+            decoration: InputDecoration(
+              labelText: add ? 'Quantité à ajouter (Go)' : 'Nouveau stock disponible (Go)',
+            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(d), child: const Text('Annuler')),
-            FilledButton(onPressed: () => Navigator.pop(d, input.text.trim()), child: const Text('Attribuer')),
+            FilledButton(
+              onPressed: () => Navigator.pop(d, input.text.trim()),
+              child: Text(add ? 'Attribuer' : 'Retirer'),
+            ),
           ],
         ),
       );
       if (answer == null || answer.isEmpty) return;
       final gb = double.tryParse(answer.replaceAll(',', '.'));
-      if (gb == null || gb <= 0 || gb > 100000) {
+      if (gb == null || gb < 0 || gb > 100000) {
+        _say('Quantité invalide : indiquez un nombre de Go valide.');
+        return;
+      }
+      if (add && gb <= 0) {
         _say('Quantité invalide : indiquez un nombre de Go positif.');
         return;
       }
-      await _post('/v1/admin/stock', {'username': '${r['username']}', 'gigabytes': gb}, 'Stock attribué.');
+      if (add) {
+        await _post('/v1/admin/stock', {'username': '${r['username']}', 'gigabytes': gb}, 'Stock attribué.');
+      } else {
+        await _post(
+          '/v1/admin/resellers/action',
+          {'id': r['id'], 'action': 'set-stock', 'gigabytes': gb},
+          'Stock mis à jour.',
+        );
+      }
     } finally {
       input.dispose();
     }
@@ -916,7 +1158,7 @@ class _SellerPageState extends ConsumerState<SellerPage> {
               ),
               actions: [
                 IconButton(
-                  tooltip: _boss ? 'Gestion des revendeurs et clients' : 'Mes clients sur le panel VPN',
+                  tooltip: _boss ? 'Clients du panel' : 'Mes clients',
                   icon: const Icon(Icons.manage_accounts),
                   onPressed: _busy ? null : _openPanel,
                 ),

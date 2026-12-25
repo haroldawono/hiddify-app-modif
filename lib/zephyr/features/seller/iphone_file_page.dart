@@ -19,7 +19,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 /// Chemin de génération choisi par le vendeur.
 enum _GenerationMode {
-  /// Serveur Zéphyr : crée le forfait X-Net réel et demande le scellage NPVS v6
+  /// Serveur Zéphyr : crée le forfait réel et demande le scellage NPVS v6
   /// au service Creator NPV Tunnel (clé détenue uniquement par le serveur).
   server,
 
@@ -31,7 +31,7 @@ enum _GenerationMode {
 /// Génération d'un fichier iPhone verrouillé pour un client.
 ///
 /// Deux chemins explicites :
-/// - « Via le serveur Zéphyr » (v6) : crée le forfait iPhone côté X-Net et
+/// - « Via le serveur Zéphyr » (v6) : crée le forfait iPhone réel et
 ///   renvoie clé d'activation + code appareil. Indisponible tant que la clé
 ///   Creator NPVS n'est pas configurée sur le VPS (erreur 503 expliquée).
 /// - « Sur ce téléphone » (v5 local) : produit un fichier verrouillé par la clé
@@ -438,7 +438,7 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
             children: [
               _infoBox(
                 isServer
-                    ? 'Le serveur Zéphyr crée le forfait iPhone du client (quota X-Net, durée différée) et un fichier '
+                    ? 'Le serveur Zéphyr crée le forfait iPhone du client (quota Orange, durée différée) et un fichier '
                           'NPVS v6 verrouillé pour sa clé publique. Donnez ensuite la clé d’activation et le code appareil au client.'
                     : 'Ce téléphone crée un fichier NPVS verrouillé pour la clé du client, à partir de son JSON de configuration. '
                           'Aucun forfait n’est créé ni débité ici : créez le forfait du client dans l’espace vendeur, puis partagez le fichier.',
@@ -558,15 +558,28 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
                       ),
                       if (!_generatedIsLocal) ...[
                         const SizedBox(height: 12),
-                        Text(texts.activationKey),
-                        SelectableText(
-                          _activationKey ?? '',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                          textScaler: const TextScaler.linear(0.85),
+                        _previewLine('Client', _generatedClient ?? _clientName.text.trim()),
+                        _previewLine('Reward', _rewardName.text.trim().isEmpty ? (_generatedClient ?? '') : _rewardName.text.trim()),
+                        _previewLine('Créateur', _creatorMessage.text.trim()),
+                        _previewLine(
+                          'Forfait',
+                          _generatedQuota == null
+                              ? 'Illimité · ${_generatedDays ?? ''} jours'
+                              : '${_generatedQuota!.toStringAsFixed(_generatedQuota!.truncateToDouble() == _generatedQuota! ? 0 : 2)} Go · ${_generatedDays ?? ''} jours',
                         ),
-                        const SizedBox(height: 8),
-                        Text(texts.deviceCode),
-                        SelectableText(_deviceCode ?? '', textScaler: const TextScaler.linear(0.85)),
+                        _previewLine('Réseau', 'Orange'),
+                        _previewLine(texts.activationKey, _activationKey ?? '', bold: true),
+                        _previewLine(texts.deviceCode, _deviceCode ?? ''),
+                        _previewLine('Fichier', _generatedName ?? ''),
+                        const SizedBox(height: 4),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: _busy ? null : _copyActivationKeyOnly,
+                            icon: const Icon(Icons.copy),
+                            label: const Text('Copier la clé'),
+                          ),
+                        ),
                       ],
                       const SizedBox(height: 12),
                       Wrap(
@@ -574,14 +587,14 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
                         runSpacing: 8,
                         children: [
                           FilledButton.icon(
+                            onPressed: _busy ? null : _saveGenerated,
+                            icon: const Icon(Icons.download_outlined),
+                            label: const Text('Télécharger'),
+                          ),
+                          OutlinedButton.icon(
                             onPressed: _busy ? null : _shareGenerated,
                             icon: const Icon(Icons.share),
                             label: Text(texts.share),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: _busy ? null : _saveGenerated,
-                            icon: const Icon(Icons.save_alt),
-                            label: Text(texts.save),
                           ),
                           OutlinedButton.icon(
                             onPressed: _busy ? null : _copyActivation,
@@ -599,5 +612,27 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
         ),
       ),
     );
+  }
+
+  Widget _previewLine(String label, String value, {bool bold = false}) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(color: ZColors.textSecondary, fontSize: 12)),
+        SelectableText(
+          value,
+          style: TextStyle(fontWeight: bold ? FontWeight.w700 : FontWeight.w400),
+          textScaler: const TextScaler.linear(0.9),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _copyActivationKeyOnly() async {
+    final key = _activationKey ?? '';
+    if (key.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: key));
+    if (mounted) _say('Clé copiée.');
   }
 }

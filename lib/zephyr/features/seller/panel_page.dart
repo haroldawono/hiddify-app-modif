@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 typedef Row_ = Map<String, dynamic>;
 
-/// Revendeurs et clients côté panel VPN (X-Net), via l'API Zéphyr.
+/// Revendeurs et clients du panel, via l'API Zéphyr.
 /// [reseller] non nul : fiche des clients d'un revendeur (super admin uniquement).
 class PanelPage extends ConsumerStatefulWidget {
   const PanelPage({super.key, required this.token, this.reseller});
@@ -110,9 +110,9 @@ class _PanelPageState extends ConsumerState<PanelPage> {
     final messages = <String, String>{
       'limit': 'Nouvelle limite totale pour $name (en Go). Le stock déjà vendu reste inchangé.',
       'quota': 'Nouveau quota pour le client $name (en Go).',
-      'toggle': 'L’accès de $name sera suspendu ou réactivé côté panel VPN.',
+      'toggle': 'L’accès de $name sera suspendu ou réactivé.',
       'renew': 'L’accès de $name sera prolongé de 30 jours, sans réinitialiser sa consommation.',
-      'delete': 'Supprimer définitivement $name du panel VPN ? Cette action est irréversible.',
+      'delete': 'Supprimer définitivement $name ? Cette action est irréversible.',
     };
     final answer = await _ask('$label : $name ?', message: messages[action], askGo: needsGo);
     if (answer == null) return;
@@ -144,9 +144,11 @@ class _PanelPageState extends ConsumerState<PanelPage> {
     required String detail,
     Widget? trailing,
     VoidCallback? onTap,
+    String? creator,
   }) {
     final total = (r[limitKey] as num?) ?? 0;
     final used = (r['used'] as num?) ?? 0;
+    final unlimited = total <= 0 || r['unlimited'] == true;
     return sellerPanel(
       child: ListTile(
         onTap: _busy ? null : onTap,
@@ -155,18 +157,17 @@ class _PanelPageState extends ConsumerState<PanelPage> {
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(height: 6),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                value: total > 0 ? (used / total).clamp(0, 1).toDouble() : 0,
-                minHeight: 6,
-                backgroundColor: ZColors.bg2,
-                color: ZColors.accent2,
+            if (creator != null && creator.isNotEmpty)
+              Text(
+                'Créateur : ${sellerFixText(creator)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: ZColors.textSecondary, fontSize: 12),
               ),
-            ),
             const SizedBox(height: 6),
-            Text('${sellerGo(used)} sur ${total > 0 ? sellerGo(total) : 'illimité'} · $detail'),
+            sellerQuotaBar(used, total, unlimited: unlimited),
+            const SizedBox(height: 6),
+            Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis),
           ],
         ),
       ),
@@ -238,14 +239,16 @@ class _PanelPageState extends ConsumerState<PanelPage> {
                           ),
                           children: [
                             if (widget.reseller == null && boss) ...[
-                              _sectionTitle('Revendeurs (${resellers.length})'),
-                              if (resellers.isEmpty) _emptyBox('Aucun revendeur sur le panel VPN pour le moment.'),
+                              _sectionTitle('Comptes panel (${resellers.length})'),
+                              if (resellers.isEmpty) _emptyBox('Aucun compte panel pour le moment.'),
                               for (final r in resellers)
                                 _card(
                                   r,
-                                  title: '${r['name']}${r['active'] == true ? '' : ' (inactif)'}',
+                                  title: '${r['name']}${r['active'] == true ? '' : ' · Suspendu'}',
                                   limitKey: 'limit',
-                                  detail: '${r['clients']} client(s)',
+                                  creator: '${r['creator'] ?? r['owner'] ?? ''}',
+                                  detail:
+                                      '${sellerFixText(r['role'] ?? '')} · ${r['clients'] ?? 0} client(s) · ${r['active'] == true ? 'Actif' : 'Suspendu'}',
                                   onTap: () => Navigator.of(context).push(
                                     MaterialPageRoute<void>(
                                       builder: (_) => PanelPage(token: widget.token, reseller: '${r['name']}'),
@@ -269,9 +272,10 @@ class _PanelPageState extends ConsumerState<PanelPage> {
                                 c,
                                 title: '${c['name']}',
                                 limitKey: 'quota',
+                                creator: '${c['creator'] ?? c['createdBy'] ?? c['owner'] ?? ''}',
                                 detail:
-                                    '${sellerFixText(c['status'])} · expire ${'${c['expires'] ?? 'jamais'}'.split('T').first}'
-                                    '${boss && '${c['owner']}'.isNotEmpty ? ' · revendeur : ${c['owner']}' : ''}',
+                                    '${sellerFixText(c['status'] ?? '')} · Expiration : ${'${c['expires'] ?? '—'}'.split('T').first}'
+                                    '${boss && '${c['owner'] ?? c['creator'] ?? ''}'.isNotEmpty ? ' · Créateur : ${c['creator'] ?? c['owner']}' : ''}',
                                 trailing: _menu('/v1/panel/client', c, {
                                   if (boss) 'quota': 'Modifier le quota',
                                   'toggle': 'Suspendre ou réactiver',
@@ -281,8 +285,8 @@ class _PanelPageState extends ConsumerState<PanelPage> {
                               ),
                             const SizedBox(height: 16),
                             const Text(
-                              'Données synchronisées depuis le panel VPN (X-Net). '
-                              'Un quota illimité signifie qu’aucune limite n’est définie côté panel.',
+                              'Données synchronisées depuis le panel. '
+                              'Un quota illimité signifie qu’aucune limite n’est définie.',
                               style: TextStyle(color: ZColors.textSecondary),
                             ),
                           ],
