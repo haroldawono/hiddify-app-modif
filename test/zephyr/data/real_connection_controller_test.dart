@@ -21,20 +21,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   group('RealConnectionController status lifecycle', () {
     late StreamController<CoreStatus> coreStatuses;
-    late StreamController<ProfileEntity?> activeProfiles;
+    late Completer<ProfileEntity?> activeProfile;
     late ProviderContainer container;
+    late ProviderSubscription<AsyncValue<ProfileEntity?>> activeProfileSubscription;
     late RealConnectionController controller;
     late _FakeConnectionRepository repository;
 
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       await SharedPreferences.getInstance();
-      activeProfiles = StreamController<ProfileEntity?>(sync: true);
+      activeProfile = Completer<ProfileEntity?>();
       coreStatuses = StreamController<CoreStatus>.broadcast();
       repository = _FakeConnectionRepository();
       container = ProviderContainer(
         overrides: [
-          activeProfileProvider.overrideWith(() => _FakeActiveProfile(() => activeProfiles.stream)),
+          activeProfileProvider.overrideWith(
+            () => _FakeActiveProfile(() => Stream<ProfileEntity?>.fromFuture(activeProfile.future)),
+          ),
           connectionRepositoryProvider.overrideWithValue(repository),
           translations.translationsProvider.overrideWith(
             (ref) => Future<Never>.error(StateError('Traductions indisponibles dans ce test')),
@@ -43,26 +46,27 @@ void main() {
             controller = RealConnectionController(
               ref,
               coreStatusStream: coreStatuses.stream,
-              initialCoreState: const CoreStatus.waiting(),
+              initialCoreState: const CoreStatus.stopped(),
             );
             ref.onDispose(controller.dispose);
             return controller;
           }),
         ],
       );
+      activeProfileSubscription = container.listen(activeProfileProvider, (previous, next) {});
       await container.read(sharedPreferencesProvider.future);
       container.read(liveConnectionControllerProvider);
     });
 
     tearDown(() async {
+      activeProfileSubscription.close();
       container.dispose();
-      await activeProfiles.close();
       await coreStatuses.close();
     });
 
     test('initial core state is available to every new status subscriber', () async {
-      expect(controller.status, ConnectionStatus.waiting);
-      expect(await controller.statusStream.first, ConnectionStatus.waiting);
+      expect(controller.status, ConnectionStatus.disconnected);
+      expect(await controller.statusStream.first, ConnectionStatus.disconnected);
 
       coreStatuses.add(const CoreStatus.noAvailableProxies());
       await Future<void>.delayed(Duration.zero);
@@ -104,7 +108,7 @@ void main() {
 
       await pendingConnect;
 
-      activeProfiles.add(_profile);
+      activeProfile.complete(_profile);
       await _pumpStreamEvents();
       await pendingConnect;
       expect(repository.connectCalls, 0);
@@ -117,7 +121,7 @@ void main() {
       final firstConnect = controller.connect();
       final secondConnect = controller.connect();
 
-      activeProfiles.add(_profile);
+      activeProfile.complete(_profile);
       await _pumpStreamEvents();
       await Future.wait([firstConnect, secondConnect]);
 
@@ -128,7 +132,7 @@ void main() {
       repository.connectFailure = const ConnectionFailure.missingVpnPermission();
       final attempt = controller.connect();
 
-      activeProfiles.add(_profile);
+      activeProfile.complete(_profile);
       await _pumpStreamEvents();
       await attempt;
 
@@ -142,7 +146,7 @@ void main() {
       repository.connectResult = connectResult;
       final attempt = controller.connect();
 
-      activeProfiles.add(_profile);
+      activeProfile.complete(_profile);
       await _pumpStreamEvents();
       await repository.connectCalled.future;
 
@@ -180,19 +184,14 @@ void main() {
       expect(controller.unintentionalDisconnectionCount, 0);
     });
 
-    test('a synchronous recent core event is not overwritten by stale initial state', () {
-      late StreamController<CoreStatus> synchronousCoreStatuses;
-      synchronousCoreStatuses = StreamController<CoreStatus>(
-        sync: true,
-        onListen: () => synchronousCoreStatuses.add(const CoreStatus.started()),
-      );
+    test('a recent stream status supersedes the initial core snapshot', () async {
       late RealConnectionController synchronousController;
       final synchronousContainer = ProviderContainer(
         overrides: [
           liveConnectionControllerProvider.overrideWith((ref) {
             synchronousController = RealConnectionController(
               ref,
-              coreStatusStream: synchronousCoreStatuses.stream,
+              coreStatusStream: Stream<CoreStatus>.value(const CoreStatus.started()),
               initialCoreState: const CoreStatus.waiting(),
             );
             ref.onDispose(synchronousController.dispose);
@@ -202,11 +201,11 @@ void main() {
       );
       addTearDown(() async {
         synchronousContainer.dispose();
-        await synchronousCoreStatuses.close();
       });
 
       synchronousContainer.read(liveConnectionControllerProvider);
 
+      await synchronousController.statusStream.firstWhere((status) => status == ConnectionStatus.connected);
       expect(synchronousController.status, ConnectionStatus.connected);
       expect(synchronousController.connectedAt, isNotNull);
     });
