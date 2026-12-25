@@ -38,6 +38,7 @@ label{display:block;color:var(--muted);font-size:13px}
 .hidden{display:none!important}
 .error{color:#ffabab;margin:10px 0}.success{color:var(--ok);margin:10px 0}
 .notice{padding:12px 14px;border-radius:13px;background:#ffc26118;color:var(--warn);margin:12px 0;overflow-wrap:anywhere}
+.notice.error-box{background:#ff7a7a18;color:#ffabab}
 table{width:100%;border-collapse:collapse}
 td,th{text-align:left;padding:11px 8px;border-bottom:1px solid #ffffff0e;vertical-align:top;overflow-wrap:anywhere}
 th{color:var(--muted);font-size:12px;text-transform:uppercase;white-space:nowrap}
@@ -47,6 +48,23 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase;white-space:nowrap
 .scroll table{min-width:560px}
 .search-field{width:100%;max-width:380px;margin:0;flex:1 1 220px}
 #loginBtn{width:100%}
+.empty-state{text-align:center;padding:10px 4px}
+.empty-state h3{margin:6px 0 4px}
+.skeleton{background:linear-gradient(100deg,#ffffff08 40%,#ffffff16 50%,#ffffff08 60%);background-size:200% 100%;animation:shimmer 1.4s linear infinite;border-radius:12px}
+@keyframes shimmer{to{background-position:-200% 0}}
+.skel-line{height:16px;margin:12px 0}
+.skel-title{height:22px;width:45%;margin:4px 0 16px}
+.toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;z-index:80;width:min(480px,calc(100vw - 24px));pointer-events:none}
+.toast{pointer-events:auto;display:flex;align-items:flex-start;gap:10px;padding:13px 14px;border-radius:14px;background:#182541f2;border:1px solid #ffffff22;color:var(--text);box-shadow:0 14px 44px #0009;font-size:14px}
+.toast.success{border-color:#54e6b055}
+.toast.error{border-color:#ff7a7a66}
+.toast.info{border-color:#79d7ff55}
+.toast .toast-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.toast .toast-close{flex:0 0 auto;border:0;background:transparent;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:2px 4px;min-height:32px;min-width:32px}
+.overlay{position:fixed;inset:0;background:#04070fd9;display:grid;place-items:center;padding:16px;z-index:90}
+.modal{width:min(440px,100%);margin:0}
+.modal-actions{justify-content:flex-end;margin-top:18px}
+.modal-actions .btn{min-width:120px}
 @media(max-width:900px){
   .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}
   .grid3 .stat:last-child{grid-column:1/-1}
@@ -61,6 +79,8 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase;white-space:nowrap
   .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px;margin-right:-18px;padding-right:18px}
   .tabs button{flex:0 0 auto;white-space:nowrap}
   .search-field{max-width:none}
+  .overlay{place-items:end center;padding:12px}
+  .modal-actions .btn{flex:1}
 }
 @media(max-width:480px){
   main{padding:14px 12px calc(44px + env(safe-area-inset-bottom,0px))}
@@ -79,8 +99,11 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase;white-space:nowrap
 </head>
 <body><main>
 <header class="top"><div class="brand"><div class="logo" aria-hidden="true">Z</div><div><h1>Zéphyr</h1><small class="muted">Espace de gestion</small></div></div><button id="logoutBtn" class="btn outline hidden" onclick="logout()">Se déconnecter</button></header>
-<section id="login" class="card hero"><h2>Connexion au panneau</h2><p class="muted">Accès revendeur ou administrateur. Les autorisations sont vérifiées par le serveur.</p><label for="user">Identifiant</label><input id="user" autocomplete="username"><label for="pass">Mot de passe</label><input id="pass" type="password" autocomplete="current-password"><button id="loginBtn" class="btn primary" onclick="login()">Se connecter</button><div id="loginMsg" aria-live="polite"></div></section>
+<section id="login" class="card hero"><h2>Connexion au panneau</h2><p class="muted">Accès revendeur ou administrateur. Les autorisations sont vérifiées par le serveur.</p><form id="loginForm" onsubmit="login(event)"><label for="user">Identifiant</label><input id="user" autocomplete="username"><label for="pass">Mot de passe</label><input id="pass" type="password" autocomplete="current-password"><button id="loginBtn" class="btn primary" type="submit">Se connecter</button></form><div id="loginMsg" aria-live="polite"></div></section>
 <section id="app" class="hidden"><div class="card"><strong id="greeting">Espace Zéphyr</strong><div id="roleLine" class="muted"></div></div><nav class="tabs" id="tabs" aria-label="Sections du panneau"></nav><div id="view" aria-live="polite"></div></section>
+</main>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="confirmOverlay" class="overlay hidden"><div class="modal card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle"><h3 id="confirmTitle"></h3><p id="confirmText" class="muted"></p><div class="actions modal-actions"><button id="confirmCancel" class="btn outline" type="button">Annuler</button><button id="confirmOk" class="btn danger" type="button">Confirmer</button></div></div></div>
 <script>
 'use strict';
 let token='',me=null,activeTab='';
@@ -89,26 +112,230 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&
 const gb=n=>n==null?'—':`${(Number(n)/1073741824).toFixed(2).replace('.',',')} Go`;
 const date=s=>s?new Date(s).toLocaleString('fr-FR'):'—';
 const msg=(text,kind='error')=>`<p class="${kind}" role="status">${esc(text)}</p>`;
-async function api(path,method='GET',body){const response=await fetch('/v1/'+path,{method,headers:{'Accept':'application/json','Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',credentials:'same-origin'});const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.message||`Erreur HTTP ${response.status}`);return data}
-async function login(){const button=$('loginBtn');button.disabled=true;$('loginMsg').textContent='';try{const result=await api('reseller/login','POST',{username:$('user').value.trim(),password:$('pass').value});token=result.token;me=await api('me');$('login').classList.add('hidden');$('app').classList.remove('hidden');$('logoutBtn').classList.remove('hidden');$('greeting').textContent=`Bonjour ${me.username}`;$('roleLine').textContent=me.role==='admin'?'Administration Zéphyr':'Espace revendeur';buildTabs()}catch(error){$('loginMsg').innerHTML=msg(error.message)}finally{button.disabled=false}}
-function logout(){token='';me=null;activeTab='';sessionStorage.removeItem('zephyr-iphone-request');$('app').classList.add('hidden');$('logoutBtn').classList.add('hidden');$('login').classList.remove('hidden');$('pass').value='';$('view').replaceChildren();$('loginMsg').textContent=''}
-function buildTabs(){const tabs=me.role==='admin'?[['dashboard','Vue générale'],['resellers','Revendeurs & stock'],['customers','Clients'],['sessions','Sessions VPN'],['servers','Serveurs'],['audit','Audit'],['iphone','Fichier iPhone']]:[['dashboard','Tableau de bord'],['customers','Mes clients'],['new','Créer un forfait'],['iphone','Fichier iPhone']];$('tabs').innerHTML=tabs.map(([id,label])=>`<button type="button" data-tab="${id}" onclick="tab('${id}')">${label}</button>`).join('');tab(tabs[0][0])}
-async function tab(name){activeTab=name;document.querySelectorAll('.tabs button').forEach(button=>button.classList.toggle('active',button.dataset.tab===name));$('view').innerHTML='<div class="card muted">Chargement…</div>';try{if(name==='dashboard')await dashboard();else if(name==='customers')await customers();else if(name==='new')newCustomer();else if(name==='iphone')iphoneForm();else if(name==='resellers')await resellers();else if(name==='sessions')await sessions();else if(name==='servers')await servers();else if(name==='audit')await audit()}catch(error){$('view').innerHTML=`<div class="card">${msg(error.message)}</div>`}}
+const isBoss=()=>!!(me&&me.boss===true);
+function toast(text,kind='info'){
+  const box=$('toasts');if(!box)return;
+  const el=document.createElement('div');el.className='toast '+kind;el.setAttribute('role','status');
+  const span=document.createElement('span');span.className='toast-text';span.textContent=text;
+  const close=document.createElement('button');close.type='button';close.className='toast-close';close.setAttribute('aria-label','Fermer');close.textContent='×';
+  const dismiss=()=>{el.remove()};
+  close.addEventListener('click',dismiss);
+  el.append(span,close);box.append(el);
+  setTimeout(dismiss,6500);
+}
+async function api(path,method='GET',body){
+  let response;
+  try{
+    response=await fetch('/v1/'+path,{method,headers:{'Accept':'application/json','Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',credentials:'same-origin'});
+  }catch(networkError){
+    const error=new Error('Connexion au serveur impossible. Vérifie ta connexion internet, puis réessaie.');error.status=0;error.code='network';throw error;
+  }
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok){
+    const error=new Error(data.message||`Erreur HTTP ${response.status}`);error.status=response.status;error.code=data.code||'';
+    if(response.status===401&&token)expireSession();
+    throw error;
+  }
+  return data;
+}
+function expireSession(){
+  token='';me=null;activeTab='';
+  sessionStorage.removeItem('zephyr-iphone-request');
+  $('app').classList.add('hidden');$('logoutBtn').classList.add('hidden');
+  $('login').classList.remove('hidden');$('pass').value='';
+  $('view').replaceChildren();
+  $('loginMsg').innerHTML='<p class="notice error-box" role="status">Ta session a expiré. Reconnecte-toi pour continuer.</p>';
+  $('user').focus();
+}
+async function login(event){
+  if(event)event.preventDefault();
+  const button=$('loginBtn');button.disabled=true;button.textContent='Connexion…';$('loginMsg').textContent='';
+  try{
+    const result=await api('reseller/login','POST',{username:$('user').value.trim(),password:$('pass').value});
+    token=result.token;me=await api('me');
+    $('login').classList.add('hidden');$('app').classList.remove('hidden');$('logoutBtn').classList.remove('hidden');
+    $('greeting').textContent=`Bonjour ${me.username}`;
+    $('roleLine').textContent=isBoss()?'Super administrateur Zéphyr':(me.role==='admin'?'Administration':`Espace revendeur · Stock disponible : ${gb(me.stockBytes)}`);
+    buildTabs();
+  }catch(error){
+    $('loginMsg').innerHTML=msg(error.message);
+  }finally{button.disabled=false;button.textContent='Se connecter'}
+}
+async function logout(){
+  const current=token;token='';me=null;activeTab='';
+  sessionStorage.removeItem('zephyr-iphone-request');
+  if(current){try{await fetch('/v1/logout',{method:'POST',headers:{'Accept':'application/json','Authorization':'Bearer '+current},cache:'no-store',credentials:'same-origin'})}catch{}}
+  $('app').classList.add('hidden');$('logoutBtn').classList.add('hidden');$('login').classList.remove('hidden');
+  $('pass').value='';$('view').replaceChildren();$('loginMsg').textContent='';
+  $('user').focus();
+}
+function buildTabs(){const tabs=isBoss()? [['dashboard','Vue générale'],['resellers','Revendeurs & stock'],['customers','Clients'],['sessions','Sessions VPN'],['servers','Serveurs'],['audit','Audit'],['iphone','Fichier iPhone']] : [['dashboard','Tableau de bord'],['customers','Mes clients'],['new','Créer un forfait'],['iphone','Fichier iPhone']];$('tabs').innerHTML=tabs.map(([id,label])=>`<button type="button" data-tab="${id}" onclick="tab('${id}')">${label}</button>`).join('');tab(tabs[0][0])}
+function skeletonHTML(){return '<div class="card" aria-busy="true"><div class="skeleton skel-title"></div><div class="skeleton skel-line"></div><div class="skeleton skel-line"></div><div class="skeleton skel-line" style="width:70%"></div><p class="small muted">Chargement…</p></div>'}
+function renderError(error){
+  let title='Quelque chose n’a pas fonctionné',hint=error.message||'Réessaie dans un instant.';
+  if(error.status===0||error.code==='network'){title='Connexion au serveur impossible';hint='Vérifie ta connexion internet, puis réessaie. Rien n’a été modifié.'}
+  else if(error.status===401){title='Session expirée';hint='Reconnecte-toi pour continuer.'}
+  else if(error.status===403){title='Accès refusé';hint='Ton compte n’a pas le droit d’ouvrir cette section. Si tu penses qu’il y a une erreur, préviens le super administrateur.'}
+  else if(error.status===503){title='Service momentanément indisponible';hint=error.message||'Le service VPN répond lentement. Réessaie dans un instant.'}
+  $('view').innerHTML=`<div class="card"><div class="notice error-box" role="alert"><strong>${esc(title)}</strong></div><p class="muted">${esc(hint)}</p><button class="btn primary" type="button" onclick="tab(activeTab)">Réessayer</button></div>`;
+}
+async function tab(name){
+  activeTab=name;document.querySelectorAll('.tabs button').forEach(button=>button.classList.toggle('active',button.dataset.tab===name));
+  $('view').innerHTML=skeletonHTML();
+  try{
+    if(name==='dashboard')await dashboard();
+    else if(name==='customers')await customers();
+    else if(name==='new')newCustomer();
+    else if(name==='iphone')iphoneForm();
+    else if(name==='resellers')await resellers();
+    else if(name==='sessions')await sessions();
+    else if(name==='servers')await servers();
+    else if(name==='audit')await audit();
+  }catch(error){renderError(error)}
+}
+let confirmResolve=null,confirmReturnFocus=null;
+function confirmDialog(title,text,confirmLabel){
+  return new Promise(resolve=>{
+    confirmResolve=resolve;confirmReturnFocus=document.activeElement;
+    $('confirmTitle').textContent=title;$('confirmText').textContent=text;$('confirmOk').textContent=confirmLabel||'Confirmer';
+    $('confirmOverlay').classList.remove('hidden');
+    $('confirmOk').focus();
+  });
+}
+function closeConfirm(answer){
+  $('confirmOverlay').classList.add('hidden');
+  const resolve=confirmResolve;confirmResolve=null;
+  if(confirmReturnFocus&&typeof confirmReturnFocus.focus==='function')confirmReturnFocus.focus();
+  confirmReturnFocus=null;
+  if(resolve)resolve(answer);
+}
+$('confirmCancel').addEventListener('click',()=>closeConfirm(false));
+$('confirmOk').addEventListener('click',()=>closeConfirm(true));
+$('confirmOverlay').addEventListener('click',event=>{if(event.target===$('confirmOverlay'))closeConfirm(false)});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&confirmResolve)closeConfirm(false)});
 async function iphoneRequestKey(body){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(body)));const fingerprint=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');let prior=null;try{prior=JSON.parse(sessionStorage.getItem('zephyr-iphone-request')||'null')}catch{}if(prior?.fingerprint===fingerprint&&typeof prior.key==='string')return prior.key;const bytes=new Uint8Array(24);crypto.getRandomValues(bytes);const key=btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');sessionStorage.setItem('zephyr-iphone-request',JSON.stringify({fingerprint,key}));return key}
-function iphoneForm(){$('view').innerHTML=`<div class="card"><h2>Générer un fichier iPhone</h2><p class="muted">Demandez au destinataire sa clé publique dans NPV Tunnel. La durée du forfait commence à la première activation.</p><div class="notice">Après génération, téléchargez le fichier NPVS et transmettez séparément la clé d’activation et le code appareil au client.</div><form id="iphoneForm"><div class="grid"><div><label for="iphoneCustomer">Nom du client</label><input id="iphoneCustomer" maxlength="120" autocomplete="off" required><label for="iphoneReward">Reward / nom de l’offre</label><input id="iphoneReward" maxlength="120" required><label for="iphoneCreator">Message du créateur</label><input id="iphoneCreator" maxlength="120" value="${esc(me.username)}" required></div><div><label for="iphoneKey">Clé publique du destinataire (base64url, 44 caractères)</label><input id="iphoneKey" minlength="44" maxlength="44" pattern="[A-Za-z0-9_-]{44}" autocomplete="off" spellcheck="false" required><label for="iphoneGb">Quota (Go)</label><input id="iphoneGb" type="number" min="0.1" max="1000" step="0.1" required><label for="iphoneDays">Durée (jours, après activation)</label><input id="iphoneDays" type="number" min="1" max="3650" step="1" required></div></div><button id="iphoneCreateBtn" class="btn primary" type="submit">Générer le NPVS</button></form><div id="iphoneResult" aria-live="polite"></div></div>`;$('iphoneForm').addEventListener('submit',createIphoneFile)}
-async function createIphoneFile(event){event.preventDefault();const button=$('iphoneCreateBtn');button.disabled=true;$('iphoneResult').textContent='';let completed=false;try{const body={customerName:$('iphoneCustomer').value.trim(),rewardName:$('iphoneReward').value.trim(),creatorMessage:$('iphoneCreator').value.trim(),recipientPublicKey:$('iphoneKey').value.trim(),gigabytes:Number($('iphoneGb').value),days:Number($('iphoneDays').value),activationMode:'deferred'};body.planName=`iPhone · ${body.gigabytes} Go · ${body.days} jours`;body.idempotencyKey=await iphoneRequestKey(body);const d=await api('reseller/iphone-file','POST',body);const encoded=String(d.npvsFile||'').replace(/-/g,'+').replace(/_/g,'/');const binary=atob(encoded+'='.repeat((4-encoded.length%4)%4));if(binary.length<5||binary.slice(0,4)!=='NPVS'||binary.charCodeAt(4)!==6)throw Error('Le serveur n’a pas renvoyé un fichier NPVS v6 valide. Vérifiez l’audit avant toute nouvelle demande.');const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));const link=document.createElement('a');const safeName=body.customerName.normalize('NFKD').replace(/[^A-Za-z0-9.-]+/g,'-').replace(/^-+|-+$/g,'')||'client';link.href=url;link.download=`zephyr-${safeName}.npvs`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$('iphoneResult').innerHTML=`${msg('Fichier NPVS v6 téléchargé.','success')}<p><strong>Client :</strong> ${esc(body.customerName)} · <strong>Reward :</strong> ${esc(body.rewardName)}</p><p><strong>Clé d’activation :</strong> <span class="code">${esc(d.activationKey)}</span></p><p><strong>Code appareil :</strong> <span class="code">${esc(d.deviceCode)}</span></p><p class="small muted">Remettez ces deux informations au client de façon sécurisée. La durée débute à l’activation.</p>`;sessionStorage.removeItem('zephyr-iphone-request');button.textContent='Fichier généré';completed=true}catch(error){$('iphoneResult').innerHTML=msg(error.message);if(error.message.includes('déjà en cours')||error.message.includes('vérification'))$('iphoneResult').innerHTML+=`<p class="notice">Ne relancez pas avec une nouvelle demande avant vérification de l’audit et du forfait.</p>`}finally{button.disabled=completed}}
-async function dashboard(){if(me.role==='admin'){const d=await api('admin/overview');$('view').innerHTML=`<div class="grid3"><div class="stat"><span class="muted">Profils clients</span><b>${Number(d.customers)||0}</b></div><div class="stat"><span class="muted">Forfaits sélectionnés</span><b>${Number(d.activePlans)||0}</b></div><div class="stat"><span class="muted">Revendeurs actifs</span><b>${Number(d.resellers)||0}</b></div></div><div class="card"><h3>État X-Net</h3><p>${d.vpnConfigured?'<span class="pill ok">Configuration présente</span>':'<span class="pill bad">VPN non configuré — ventes bloquées</span>'}</p></div>`;return}const d=await api('reseller/dashboard');$('view').innerHTML=`<div class="grid3"><div class="stat"><span class="muted">Stock disponible</span><b>${gb(d.stockBytes)}</b><small class="muted">${gb(d.receivedBytes)} reçus au total</small></div><div class="stat"><span class="muted">Clients gérés</span><b>${Number(d.customers)||0}</b></div><div class="stat"><span class="muted">Forfaits sélectionnés</span><b>${Number(d.activePlans)||0}</b></div></div><div class="card"><h3>Ventes reliées au VPN</h3><p class="muted">Chaque attribution crée un client X-Net désactivé. Le client VPN n’est activé qu’à la validation de la clé sur l’appareil préparé.</p>${d.vpnConfigured?'':msg('La liaison X-Net n’est pas configurée. Les ventes sont refusées.','error')}</div>`}
-async function customers(){const rows=await api(me.role==='admin'?'admin/customers':'reseller/customers');const content=rows.map(customerRow).join('')||'<p class="muted">Aucun forfait trouvé.</p>';$('view').innerHTML=`<div class="card"><div class="top"><h2>Forfaits clients</h2><input id="search" class="search-field" placeholder="Nom, code appareil, forfait ou fin de clé" oninput="filterRows()"></div><div id="customerRows">${content}</div></div>`}
-function customerRow(p){const status=String(p.status||'unknown');const tone=status==='active'?'ok':(['available','selected','expired','quotaExhausted'].includes(status)?'warn':'bad');const name=esc(p.customerName),code=esc(p.deviceCode),plan=esc(p.planName),keyTail=esc(p.keyTail||'');const search=esc(`${p.customerName||''} ${p.deviceCode||''} ${p.planName||''} ${p.keyTail||''}`.toLowerCase());return `<article class="row customer" data-search="${search}"><div><strong>${name||'Client'}</strong><div class="small muted"><span class="code">${code}</span> · ${plan}</div><div class="small muted">Clé : ${keyTail||'masquée'} · ${esc(p.network||'Réseau non défini')}</div></div><div><span class="pill ${tone}">${esc(status)}</span><div class="small muted">${gb(p.remainingBytes)} restants / ${gb(p.quotaBytes)} · échéance ${date(p.expiresAt)}</div></div><div class="actions">${status==='suspended'?`<button class="btn outline" onclick="action(${Number(p.id)},'resume')">Réactiver</button>`:`<button class="btn outline" onclick="action(${Number(p.id)},'suspend')" ${['revoked','expired','quotaExhausted'].includes(status)?'disabled':''}>Suspendre</button>`}<button class="btn danger" onclick="removePlan(${Number(p.id)})">Révoquer</button></div></article>`}
-function filterRows(){const query=($('search')?.value||'').toLowerCase();document.querySelectorAll('.customer').forEach(row=>row.hidden=!row.dataset.search.includes(query))}
-function newCustomer(){ $('view').innerHTML=`<div class="card"><h2>Préparer un forfait</h2><p class="muted">La clé n’est affichée qu’une fois. Communique-la de façon sécurisée au client.</p><div class="grid"><div><label for="device">Code appareil client</label><input id="device" placeholder="ZP-XXXXXX" autocomplete="off"><label for="customer">Nom client</label><input id="customer" maxlength="120"><label for="plan">Nom du forfait</label><input id="plan" maxlength="120" placeholder="Pack 10 Go · 30 jours"></div><div><label for="gbInput">Quota (Go)</label><input id="gbInput" type="number" min="0.1" max="1000" step="0.1"><label for="days">Durée (jours, à partir de la première activation)</label><input id="days" type="number" min="1" max="3650"><label for="network">Réseau</label><select id="network"><option>MTN</option><option>Orange</option></select></div></div><button id="createBtn" class="btn primary" onclick="createPlan()">Créer le forfait</button><div id="createMsg" aria-live="polite"></div></div>`}
-async function createPlan(){const button=$('createBtn');button.disabled=true;try{const d=await api('reseller/customers','POST',{deviceCode:$('device').value.trim().toUpperCase(),customerName:$('customer').value.trim(),planName:$('plan').value.trim(),gigabytes:Number($('gbInput').value),days:Number($('days').value),network:$('network').value});$('createMsg').innerHTML=`${msg('Forfait préparé et client VPN X-Net désactivé jusqu’à son activation.','success')}<p>Clé d’activation à remettre au client (elle ne sera pas affichée à nouveau) :</p><p class="code">${esc(d.activationKey)}</p><p class="small muted">Profil : ${esc(d.plan?.planName||'')} · ${gb(d.plan?.quotaBytes)} · ${date(d.plan?.expiresAt)||'démarre à l’activation'}</p>`;button.textContent='Forfait créé';}catch(error){$('createMsg').innerHTML=msg(error.message);button.disabled=false}}
-async function action(id,actionName){try{await api('reseller/action','POST',{id,action:actionName});await customers()}catch(error){alert(error.message)}}
-async function removePlan(id){if(!confirm('Révoquer ce forfait ? Le VPN doit confirmer l’arrêt du client.'))return;await action(id,'delete')}
-async function resellers(){const rows=await api('admin/resellers');const list=rows.map(r=>`<tr><td>${esc(r.username)}</td><td>${gb(r.stockBytes)}</td><td>${gb(r.receivedBytes)}</td><td>${r.active?'Actif':'Suspendu'}</td></tr>`).join('');$('view').innerHTML=`<div class="card"><h2>Revendeurs</h2><div class="scroll"><table><thead><tr><th>Identifiant</th><th>Stock</th><th>Reçu cumulé</th><th>Compte</th></tr></thead><tbody>${list||'<tr><td colspan="4">Aucun revendeur</td></tr>'}</tbody></table></div></div><div class="card"><h3>Créer un revendeur</h3><div class="grid"><div><label for="ru">Identifiant</label><input id="ru" autocomplete="off"></div><div><label for="rp">Mot de passe (12 caractères minimum)</label><input id="rp" type="password" autocomplete="new-password"></div><div><label for="rg">Stock initial (Go)</label><input id="rg" type="number" min="0" max="100000"></div></div><button class="btn primary" onclick="createReseller()">Créer</button><div id="resMsg"></div></div><div class="card"><h3>Attribuer du stock</h3><label for="stockUser">Revendeur</label><select id="stockUser">${rows.map(r=>`<option value="${esc(r.username)}">${esc(r.username)}</option>`).join('')}</select><label for="stockGb">Go à attribuer</label><input id="stockGb" type="number" min="0.1" max="100000"><button class="btn primary" onclick="allocateStock()">Attribuer</button><div id="stockMsg"></div></div>`}
-async function createReseller(){try{await api('admin/resellers','POST',{username:$('ru').value.trim(),password:$('rp').value,gigabytes:Number($('rg').value)});$('resMsg').innerHTML=msg('Compte revendeur créé.','success');await resellers()}catch(error){$('resMsg').innerHTML=msg(error.message)}}
-async function allocateStock(){try{await api('admin/stock','POST',{username:$('stockUser').value,gigabytes:Number($('stockGb').value)});$('stockMsg').innerHTML=msg('Attribution enregistrée et auditée.','success');await resellers()}catch(error){$('stockMsg').innerHTML=msg(error.message)}}
-async function sessions(){const rows=await api('admin/sessions');$('view').innerHTML=`<div class="card"><h2>Sessions X-Net / sing-box</h2><div class="scroll"><table><thead><tr><th>Appareil</th><th>Client</th><th>Forfait</th><th>Sessions actives</th><th>Appareils VPN</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.deviceCode)}</td><td>${esc(r.customerName)}</td><td>${esc(r.planName)}</td><td>${Number(r.activeSessions)||0}</td><td>${esc(JSON.stringify(r.devices||[]))}</td></tr>`).join('')||'<tr><td colspan="5">Aucune session sélectionnée.</td></tr>'}</tbody></table></div></div>`}
-async function servers(){const rows=await api('admin/servers');$('view').innerHTML=`<div class="card"><h2>Nœuds VPN configurés</h2>${rows.map(s=>`<div class="row"><div><strong>${esc(s.name||s.id)}</strong><div class="small muted">ID inbound : ${esc(s.id)}</div></div><span class="pill ${s.published?'ok':'bad'}">${s.published?'Configuré':'Indisponible'}</span></div>`).join('')||'<p class="muted">Aucun inbound configuré.</p>'}<p class="small muted">L’état live de sing-box est fourni par les compteurs/sessions X-Net ; aucun état fixe n’est présenté comme opérationnel.</p></div>`}
-async function audit(){const rows=await api('admin/audit');$('view').innerHTML=`<div class="card"><h2>Journal d’audit</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Acteur</th><th>Action</th><th>Cible</th><th>Résultat</th><th>Détail</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${date(r.created_at)}</td><td>${esc(r.actor)}</td><td>${esc(r.action)}</td><td>${esc(r.target)}</td><td>${esc(r.result)}</td><td>${esc(r.detail)}</td></tr>`).join('')||'<tr><td colspan="6">Aucun événement.</td></tr>'}</tbody></table></div></div>`}
-</script></main></body></html>
+function iphoneForm(){$('view').innerHTML=`<div class="card"><h2>Générer un fichier iPhone</h2><p class="muted">Demande au destinataire sa clé publique dans NPV Tunnel. La durée du forfait commence à la première activation.</p><div class="notice">Après génération, télécharge le fichier NPVS et transmets séparément la clé d’activation et le code appareil au client, par un canal sûr. Le fichier est généré et verrouillé côté serveur ; l’import dans l’application iPhone du client reste à valider sur son appareil.</div><form id="iphoneForm"><div class="grid"><div><label for="iphoneCustomer">Nom du client</label><input id="iphoneCustomer" maxlength="120" autocomplete="off" required><label for="iphoneReward">Reward / nom de l’offre</label><input id="iphoneReward" maxlength="120" required><label for="iphoneCreator">Message du créateur</label><input id="iphoneCreator" maxlength="120" value="${esc(me.username)}" required></div><div><label for="iphoneKey">Clé publique du destinataire (base64url, 44 caractères)</label><input id="iphoneKey" minlength="44" maxlength="44" pattern="[A-Za-z0-9_-]{44}" autocomplete="off" spellcheck="false" required><label for="iphoneGb">Quota (Go)</label><input id="iphoneGb" type="number" min="0.1" max="1000" step="0.1" required><label for="iphoneDays">Durée (jours, après activation)</label><input id="iphoneDays" type="number" min="1" max="3650" step="1" required></div></div><button id="iphoneCreateBtn" class="btn primary" type="submit">Générer le NPVS</button></form><div id="iphoneResult" aria-live="polite"></div></div>`;$('iphoneForm').addEventListener('submit',createIphoneFile)}
+async function createIphoneFile(event){event.preventDefault();const button=$('iphoneCreateBtn');button.disabled=true;button.textContent='Génération…';$('iphoneResult').textContent='';let completed=false;try{const body={customerName:$('iphoneCustomer').value.trim(),rewardName:$('iphoneReward').value.trim(),creatorMessage:$('iphoneCreator').value.trim(),recipientPublicKey:$('iphoneKey').value.trim(),gigabytes:Number($('iphoneGb').value),days:Number($('iphoneDays').value),activationMode:'deferred'};body.planName=`iPhone · ${body.gigabytes} Go · ${body.days} jours`;body.idempotencyKey=await iphoneRequestKey(body);const d=await api('reseller/iphone-file','POST',body);const encoded=String(d.npvsFile||'').replace(/-/g,'+').replace(/_/g,'/');const binary=atob(encoded+'='.repeat((4-encoded.length%4)%4));if(binary.length<5||binary.slice(0,4)!=='NPVS'||binary.charCodeAt(4)!==6)throw Error('Le serveur n’a pas renvoyé un fichier NPVS v6 valide. Vérifie l’audit avant toute nouvelle demande.');const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));const link=document.createElement('a');const safeName=body.customerName.normalize('NFKD').replace(/[^A-Za-z0-9.-]+/g,'-').replace(/^-+|-+$/g,'')||'client';link.href=url;link.download=`zephyr-${safeName}.npvs`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$('iphoneResult').innerHTML=`${msg('Fichier NPVS v6 téléchargé.','success')}<p><strong>Client :</strong> ${esc(body.customerName)} · <strong>Reward :</strong> ${esc(body.rewardName)}</p><p><strong>Clé d’activation :</strong> <span class="code">${esc(d.activationKey)}</span></p><p><strong>Code appareil :</strong> <span class="code">${esc(d.deviceCode)}</span></p><p class="small muted">Remets ces deux informations au client de façon sécurisée. La durée débute à l’activation.</p>`;sessionStorage.removeItem('zephyr-iphone-request');button.textContent='Fichier généré';completed=true}catch(error){$('iphoneResult').innerHTML=msg(error.message);if(error.message.includes('déjà en cours')||error.message.includes('vérification'))$('iphoneResult').innerHTML+=`<p class="notice">Ne relance pas avec une nouvelle demande avant vérification de l’audit et du forfait.</p>`}finally{button.disabled=completed;if(!completed)button.textContent='Générer le NPVS'}}
+async function dashboard(){
+  if(isBoss()){
+    const d=await api('admin/overview');
+    $('view').innerHTML=`<div class="grid3"><div class="stat"><span class="muted">Profils clients</span><b>${Number(d.customers)||0}</b></div><div class="stat"><span class="muted">Forfaits sélectionnés</span><b>${Number(d.activePlans)||0}</b></div><div class="stat"><span class="muted">Revendeurs actifs</span><b>${Number(d.resellers)||0}</b></div></div><div class="card"><h3>État X-Net</h3><p>${d.vpnConfigured?'<span class="pill ok">Configuration présente</span>':'<span class="pill bad">VPN non configuré — ventes bloquées</span>'}</p><p class="muted">Les ventes et activations restent bloquées tant que la liaison au panneau VPN n’est pas configurée.</p><div class="actions" style="justify-content:flex-start"><button class="btn outline" type="button" onclick="tab('resellers')">Gérer les revendeurs</button><button class="btn outline" type="button" onclick="tab('sessions')">Voir les sessions VPN</button></div></div>`;
+    return;
+  }
+  const d=await api('reseller/dashboard');
+  $('view').innerHTML=`<div class="grid3"><div class="stat"><span class="muted">Stock disponible</span><b>${gb(d.stockBytes)}</b><small class="muted">${gb(d.receivedBytes)} reçus au total</small></div><div class="stat"><span class="muted">Clients gérés</span><b>${Number(d.customers)||0}</b></div><div class="stat"><span class="muted">Forfaits sélectionnés</span><b>${Number(d.activePlans)||0}</b></div></div><div class="card"><h3>Ventes reliées au VPN</h3><p class="muted">Chaque attribution crée un client X-Net désactivé. Le client VPN n’est activé qu’à la validation de la clé sur l’appareil préparé.</p>${d.vpnConfigured?'':'<p class="notice error-box" role="alert">La liaison X-Net n’est pas configurée. Les ventes sont refusées pour le moment.</p>'}<div class="actions" style="justify-content:flex-start"><button class="btn primary" type="button" onclick="tab('new')">Créer un forfait</button><button class="btn outline" type="button" onclick="tab('iphone')">Générer un fichier iPhone</button></div></div>`;
+}
+const STATUS_LABELS={
+  available:{label:'Prêt à activer',tone:'warn'},
+  selected:{label:'Actif',tone:'ok'},
+  suspended:{label:'Suspendu',tone:'bad'},
+  revoked:{label:'Révoqué',tone:'bad'},
+  expired:{label:'Expiré',tone:'warn'},
+  quotaExhausted:{label:'Quota épuisé',tone:'bad'}
+};
+function statusInfo(status){
+  return STATUS_LABELS[status]||{label:'Statut inconnu',tone:''};
+}
+async function customers(){
+  const rows=await api(isBoss()?'admin/customers':'reseller/customers');
+  const content=rows.map(customerRow).join('');
+  const empty=rows.length?content:`<div class="empty-state"><h3>Aucun forfait pour le moment</h3><p class="muted">${isBoss()?'Aucun client n’a encore été créé dans Zéphyr.':'Quand tu prépareras ton premier forfait, il apparaîtra ici avec son quota et son échéance.'}</p>${isBoss()?'':'<button class="btn primary" type="button" onclick="tab(\'new\')">Créer un forfait</button>'}</div>`;
+  $('view').innerHTML=`<div class="card"><div class="top"><h2>Forfaits clients</h2><input id="search" class="search-field" placeholder="Nom, code appareil, forfait ou fin de clé" oninput="filterRows()" aria-label="Rechercher un forfait"></div><div id="customerRows">${empty}</div><p id="noResults" class="muted hidden">Aucun forfait ne correspond à ta recherche.</p></div>`;
+}
+function customerRow(p){
+  const status=String(p.status||'unknown');
+  const info=statusInfo(status);
+  const name=esc(p.customerName),code=esc(p.deviceCode),plan=esc(p.planName),keyTail=esc(p.keyTail||'');
+  const search=esc(`${p.customerName||''} ${p.deviceCode||''} ${p.planName||''} ${p.keyTail||''}`.toLowerCase());
+  const terminal=['revoked','expired','quotaExhausted'].includes(status);
+  return `<article class="row customer" data-search="${search}"><div><strong>${name||'Client'}</strong><div class="small muted"><span class="code">${code}</span> · ${plan}</div><div class="small muted">Clé : ${keyTail||'masquée'} · ${esc(p.network||'Réseau non défini')}</div></div><div><span class="pill ${info.tone}" title="Statut technique : ${esc(status)}">${esc(info.label)}</span><div class="small muted">${gb(p.remainingBytes)} restants / ${gb(p.quotaBytes)} · échéance ${p.expiresAt?date(p.expiresAt):'démarre à l’activation'}</div></div><div class="actions">${status==='suspended'?`<button class="btn outline" onclick="planAction(${Number(p.id)},'resume',this)">Réactiver</button>`:`<button class="btn outline" onclick="planAction(${Number(p.id)},'suspend',this)" ${terminal?'disabled':''}>Suspendre</button>`}<button class="btn danger" onclick="removePlan(${Number(p.id)},this)" ${status==='revoked'?'disabled':''}>Révoquer</button></div></article>`;
+}
+function filterRows(){
+  const query=($('search')?.value||'').toLowerCase();
+  let visible=0;
+  document.querySelectorAll('.customer').forEach(row=>{const show=row.dataset.search.includes(query);row.hidden=!show;if(show)visible+=1});
+  const noResults=$('noResults');if(noResults)noResults.classList.toggle('hidden',!(visible===0&&document.querySelectorAll('.customer').length>0));
+}
+function newCustomer(){$('view').innerHTML=`<div class="card"><h2>Préparer un forfait</h2><p class="muted">La clé n’est affichée qu’une fois, juste après la création. Communique-la de façon sécurisée au client.</p><div class="grid"><div><label for="device">Code appareil client</label><input id="device" placeholder="ZP-XXXXXX" autocomplete="off"><p class="small muted">Le code affiché sur l’appareil du client, par exemple ZP-XXXXXX.</p><label for="customer">Nom client</label><input id="customer" maxlength="120"><label for="plan">Nom du forfait</label><input id="plan" maxlength="120" placeholder="Pack 10 Go · 30 jours"></div><div><label for="gbInput">Quota (Go)</label><input id="gbInput" type="number" min="0.1" max="1000" step="0.1"><label for="days">Durée (jours, à partir de la première activation)</label><input id="days" type="number" min="1" max="3650"><label for="network">Réseau</label><select id="network"><option>MTN</option><option>Orange</option></select></div></div><button id="createBtn" class="btn primary" onclick="createPlan(this)">Créer le forfait</button><div id="createMsg" aria-live="polite"></div></div>`}
+async function createPlan(button){
+  button.disabled=true;const original=button.textContent;button.textContent='Création du forfait…';
+  try{
+    const d=await api('reseller/customers','POST',{deviceCode:$('device').value.trim().toUpperCase(),customerName:$('customer').value.trim(),planName:$('plan').value.trim(),gigabytes:Number($('gbInput').value),days:Number($('days').value),network:$('network').value});
+    $('createMsg').innerHTML=`${msg('Forfait préparé et client VPN X-Net désactivé jusqu’à son activation.','success')}<p>Clé d’activation à remettre au client (elle ne sera pas affichée à nouveau) :</p><p class="code">${esc(d.activationKey)}</p><p class="small muted">Profil : ${esc(d.plan?.planName||'')} · ${gb(d.plan?.quotaBytes)} · ${d.plan?.expiresAt?date(d.plan.expiresAt):'démarre à l’activation'}</p>`;
+    button.textContent='Forfait créé';
+    toast('Forfait créé. Remets la clé au client par un canal sûr.','success');
+  }catch(error){
+    $('createMsg').innerHTML=msg(error.message);
+    button.disabled=false;button.textContent=original;
+  }
+}
+async function planAction(id,actionName,button){
+  const row=button?button.closest('.customer'):null;
+  const rowButtons=row?row.querySelectorAll('button'):[];
+  rowButtons.forEach(b=>b.disabled=true);
+  if(button)button.textContent='Patiente…';
+  try{
+    await api('reseller/action','POST',{id,action:actionName});
+    toast(actionName==='suspend'?'Forfait suspendu. Le client VPN a été arrêté.':(actionName==='resume'?'Forfait réactivé.':'Action enregistrée.'),'success');
+    await customers();
+  }catch(error){
+    toast(error.message,'error');
+    try{await customers()}catch{}
+  }
+}
+async function removePlan(id,button){
+  const ok=await confirmDialog('Révoquer ce forfait ?','Le client VPN sera arrêté et supprimé côté X-Net. Les gigas non consommés et vérifiés seront rendus au stock du revendeur. Cette action est définitive.','Révoquer');
+  if(!ok)return;
+  await planAction(id,'delete',button);
+}
+async function resellers(){
+  const rows=await api('admin/resellers');
+  const list=rows.map(r=>`<tr><td>${esc(r.username)}</td><td>${gb(r.stockBytes)}</td><td>${gb(r.receivedBytes)}</td><td><span class="pill ${r.active?'ok':'bad'}">${r.active?'Actif':'Suspendu'}</span></td></tr>`).join('');
+  $('view').innerHTML=`<div class="card"><h2>Revendeurs</h2>${rows.length?`<div class="scroll"><table><thead><tr><th>Identifiant</th><th>Stock</th><th>Reçu cumulé</th><th>Compte</th></tr></thead><tbody>${list}</tbody></table></div>`:'<div class="empty-state"><h3>Aucun revendeur</h3><p class="muted">Crée le premier compte revendeur ci-dessous pour commencer à distribuer du stock.</p></div>'}</div><div class="card"><h3>Créer un revendeur</h3><div class="grid"><div><label for="ru">Identifiant</label><input id="ru" autocomplete="off"></div><div><label for="rp">Mot de passe (12 caractères minimum)</label><input id="rp" type="password" autocomplete="new-password"></div><div><label for="rg">Stock initial (Go)</label><input id="rg" type="number" min="0" max="100000"></div></div><button class="btn primary" onclick="createReseller(this)">Créer</button><div id="resMsg"></div></div><div class="card"><h3>Attribuer du stock</h3>${rows.length?`<label for="stockUser">Revendeur</label><select id="stockUser">${rows.map(r=>`<option value="${esc(r.username)}">${esc(r.username)}</option>`).join('')}</select><label for="stockGb">Go à attribuer</label><input id="stockGb" type="number" min="0.1" max="100000"><button class="btn primary" onclick="allocateStock(this)">Attribuer</button>`:'<p class="muted">Crée d’abord un revendeur pour pouvoir lui attribuer du stock.</p>'}<div id="stockMsg"></div></div>`;
+}
+async function createReseller(button){
+  button.disabled=true;const original=button.textContent;button.textContent='Création…';
+  try{await api('admin/resellers','POST',{username:$('ru').value.trim(),password:$('rp').value,gigabytes:Number($('rg').value)});toast('Compte revendeur créé.','success');await resellers()}
+  catch(error){$('resMsg').innerHTML=msg(error.message);button.disabled=false;button.textContent=original}
+}
+async function allocateStock(button){
+  button.disabled=true;const original=button.textContent;button.textContent='Attribution…';
+  try{await api('admin/stock','POST',{username:$('stockUser').value,gigabytes:Number($('stockGb').value)});toast('Attribution enregistrée et auditée.','success');await resellers()}
+  catch(error){$('stockMsg').innerHTML=msg(error.message);button.disabled=false;button.textContent=original}
+}
+async function sessions(){
+  const rows=await api('admin/sessions');
+  const body=rows.map(r=>{
+    const devices=Array.isArray(r.devices)?r.devices.map(d=>typeof d==='string'?d:(d&&d.name)?String(d.name):JSON.stringify(d)).join(' · '):'';
+    return `<tr><td><span class="code">${esc(r.deviceCode)}</span></td><td>${esc(r.customerName)}</td><td>${esc(r.planName)}</td><td>${Number(r.activeSessions)||0}</td><td>${esc(devices||'—')}</td></tr>`;
+  }).join('');
+  $('view').innerHTML=`<div class="card"><h2>Sessions X-Net / sing-box</h2>${rows.length?`<div class="scroll"><table><thead><tr><th>Appareil</th><th>Client</th><th>Forfait</th><th>Sessions actives</th><th>Appareils VPN</th></tr></thead><tbody>${body}</tbody></table></div>`:'<div class="empty-state"><h3>Aucune session active</h3><p class="muted">Aucun client n’est connecté au VPN pour le moment.</p></div>'}<p class="small muted">Données remontées par X-Net et sing-box en temps réel.</p></div>`;
+}
+async function servers(){
+  const rows=await api('admin/servers');
+  $('view').innerHTML=`<div class="card"><h2>Nœuds VPN configurés</h2>${rows.map(s=>`<div class="row"><div><strong>${esc(s.name||s.id)}</strong><div class="small muted">ID inbound : ${esc(s.id)}</div></div><span class="pill ${s.published?'ok':'bad'}">${s.published?'Configuré':'Indisponible'}</span></div>`).join('')||'<div class="empty-state"><h3>Aucun nœud configuré</h3><p class="muted">Aucun inbound n’est configuré. Les ventes restent bloquées tant que le VPN n’est pas relié.</p></div>'}<p class="small muted">L’état live de sing-box est fourni par les compteurs et sessions X-Net ; aucun état fixe n’est présenté comme opérationnel.</p></div>`;
+}
+const AUDIT_LABELS={
+  login:'Connexion',logout:'Déconnexion',create_reseller:'Revendeur créé',allocate_stock:'Stock attribué',
+  suspend:'Forfait suspendu',resume:'Forfait réactivé',delete:'Forfait révoqué',activate_plan:'Forfait activé',
+  select_plan:'Forfait sélectionné',signout:'Déconnexion de l’appareil',
+  iphone_file_created:'Fichier iPhone généré',iphone_file_failed:'Échec du fichier iPhone',iphone_file_pending:'Fichier iPhone en attente'
+};
+async function audit(){
+  const rows=await api('admin/audit');
+  const body=rows.map(r=>{
+    const actionLabel=AUDIT_LABELS[r.action]||r.action;
+    const resultTone=r.result==='ok'?'ok':(r.result==='failed'?'bad':(r.result==='pending'?'warn':''));
+    const resultLabel=r.result==='ok'?'OK':(r.result==='failed'?'Échec':(r.result==='pending'?'En attente':r.result));
+    const search=esc(`${r.actor||''} ${actionLabel||''} ${r.action||''} ${r.target||''} ${r.detail||''}`.toLowerCase());
+    return `<tr class="audit-row" data-search="${search}"><td>${date(r.created_at)}</td><td>${esc(r.actor)}</td><td>${esc(actionLabel)}</td><td>${esc(r.target)}</td><td><span class="pill ${resultTone}">${esc(resultLabel)}</span></td><td>${esc(r.detail||'—')}</td></tr>`;
+  }).join('');
+  $('view').innerHTML=`<div class="card"><div class="top"><h2>Journal d’audit</h2><input id="auditSearch" class="search-field" placeholder="Acteur, action, cible…" oninput="filterAudit()" aria-label="Rechercher dans le journal"></div>${rows.length?`<div class="scroll"><table><thead><tr><th>Date</th><th>Acteur</th><th>Action</th><th>Cible</th><th>Résultat</th><th>Détail</th></tr></thead><tbody>${body}</tbody></table></div><p id="auditNoResults" class="muted hidden">Aucun événement ne correspond à ta recherche.</p>`:'<div class="empty-state"><h3>Aucun événement</h3><p class="muted">Les actions des revendeurs et de l’administration apparaîtront ici.</p></div>'}</div>`;
+}
+function filterAudit(){
+  const query=($('auditSearch')?.value||'').toLowerCase();
+  let visible=0;
+  document.querySelectorAll('.audit-row').forEach(row=>{const show=row.dataset.search.includes(query);row.hidden=!show;if(show)visible+=1});
+  const noResults=$('auditNoResults');if(noResults)noResults.classList.toggle('hidden',visible!==0);
+}
+</script></body></html>
