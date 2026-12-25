@@ -916,6 +916,10 @@ def _create_plan(account: sqlite3.Row, body: dict, *, audit_action: str = "creat
     unlimited = gigabytes == 0
     if not device_code or not customer_name or gigabytes < 0 or gigabytes > 1000 or not 1 <= days <= 3650:
         raise ApiError(400, "bad_request", "Code appareil, nom, quota positif et durée valide obligatoires.")
+    # C1 : le forfait illimité est interdit aux revendeurs et aux administrateurs
+    # secondaires (ils consomment leur stock). Seul le principal peut en créer.
+    if unlimited and not _is_boss(account):
+        raise ApiError(403, "forbidden", "Les forfaits illimités sont réservés au principal.")
     quota = 0 if unlimited else int(gigabytes * GIB)
     # Seul le principal est hors quota. Les administrateurs secondaires
     # consomment leur propre stock, exactement comme les revendeurs.
@@ -1294,10 +1298,13 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
                 DB.commit()
                 account = DB.execute("SELECT * FROM accounts WHERE username=?", (username,)).fetchone()
             else:
-                # Le panel fait foi : rôle et statut actifs sont resynchronisés à la connexion.
-                DB.execute("UPDATE accounts SET role=?, active=1 WHERE id=?", (role, existing["id"]))
+                # C5 : un compte suspendu/désactivé dans Zéphyr ne se réactive pas
+                # en se reconnectant. La réactivation passe par l'administrateur.
+                if int(existing["active"]) == 0:
+                    raise ApiError(403, "forbidden", "Compte suspendu ou désactivé. Contactez votre administrateur.")
+                # Le panel fait foi pour le rôle ; l'état actif reste sous contrôle de Zéphyr.
+                DB.execute("UPDATE accounts SET role=? WHERE id=?", (role, existing["id"]))
                 DB.commit()
-                account = existing
                 account = DB.execute("SELECT * FROM accounts WHERE username=?", (username,)).fetchone()
         token = secrets.token_urlsafe(36)
         DB.execute("INSERT INTO panel_sessions(token_hash,account_id,expires_at,created_at) VALUES(?,?,?,?)",
@@ -1622,6 +1629,8 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
                 days = int(pack["days"]) if pack else int(body.get("days") or plan["duration_days"])
             except (TypeError, ValueError): raise ApiError(400, "bad_request", "Pack invalide.") from None
             if gigabytes < 0 or gigabytes > 1000 or not 1 <= days <= 3650: raise ApiError(400, "bad_request", "Pack invalide.")
+            if gigabytes == 0 and not _is_boss(account):
+                raise ApiError(403, "forbidden", "Les forfaits illimités sont réservés au principal.")
             new_quota = 0 if gigabytes == 0 else int(gigabytes * GIB)
             old_quota = int(plan["quota_bytes"])
             diff = new_quota - old_quota
@@ -1741,9 +1750,23 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
             try: gb = float(body.get("gigabytes"))
             except (TypeError, ValueError): raise ApiError(400, "bad_request", "Quantité invalide.") from None
             if not 0 <= gb <= 100000: raise ApiError(400, "bad_request", "Quantité invalide.")
+            # C7 : 0 signifie « illimité » dans le panel. C'est un choix distinct,
+            # donc refusé ici ; il ne peut pas être passé silencieusement par set-limit.
+            if action == "set-limit" and gb == 0:
+                raise ApiError(400, "bad_request", "La valeur 0 signifie illimité dans le panel. Choisissez un nombre de Go > 0 ou utilisez l'option illimité explicite.")
             amount = int(gb * GIB)
             if action == "set-stock":
-                DB.execute("UPDATE accounts SET stock_bytes=? WHERE id=?", (amount, reseller_id))
+                if _is_boss(admin):
+                    DB.execute("UPDATE accounts SET stock_bytes=? WHERE id=?", (amount, reseller_id))
+                else:
+                    # C4 : un administrateur secondaire transfère le stock et est débité.
+                    current = int(reseller["stock_bytes"])
+                    delta = amount - current
+                    if delta > 0:
+                        if int(admin["stock_bytes"]) < delta:
+                            raise ApiError(409, "insufficient_stock", "Stock de Go insuffisant chez l'administrateur.")
+                        DB.execute("UPDATE accounts SET stock_bytes=stock_bytes-? WHERE id=?", (delta, admin["id"]))
+                    DB.execute("UPDATE accounts SET stock_bytes=? WHERE id=?", (amount, reseller_id))
             else:
                 DB.execute("UPDATE accounts SET received_bytes=? WHERE id=?", (amount, reseller_id))
                 if reseller["panel_id"]:

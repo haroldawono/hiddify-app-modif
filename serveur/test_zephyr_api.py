@@ -525,9 +525,10 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(sold["plan"]["creator"], "reseller-a")
 
     def test_unlimited_pack_has_zero_quota_and_is_never_exhausted(self):
-        sold = api.handle("/v1/reseller/customers", "POST",
-                          {"deviceCode": "ZP-UNLIM7", "customerName": "Client illimité", "packId": "illimite-7"},
-                          auth_headers(self.ra_token))
+        # C1 : le forfait illimité est réservé au principal ; un revendeur est refusé
+        # (test_reseller_cannot_create_unlimited_plan). Ici le principal en crée un.
+        sold = api._create_plan(self.admin, {"deviceCode": "ZP-UNLIM7", "customerName": "Client illimité",
+                                            "gigabytes": 0, "days": 7, "network": "Orange"})
         self.assertEqual(sold["plan"]["quotaBytes"], 0)
         session = api.handle("/v1/activate", "POST", {"key": sold["activationKey"], "deviceCode": "ZP-UNLIM7"})
         self.assertTrue(session["connectionProfile"].startswith("vless://"))
@@ -549,6 +550,126 @@ class ApiTests(unittest.TestCase):
         me = api.handle("/v1/me", "GET", {}, auth_headers(self.admin_token))
         self.assertIn(me["role"], ("admin", "superadmin"))
         self.assertTrue(me["roleLabel"])
+
+    # --- Lot 2 : sécurité et stock (C1, C4, C5, C7) ---
+
+    def _insert_account(self, username, password, role, stock_gb=0, parent_id=None):
+        cur = api.DB.execute(
+            "INSERT INTO accounts(username,password_hash,role,stock_bytes,received_bytes,parent_admin_id,created_at) VALUES(?,?,?,?,?,?,?)",
+            (username, api.password_hash(password), role, int(stock_gb * api.GIB), int(stock_gb * api.GIB), parent_id, api.iso(api.now())))
+        api.DB.commit()
+        return api.DB.execute("SELECT * FROM accounts WHERE id=?", (cur.lastrowid,)).fetchone()
+
+    def test_reseller_cannot_create_unlimited_plan(self):
+        # C1 : un revendeur ne peut pas créer un forfait illimité sans stock.
+        stock_before = api.DB.execute("SELECT stock_bytes FROM accounts WHERE id=?", (self.ra["id"],)).fetchone()[0]
+        with self.assertRaises(api.ApiError) as caught:
+            self.create_plan(self.ra_token, "ZP-CXUNLI", gb=0)
+        self.assertEqual(caught.exception.code, "forbidden")
+        self.assertEqual(api.DB.execute("SELECT stock_bytes FROM accounts WHERE id=?", (self.ra["id"],)).fetchone()[0], stock_before)
+        self.assertIsNone(api.DB.execute("SELECT id FROM plans WHERE device_id=(SELECT id FROM devices WHERE code='ZP-CXUNLI')").fetchone())
+
+    def test_boss_can_create_unlimited_plan(self):
+        # C1 : le principal reste autorisé à créer un forfait illimité.
+        sold = api._create_plan(self.admin, {"deviceCode": "ZP-CXBOS2", "customerName": "Client boss",
+                                            "gigabytes": 0, "days": 30, "network": "Orange"})
+        self.assertEqual(sold["plan"]["quotaBytes"], 0)
+
+    def test_reseller_change_pack_to_unlimited_rejected(self):
+        # C1 : changer un forfait vers illimité est aussi réservé au principal.
+        sold = self.create_plan(self.ra_token, "ZP-CXCHG2", gb=3)
+        plan_id = sold["plan"]["id"]
+        stock_before = api.DB.execute("SELECT stock_bytes FROM accounts WHERE id=?", (self.ra["id"],)).fetchone()[0]
+        for payload in ({"packId": "illimite-30"}, {"gigabytes": 0, "days": 30}):
+            with self.assertRaises(api.ApiError) as caught:
+                api.handle("/v1/reseller/action", "POST",
+                           {"id": plan_id, "action": "change-pack", **payload},
+                           auth_headers(self.ra_token))
+            self.assertEqual(caught.exception.code, "forbidden")
+        row = api.DB.execute("SELECT quota_bytes FROM plans WHERE id=?", (plan_id,)).fetchone()
+        self.assertEqual(int(row["quota_bytes"]), 3 * api.GIB)
+        stock_after = api.DB.execute("SELECT stock_bytes FROM accounts WHERE id=?", (self.ra["id"],)).fetchone()[0]
+        self.assertEqual(stock_after, stock_before)
+
+    def test_boss_change_pack_to_unlimited_allowed(self):
+        # C1 : le principal peut changer un forfait vers illimité.
+        sold = api._create_plan(self.admin, {"deviceCode": "ZP-CXBOS3", "customerName": "Client boss pack",
+                                            "gigabytes": 3, "days": 30, "network": "Orange"})
+        result = api.handle("/v1/reseller/action", "POST",
+                           {"id": sold["plan"]["id"], "action": "change-pack", "packId": "illimite-30"},
+                           auth_headers(self.admin_token))
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["plan"]["quotaBytes"], 0)
+
+    def test_secondary_admin_set_stock_is_debited(self):
+        # C4 : un administrateur secondaire transfère le stock et est débité.
+        admin2 = self._insert_account("admin2", "Admin2-Password-Secure", "admin", stock_gb=100)
+        res2 = self._insert_account("res2", "Res2-Password-Secure", "reseller", stock_gb=5, parent_id=admin2["id"])
+        token2 = self.login("admin2", "Admin2-Password-Secure")
+        result = api.handle("/v1/admin/resellers/action", "POST",
+                           {"id": res2["id"], "action": "set-stock", "gigabytes": 20}, auth_headers(token2))
+        self.assertTrue(result["ok"])
+        res2 = api.DB.execute("SELECT * FROM accounts WHERE id=?", (res2["id"],)).fetchone()
+        admin2 = api.DB.execute("SELECT * FROM accounts WHERE id=?", (admin2["id"],)).fetchone()
+        self.assertEqual(int(res2["stock_bytes"]), 20 * api.GIB)
+        self.assertEqual(int(admin2["stock_bytes"]), 85 * api.GIB)
+        # Transfert refusé si l'administrateur n'a pas assez de stock.
+        api.DB.execute("UPDATE accounts SET stock_bytes=? WHERE id=?", (10 * api.GIB, admin2["id"])); api.DB.commit()
+        with self.assertRaises(api.ApiError) as caught:
+            api.handle("/v1/admin/resellers/action", "POST",
+                      {"id": res2["id"], "action": "set-stock", "gigabytes": 200}, auth_headers(token2))
+        self.assertEqual(caught.exception.code, "insufficient_stock")
+        api.DB.execute("DELETE FROM panel_sessions WHERE account_id IN (?,?)", (res2["id"], admin2["id"])); api.DB.commit()
+        api.DB.execute("DELETE FROM accounts WHERE id=?", (res2["id"],)); api.DB.commit()
+        api.DB.execute("DELETE FROM accounts WHERE id=?", (admin2["id"],)); api.DB.commit()
+
+    def test_set_limit_rejects_zero(self):
+        # C7 : 0 signifie illimité dans le panel ; il est refusé par set-limit.
+        with self.assertRaises(api.ApiError) as caught:
+            api.handle("/v1/admin/resellers/action", "POST",
+                      {"id": self.rb["id"], "action": "set-limit", "gigabytes": 0}, auth_headers(self.admin_token))
+        self.assertEqual(caught.exception.status, 400)
+
+    def test_suspended_account_cannot_reactivate_on_login(self):
+        # C5 : un compte suspendu ne se réactive pas en se reconnectant.
+        api.DB.execute("UPDATE accounts SET active=0 WHERE id=?", (self.rb["id"],)); api.DB.commit()
+        try:
+            with mock.patch.object(api, "_verify_reseller_with_panel", return_value={"role": "reseller"}):
+                with self.assertRaises(api.ApiError) as caught:
+                    self.login("reseller-b", "Reseller-B-Password")
+            self.assertEqual(caught.exception.code, "forbidden")
+        finally:
+            api.DB.execute("UPDATE accounts SET active=1 WHERE id=?", (self.rb["id"],)); api.DB.commit()
+
+    def test_panel_renew_reset_traffic_reserved_to_principal(self):
+        # C2 : resetTraffic dans /v1/panel/client est réservé au principal.
+        original = self.xnet._request
+        calls = []
+        def fake_request(method, path, payload=None):
+            calls.append((method, path, payload))
+            if method == "GET" and path == "/admins":
+                return [{"id": "1", "user": "reseller-a", "role": "reseller", "status": "ACTIVE"}]
+            if method == "GET" and path == "/inbounds":
+                return [{"id": "in1", "clients": [{"id": "c1", "username": "c1", "createdBy": "reseller-a",
+                        "trafficLimitBytes": 10 * api.GIB, "trafficUsedBytes": 1, "status": "active"}]}]
+            if method == "POST" and path.endswith("/renew"):
+                return {"id": "c1"}
+            return []
+        self.xnet._request = fake_request
+        try:
+            with self.assertRaises(api.ApiError) as caught:
+                api.handle("/v1/panel/client", "POST",
+                           {"action": "renew", "id": "c1", "inbound": "in1", "days": 30, "resetTraffic": True},
+                           auth_headers(self.ra_token))
+            self.assertEqual(caught.exception.code, "forbidden")
+            ok = api.handle("/v1/panel/client", "POST",
+                           {"action": "renew", "id": "c1", "inbound": "in1", "days": 30, "resetTraffic": False},
+                           auth_headers(self.ra_token))
+            self.assertTrue(ok["ok"])
+            self.assertTrue(any(m == "POST" and p.endswith("/renew") and payload.get("resetTraffic") is False
+                               for m, p, payload in calls))
+        finally:
+            self.xnet._request = original
 
 
 if __name__ == "__main__":

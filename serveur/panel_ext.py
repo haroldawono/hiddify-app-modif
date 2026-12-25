@@ -147,6 +147,10 @@ def handle(z, route, method, body, headers):
             elif action == "toggle":
                 xnet._request("POST", base + "/toggle-status")
             elif action == "renew":
+                # C2 : resetTraffic est réservé au principal ; un revendeur ne peut
+                # pas remettre à zéro le trafic de son forfait.
+                if bool(body.get("resetTraffic", False)) and not boss:
+                    raise z["ApiError"](403, "forbidden", "La remise à zéro du trafic est réservée au principal.")
                 try:
                     days = int(body.get("days") or 30)
                 except (TypeError, ValueError):
