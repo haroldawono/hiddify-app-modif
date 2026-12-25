@@ -1005,29 +1005,30 @@ def _create_iphone_file(account: sqlite3.Row, body: dict) -> dict:
     except (ValueError, TypeError):
         raise ApiError(400, "bad_request", "Quota et durée invalides.") from None
     customer_name = str(body.get("customerName", "")).strip()
-    reward_name = str(body.get("rewardName") or body.get("planName") or "").strip()
-    creator_message = str(body.get("creatorMessage") or account["username"]).strip()
+    # Le message affiché dans le fichier est automatique : le revendeur ne le
+    # personnalise pas. rewardName/creatorMessage historiques sont ignorés.
+    reward_name = str(body.get("planName") or "").strip()
     recipient_public_key = str(body.get("recipientPublicKey", "")).strip()
-    if not customer_name or not reward_name or not creator_message:
-        raise ApiError(400, "bad_request", "Nom du client, reward et message du créateur obligatoires.")
+    if not customer_name:
+        raise ApiError(400, "bad_request", "Nom du client obligatoire.")
     if not 0 < gigabytes <= 1000 or not 1 <= days <= 3650:
         raise ApiError(400, "bad_request", "Quota autorisé : 0 à 1000 Go; durée autorisée : 1 à 3650 jours.")
     if not re.fullmatch(r"[A-Za-z0-9_-]{44}", recipient_public_key):
         raise ApiError(400, "bad_recipient_key", "La clé publique du client doit être une clé P-256 compressée en base64url.")
     if str(body.get("activationMode", "deferred")) != "deferred":
         raise ApiError(400, "bad_request", "Seule l’activation différée est activée.")
-    display_message = " · ".join((
-        f"Client: {customer_name}",
-        f"Reward: {reward_name}",
-        f"Créateur: {creator_message}",
-        f"Quota: {gigabytes:g} Go",
-        f"Durée: {days} jours après activation",
+    solde = "Illimité" if gigabytes == 0 else f"{gigabytes:g} Go"
+    display_message = "\n".join((
+        "➡️ RÉSEAU : Orange 🍊",
+        f"➡️ USER: {customer_name}",
+        f"➡️ SOLDE: {solde}",
+        f"➡️ EXP: {days} jours après activation",
     ))
     if len(display_message.encode("utf-8")) > 512:
         raise ApiError(400, "bad_request", "Le message d’affichage dépasse la limite de 512 octets.")
 
     fingerprint_body = {
-        "customerName": customer_name, "rewardName": reward_name, "creatorMessage": creator_message,
+        "customerName": customer_name,
         "recipientPublicKey": recipient_public_key, "gigabytes": gigabytes, "days": days,
         "activationMode": "deferred", "planName": str(body.get("planName") or "").strip(),
     }
@@ -1075,14 +1076,14 @@ def _create_iphone_file(account: sqlite3.Row, body: dict) -> dict:
         sealed = _npv_seal(config_text, recipient_public_key, display_message)
         with LOCK:
             audit(account["username"], "iphone_file_created", f"plan:{plan_id}",
-                  detail=f"NPVS v6; {gigabytes:g} Go; {days} jours; client {customer_name}; reward {reward_name}; créateur {creator_message}")
+                  detail=f"NPVS v6; {gigabytes:g} Go; {days} jours; client {customer_name}")
             DB.execute("UPDATE iphone_requests SET status='completed',response_json=?,updated_at=? WHERE account_id=? AND idempotency_key=?",
-                       (json.dumps({**result, **sealed, "platform": "iphone", "deviceCode": result["plan"]["deviceCode"],
+                       (json.dumps({**result, **sealed, "displayMessage": display_message, "platform": "iphone", "deviceCode": result["plan"]["deviceCode"],
                                     "stockBytes": DB.execute("SELECT stock_bytes FROM accounts WHERE id=?", (account["id"],)).fetchone()["stock_bytes"]},
                                    ensure_ascii=False, separators=(",", ":")), iso(now()), account["id"], idempotency_key))
             DB.commit()
         stock = DB.execute("SELECT stock_bytes FROM accounts WHERE id=?", (account["id"],)).fetchone()["stock_bytes"]
-        return {**result, **sealed, "platform": "iphone", "deviceCode": result["plan"]["deviceCode"], "stockBytes": stock}
+        return {**result, **sealed, "displayMessage": display_message, "platform": "iphone", "deviceCode": result["plan"]["deviceCode"], "stockBytes": stock}
     except ApiError as error:
         _compensate_iphone_plan(account, plan_id, error.code)
         with LOCK:

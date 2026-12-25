@@ -298,7 +298,7 @@ class ApiTests(unittest.TestCase):
         try:
             result = api.handle("/v1/reseller/iphone-file", "POST", {
                 "idempotencyKey": "test-iphone-request-0001",
-                "customerName": "Aïcha Test", "rewardName": "Pack Noël", "creatorMessage": "Vendeur test",
+                "customerName": "Aïcha Test",
                 "gigabytes": 4, "days": 45, "recipientPublicKey": "A" * 44, "activationMode": "deferred",
             }, auth_headers(self.ra_token))
         finally:
@@ -308,8 +308,9 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.xnet.config_link_calls[-1][0], row["xnet_client_id"])
         self.assertIn(f"uuid-{row['xnet_client_id']}@", captured["config"])
         self.assertEqual(captured["recipient_key"], "A" * 44)
-        for expected in ("Aïcha Test", "Pack Noël", "Vendeur test", "4 Go", "45 jours"):
-            self.assertIn(expected, captured["message"])
+        expected_message = "➡️ RÉSEAU : Orange 🍊\n➡️ USER: Aïcha Test\n➡️ SOLDE: 4 Go\n➡️ EXP: 45 jours après activation"
+        self.assertEqual(captured["message"], expected_message)
+        self.assertEqual(result["displayMessage"], expected_message)
         self.assertEqual(result["wireVersion"], 6)
         self.assertEqual(result["npvsFile"], "TlBWUwYtZXhhbXBsZQ")
         self.assertNotIn("connectionProfile", result)
@@ -325,7 +326,7 @@ class ApiTests(unittest.TestCase):
         plans_before_repeat = api.DB.execute("SELECT COUNT(*) FROM plans WHERE platform='iphone'").fetchone()[0]
         repeated = api.handle("/v1/reseller/iphone-file", "POST", {
             "idempotencyKey": "test-iphone-request-0001",
-            "customerName": "Aïcha Test", "rewardName": "Pack Noël", "creatorMessage": "Vendeur test",
+            "customerName": "Aïcha Test",
             "gigabytes": 4, "days": 45, "recipientPublicKey": "A" * 44, "activationMode": "deferred",
         }, auth_headers(self.ra_token))
         self.assertEqual(repeated, result)
@@ -333,7 +334,7 @@ class ApiTests(unittest.TestCase):
         with self.assertRaises(api.ApiError) as conflict:
             api.handle("/v1/reseller/iphone-file", "POST", {
                 "idempotencyKey": "test-iphone-request-0001", "customerName": "Autre client",
-                "rewardName": "Pack Noël", "creatorMessage": "Vendeur test", "gigabytes": 4,
+                "gigabytes": 4,
                 "days": 45, "recipientPublicKey": "A" * 44,
             }, auth_headers(self.ra_token))
         self.assertEqual(conflict.exception.code, "idempotency_conflict")
@@ -350,7 +351,7 @@ class ApiTests(unittest.TestCase):
             with self.assertRaises(api.ApiError):
                 api.handle("/v1/reseller/iphone-file", "POST", {
                     "idempotencyKey": "test-iphone-failure-0001",
-                    "customerName": "Client échec", "rewardName": "Pack test", "creatorMessage": "Créateur",
+                    "customerName": "Client échec",
                     "gigabytes": 3, "days": 30, "recipientPublicKey": "B" * 44,
                 }, auth_headers(self.ra_token))
         finally:
