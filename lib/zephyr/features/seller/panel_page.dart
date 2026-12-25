@@ -1,14 +1,15 @@
+import 'package:hiddify/zephyr/core/zephyr_responsive.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/data/activation_service_providers.dart';
 import 'package:hiddify/zephyr/data/zephyr_api_client.dart';
+import 'package:hiddify/zephyr/features/seller/seller_page.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 typedef Row_ = Map<String, dynamic>;
 
-String _go(Object? v) => '${(((v as num?) ?? 0) / 1073741824).toStringAsFixed(2)} Go';
-
-/// Revendeurs et clients du panel. [reseller] non nul : fiche d'un revendeur.
+/// Revendeurs et clients côté panel VPN (X-Net), via l'API Zéphyr.
+/// [reseller] non nul : fiche des clients d'un revendeur (super admin uniquement).
 class PanelPage extends ConsumerStatefulWidget {
   const PanelPage({super.key, required this.token, this.reseller});
   final String token;
@@ -21,6 +22,7 @@ class PanelPage extends ConsumerStatefulWidget {
 class _PanelPageState extends ConsumerState<PanelPage> {
   Row_? _data;
   String? _error;
+  bool _busy = false;
 
   @override
   void initState() {
@@ -28,43 +30,72 @@ class _PanelPageState extends ConsumerState<PanelPage> {
     _load();
   }
 
+  void _say(String text) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(sellerFixText(text))));
+  }
+
   Future<void> _load() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
       final d = await ref.read(zephyrApiClientProvider).get('/v1/panel/data', bearer: widget.token);
-      if (mounted)
-        setState(() {
-          _data = d;
-          _error = null;
-        });
-    } catch (e) {
-      if (mounted) setState(() => _error = e is ZephyrApiException ? e.message : '$e');
+      if (mounted) setState(() => _data = d);
+    } on ZephyrApiException catch (e) {
+      if (mounted) {
+        setState(() => _error = e.isAuthError ? 'Votre session a expiré. Retournez à l’espace vendeur et reconnectez-vous.' : e.message);
+      }
+    } on ZephyrNetworkException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Réponse inattendue du serveur. Réessayez dans un instant.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _send(String path, Row_ body) async {
+  Future<void> _send(String path, Row_ body, String done) async {
+    if (_busy) return;
+    setState(() => _busy = true);
     try {
       await ref.read(zephyrApiClientProvider).post(path, bearer: widget.token, body: body);
+      _say(done);
       await _load();
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e is ZephyrApiException ? e.message : '$e')));
+    } on ZephyrApiException catch (e) {
+      _say(e.isAuthError ? 'Votre session a expiré. Reconnectez-vous puis réessayez.' : e.message);
+    } on ZephyrNetworkException catch (e) {
+      _say(e.message);
+    } catch (_) {
+      _say('Réponse inattendue du serveur. Réessayez dans un instant.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
-  /// Confirmation, avec saisie des Go si [askGo].
-  Future<String?> _ask(String title, {bool askGo = false}) {
+  /// Confirmation, avec saisie des Go si [askGo]. Renvoie null si annulé.
+  Future<String?> _ask(String title, {String? message, bool askGo = false}) {
     final input = TextEditingController();
     return showDialog<String>(
       context: context,
       builder: (d) => AlertDialog(
         title: Text(title),
-        content: askGo
-            ? TextField(
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (message != null) Text(message),
+            if (askGo) ...[
+              if (message != null) const SizedBox(height: 12),
+              TextField(
                 controller: input,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Nouvelle limite en Go'),
-              )
-            : null,
+                decoration: const InputDecoration(labelText: 'Nouvelle valeur en Go'),
+              ),
+            ],
+          ],
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d), child: const Text('Annuler')),
           FilledButton(onPressed: () => Navigator.pop(d, input.text.trim()), child: const Text('Confirmer')),
@@ -75,17 +106,33 @@ class _PanelPageState extends ConsumerState<PanelPage> {
 
   Future<void> _act(String path, Row_ target, String action, String label) async {
     final needsGo = action == 'limit' || action == 'quota';
-    final answer = await _ask('$label : ${target['name']} ?', askGo: needsGo);
+    final name = '${target['name'] ?? 'cet élément'}';
+    final messages = <String, String>{
+      'limit': 'Nouvelle limite totale pour $name (en Go). Le stock déjà vendu reste inchangé.',
+      'quota': 'Nouveau quota pour le client $name (en Go).',
+      'toggle': 'L’accès de $name sera suspendu ou réactivé côté panel VPN.',
+      'renew': 'L’accès de $name sera prolongé de 30 jours, sans réinitialiser sa consommation.',
+      'delete': 'Supprimer définitivement $name du panel VPN ? Cette action est irréversible.',
+    };
+    final answer = await _ask('$label : $name ?', message: messages[action], askGo: needsGo);
     if (answer == null) return;
+    if (needsGo) {
+      final gb = double.tryParse(answer.replaceAll(',', '.'));
+      if (gb == null || gb <= 0) {
+        _say('Indiquez un nombre de Go supérieur à 0.');
+        return;
+      }
+    }
     await _send(path, {
       'id': target['id'],
       'inbound': target['inbound'],
       'action': action,
       if (needsGo) 'gigabytes': answer.replaceAll(',', '.'),
-    });
+    }, '$label appliqué à $name.');
   }
 
   Widget _menu(String path, Row_ target, Map<String, String> actions) => PopupMenuButton<String>(
+    enabled: !_busy,
     onSelected: (a) => _act(path, target, a, actions[a]!),
     itemBuilder: (_) => [for (final a in actions.entries) PopupMenuItem(value: a.key, child: Text(a.value))],
   );
@@ -100,24 +147,43 @@ class _PanelPageState extends ConsumerState<PanelPage> {
   }) {
     final total = (r[limitKey] as num?) ?? 0;
     final used = (r['used'] as num?) ?? 0;
-    return Card(
-      color: ZColors.bg1,
+    return sellerPanel(
       child: ListTile(
-        onTap: onTap,
-        title: Text(title),
+        onTap: _busy ? null : onTap,
+        title: Text(sellerFixText(title)),
         trailing: trailing,
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 6),
-            LinearProgressIndicator(value: total > 0 ? (used / total).clamp(0, 1).toDouble() : 0, minHeight: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: total > 0 ? (used / total).clamp(0, 1).toDouble() : 0,
+                minHeight: 6,
+                backgroundColor: ZColors.bg2,
+                color: ZColors.accent2,
+              ),
+            ),
             const SizedBox(height: 6),
-            Text('${_go(used)} sur ${total > 0 ? _go(total) : 'illimité'} · $detail'),
+            Text('${sellerGo(used)} sur ${total > 0 ? sellerGo(total) : 'illimité'} · $detail'),
           ],
         ),
       ),
     );
   }
+
+  Widget _sectionTitle(String text) => Padding(
+    padding: const EdgeInsets.only(top: 20, bottom: 4),
+    child: Text(text, style: Theme.of(context).textTheme.titleLarge),
+  );
+
+  Widget _emptyBox(String text) => sellerPanel(
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: Text(text, textAlign: TextAlign.center, style: const TextStyle(color: ZColors.textSecondary)),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -129,58 +195,104 @@ class _PanelPageState extends ConsumerState<PanelPage> {
         .toList();
     return Scaffold(
       backgroundColor: ZColors.bg0,
-      appBar: AppBar(title: Text(widget.reseller ?? (boss ? 'Gestion des revendeurs' : 'Mes clients'))),
-      body: data == null
-          ? Center(child: _error == null ? const CircularProgressIndicator() : Text(_error!))
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                padding: const EdgeInsets.all(12),
-                children: [
-                  if (widget.reseller == null && boss) ...[
-                    Text('Revendeurs (${resellers.length})', style: Theme.of(context).textTheme.titleLarge),
-                    for (final r in resellers)
-                      _card(
-                        r,
-                        title: '${r['name']}${r['active'] == true ? '' : ' (inactif)'}',
-                        limitKey: 'limit',
-                        detail: '${r['clients']} client(s)',
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => PanelPage(token: widget.token, reseller: '${r['name']}'),
+      appBar: AppBar(
+        title: Text(widget.reseller ?? (boss ? 'Gestion des revendeurs' : 'Mes clients')),
+        actions: [
+          IconButton(tooltip: 'Actualiser', icon: const Icon(Icons.refresh), onPressed: _busy ? null : _load),
+        ],
+      ),
+      body: Column(
+        children: [
+          if (_busy) const LinearProgressIndicator(),
+          Expanded(
+            child: data == null
+                ? Center(
+                    child: _error == null
+                        ? const CircularProgressIndicator()
+                        : Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.cloud_off_outlined, size: 48, color: ZColors.accent2),
+                                const SizedBox(height: 16),
+                                Text(_error!, textAlign: TextAlign.center),
+                                const SizedBox(height: 16),
+                                FilledButton(onPressed: _busy ? null : _load, child: const Text('Réessayer')),
+                              ],
+                            ),
                           ),
+                  )
+                : RefreshIndicator(
+                    onRefresh: _load,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: ZephyrResponsive.maxContentWidth),
+                        child: ListView(
+                          padding: EdgeInsets.fromLTRB(
+                            ZephyrResponsive.horizontalPadding(context),
+                            8,
+                            ZephyrResponsive.horizontalPadding(context),
+                            32,
+                          ),
+                          children: [
+                            if (widget.reseller == null && boss) ...[
+                              _sectionTitle('Revendeurs (${resellers.length})'),
+                              if (resellers.isEmpty) _emptyBox('Aucun revendeur sur le panel VPN pour le moment.'),
+                              for (final r in resellers)
+                                _card(
+                                  r,
+                                  title: '${r['name']}${r['active'] == true ? '' : ' (inactif)'}',
+                                  limitKey: 'limit',
+                                  detail: '${r['clients']} client(s)',
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => PanelPage(token: widget.token, reseller: '${r['name']}'),
+                                    ),
+                                  ),
+                                  trailing: _menu('/v1/panel/reseller', r, const {
+                                    'limit': 'Modifier la limite totale',
+                                    'delete': 'Supprimer le revendeur',
+                                  }),
+                                ),
+                            ],
+                            _sectionTitle('Clients (${clients.length})'),
+                            if (clients.isEmpty)
+                              _emptyBox(
+                                widget.reseller == null
+                                    ? 'Aucun client rattaché pour le moment.'
+                                    : 'Aucun client pour ${widget.reseller}.',
+                              ),
+                            for (final c in clients)
+                              _card(
+                                c,
+                                title: '${c['name']}',
+                                limitKey: 'quota',
+                                detail:
+                                    '${sellerFixText(c['status'])} · expire ${'${c['expires'] ?? 'jamais'}'.split('T').first}'
+                                    '${boss && '${c['owner']}'.isNotEmpty ? ' · revendeur : ${c['owner']}' : ''}',
+                                trailing: _menu('/v1/panel/client', c, {
+                                  if (boss) 'quota': 'Modifier le quota',
+                                  'toggle': 'Suspendre ou réactiver',
+                                  'renew': 'Renouveler 30 jours',
+                                  'delete': 'Supprimer',
+                                }),
+                              ),
+                            const SizedBox(height: 16),
+                            const Text(
+                              'Données synchronisées depuis le panel VPN (X-Net). '
+                              'Un quota illimité signifie qu’aucune limite n’est définie côté panel.',
+                              style: TextStyle(color: ZColors.textSecondary),
+                            ),
+                          ],
                         ),
-                        trailing: _menu('/v1/panel/reseller', r, const {
-                          'limit': 'Augmenter ou diminuer la limite',
-                          'delete': 'Supprimer le revendeur',
-                        }),
                       ),
-                    const SizedBox(height: 16),
-                  ],
-                  Text('Clients (${clients.length})', style: Theme.of(context).textTheme.titleLarge),
-                  for (final c in clients)
-                    _card(
-                      c,
-                      title: '${c['name']}',
-                      limitKey: 'quota',
-                      detail:
-                          '${c['status']} · expire ${'${c['expires'] ?? 'jamais'}'.split('T').first}'
-                          '${boss && '${c['owner']}'.isNotEmpty ? ' · ${c['owner']}' : ''}',
-                      trailing: _menu('/v1/panel/client', c, {
-                        if (boss) 'quota': 'Modifier le quota',
-                        'toggle': 'Suspendre ou réactiver',
-                        'renew': 'Renouveler 30 jours',
-                        'delete': 'Supprimer',
-                      }),
                     ),
-                  if (boss && (data['clientFields'] as List).isNotEmpty)
-                    Text(
-                      'Champs : ${(data['clientFields'] as List).join(', ')}',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                ],
-              ),
-            ),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }

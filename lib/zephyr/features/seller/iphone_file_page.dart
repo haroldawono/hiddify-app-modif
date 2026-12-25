@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -9,14 +10,34 @@ import 'package:hiddify/zephyr/core/zephyr_responsive.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/data/activation_service_providers.dart';
 import 'package:hiddify/zephyr/data/iphone_file_service.dart';
+import 'package:hiddify/zephyr/data/npvs_recipient_writer.dart';
 import 'package:hiddify/zephyr/data/zephyr_api_client.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Génération d'un NPVS v6 à clé destinataire par l'API Zéphyr.
-/// La clé NPV Tunnel Creator reste exclusivement sur le serveur.
+/// Chemin de génération choisi par le vendeur.
+enum _GenerationMode {
+  /// Serveur Zéphyr : crée le forfait X-Net réel et demande le scellage NPVS v6
+  /// au service Creator NPV Tunnel (clé détenue uniquement par le serveur).
+  server,
+
+  /// Téléphone : writer NPVS v5 local. Aucun forfait n'est créé côté serveur ;
+  /// l'import dans NPV Tunnel sur iPhone reste à valider sur un appareil réel.
+  local,
+}
+
+/// Génération d'un fichier iPhone verrouillé pour un client.
+///
+/// Deux chemins explicites :
+/// - « Via le serveur Zéphyr » (v6) : crée le forfait iPhone côté X-Net et
+///   renvoie clé d'activation + code appareil. Indisponible tant que la clé
+///   Creator NPVS n'est pas configurée sur le VPS (erreur 503 expliquée).
+/// - « Sur ce téléphone » (v5 local) : produit un fichier verrouillé par la clé
+///   publique du client à partir du JSON de configuration importé. Aucun
+///   forfait n'est débité ; le vendeur doit créer le forfait Android du client
+///   séparément. L'import iOS n'a pas encore été confirmé sur un iPhone réel.
 class IphoneFilePage extends ConsumerStatefulWidget {
   const IphoneFilePage({super.key, required this.token, this.creatorName = '', this.clientName = ''});
 
@@ -36,6 +57,10 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
   final _duration = TextEditingController(text: '30');
   final _publicKey = TextEditingController();
 
+  _GenerationMode _mode = _GenerationMode.server;
+  Map<String, Object?>? _document;
+  String? _documentName;
+
   Uint8List? _generated;
   String? _generatedName;
   String? _activationKey;
@@ -44,6 +69,7 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
   String? _generatedClient;
   double? _generatedQuota;
   int? _generatedDays;
+  bool _generatedIsLocal = false;
   bool _busy = false;
 
   bool get _hasWhatsApp => ZephyrConfig.supportWhatsApp.isNotEmpty;
@@ -84,6 +110,7 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
       _generatedClient = null;
       _generatedQuota = null;
       _generatedDays = null;
+      _generatedIsLocal = false;
     });
   }
 
@@ -93,7 +120,7 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
     try {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (_) {
-      // Le lien d'assistance est facultatif; son indisponibilité ne bloque pas la vente.
+      _say('Impossible d’ouvrir WhatsApp sur ce téléphone.');
     }
   }
 
@@ -108,8 +135,59 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
     return 'zephyr-${cleaned.isEmpty ? 'client-iphone' : cleaned}.npvs';
   }
 
-  Future<void> _generate() async {
+  Future<void> _importDocument() async {
     if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final picked = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['json']);
+      final file = picked.firstOrNull;
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      final decoded = jsonDecode(utf8.decode(bytes));
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException('bad shape');
+      }
+      final configs = decoded['configs'];
+      if (configs is! List || configs.isEmpty || configs.any((c) => c is! Map)) {
+        throw const FormatException('bad configs');
+      }
+      if (!mounted) return;
+      setState(() {
+        _document = decoded.cast<String, Object?>();
+        _documentName = file.name;
+      });
+      _say('Configuration importée : ${file.name}');
+    } on FormatException {
+      _say('Fichier illisible : importez un JSON de configuration valide (avec une liste « configs »).');
+    } catch (_) {
+      _say('Import impossible pour le moment. Vérifiez le fichier puis réessayez.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _serverErrorText(ZephyrApiException e) {
+    switch (e.code) {
+      case 'creator_unavailable':
+        return 'La génération via le serveur n’est pas encore active : la clé du service de création iPhone '
+            'n’est pas configurée sur le VPS. Aucun forfait n’a été créé ni débité. '
+            'Vous pouvez utiliser « Sur ce téléphone », ou prévenir l’administrateur.';
+      case 'creator_quota':
+        return 'Le service de création iPhone a atteint sa limite pour le moment. Réessayez plus tard ou utilisez « Sur ce téléphone ».';
+      case 'creator_auth':
+        return 'Le service de création iPhone doit être vérifié par l’administrateur. Aucun forfait n’a été débité.';
+      case 'insufficient_stock':
+        return 'Stock de Go insuffisant pour ce forfait. Réduisez le quota ou demandez du stock à l’administrateur.';
+      case 'request_in_progress':
+        return 'Une génération identique est déjà en cours ou à vérifier. Consultez l’audit avant de réessayer.';
+      case 'idempotency_conflict':
+        return 'Cette demande a déjà été envoyée avec des informations différentes. Modifiez un champ puis réessayez.';
+      default:
+        return e.message;
+    }
+  }
+
+  Future<void> _generateServer() async {
     final texts = ref.read(translationsProvider).requireValue.pages.zephyrIphoneFile;
     final client = _clientName.text.trim();
     if (client.isEmpty) {
@@ -121,8 +199,12 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
       _say(texts.missingPublicKey);
       return;
     }
-    final quotaText = _quota.text.trim().replaceAll(',', '.');
-    final quota = double.tryParse(quotaText);
+    if (!RegExp(r'^[A-Za-z0-9_-]{44}$').hasMatch(publicKey)) {
+      _say('Clé publique invalide : elle doit venir de l’application iPhone du client (44 caractères). '
+          'Demandez-la au client ou via WhatsApp.');
+      return;
+    }
+    final quota = double.tryParse(_quota.text.trim().replaceAll(',', '.'));
     if (quota == null || !quota.isFinite || quota <= 0 || quota > 1000) {
       _say(texts.invalidQuota);
       return;
@@ -159,10 +241,11 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
         _generatedClient = client;
         _generatedQuota = quota;
         _generatedDays = days;
+        _generatedIsLocal = false;
       });
       _say(texts.generatedFor(client: client));
     } on ZephyrApiException catch (e) {
-      _say(e.message);
+      _say(_serverErrorText(e));
     } on ZephyrNetworkException catch (e) {
       _say(e.message);
     } on FormatException {
@@ -174,20 +257,82 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
     }
   }
 
+  Future<void> _generateLocal() async {
+    final document = _document;
+    if (document == null) {
+      _say('Importez d’abord le fichier JSON de configuration du client (bouton ci-dessus).');
+      return;
+    }
+    final key = _publicKey.text.trim();
+    if (key.isEmpty) {
+      _say('Collez la clé publique fournie par le client iPhone.');
+      return;
+    }
+    final quotaText = _quota.text.trim().replaceAll(',', '.');
+    num? quotaGb;
+    if (quotaText.isNotEmpty) {
+      quotaGb = num.tryParse(quotaText);
+      if (quotaGb == null || !quotaGb.isFinite || quotaGb < 0) {
+        _say('Quota invalide : indiquez un nombre de Go positif, ou laissez le champ vide.');
+        return;
+      }
+    }
+    final client = _clientName.text.trim();
+    setState(() => _busy = true);
+    try {
+      final bytes = NpvsRecipientWriter().write(
+        document: document,
+        recipientPublicKey: key,
+        issuedAt: DateTime.now().toUtc(),
+        clientName: client.isEmpty ? null : client,
+        creatorName: _creatorMessage.text.trim().isEmpty ? null : _creatorMessage.text.trim(),
+        quotaGb: quotaGb,
+      );
+      if (!mounted) return;
+      setState(() {
+        _generated = bytes;
+        _generatedName = _fileName(client.isEmpty ? 'client-iphone' : client);
+        _activationKey = null;
+        _deviceCode = null;
+        _activationUrl = null;
+        _generatedClient = client;
+        _generatedQuota = quotaGb?.toDouble();
+        _generatedDays = null;
+        _generatedIsLocal = true;
+      });
+      _say(client.isEmpty ? 'Fichier généré sur ce téléphone.' : 'Fichier généré pour $client.');
+    } on Object catch (e) {
+      final detail = e is ArgumentError ? '${e.message ?? ''}'.trim() : '';
+      _say(
+        detail.isEmpty
+            ? 'La génération a échoué. Vérifiez la clé publique et le fichier importé.'
+            : 'Génération refusée : $detail',
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _generate() => _mode == _GenerationMode.server ? _generateServer() : _generateLocal();
+
   String _activationMessage() {
-    final key = _activationKey ?? '';
-    final code = _deviceCode ?? '';
     final name = _generatedClient ?? _clientName.text.trim();
     final quota = _generatedQuota;
     final days = _generatedDays;
-    return <String>[
-      'Zéphyr — accès iPhone pour $name',
-      if (_activationUrl != null) 'Activation : $_activationUrl',
-      'Clé : $key',
-      'Code appareil : $code',
-      if (quota != null && days != null) 'Forfait : $quota Go · $days jours',
-      'L’accès démarre lorsque le client active sa clé.',
-    ].join('\n');
+    final lines = <String>['Zéphyr — accès iPhone pour $name'];
+    if (!_generatedIsLocal) {
+      if (_activationUrl != null) lines.add('Activation : $_activationUrl');
+      lines.add('Clé : ${_activationKey ?? ''}');
+      lines.add('Code appareil : ${_deviceCode ?? ''}');
+      if (quota != null && days != null) {
+        lines.add('Forfait : ${quota.toStringAsFixed(quota.truncateToDouble() == quota ? 0 : 2)} Go · $days jours');
+      }
+      lines.add('L’accès démarre lorsque le client active sa clé.');
+    } else {
+      lines.add('Fichier NPVS joint, verrouillé pour votre iPhone.');
+      lines.add('Créez d’abord votre forfait Zéphyr avec votre vendeur, puis importez ce fichier dans NPV Tunnel.');
+    }
+    return lines.join('\n');
   }
 
   Future<void> _shareGenerated() async {
@@ -205,9 +350,11 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
         subject: name,
         text: _activationMessage(),
       );
-      if (!shared) _say(ref.read(translationsProvider).requireValue.pages.zephyrIphoneFile.shareFailure);
+      if (!shared && mounted) {
+        _say(ref.read(translationsProvider).requireValue.pages.zephyrIphoneFile.shareFailure);
+      }
     } catch (_) {
-      _say(ref.read(translationsProvider).requireValue.pages.zephyrIphoneFile.shareUnavailable);
+      if (mounted) _say(ref.read(translationsProvider).requireValue.pages.zephyrIphoneFile.shareUnavailable);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -224,7 +371,7 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
         _say(ref.read(translationsProvider).requireValue.pages.zephyrIphoneFile.saved);
       }
     } catch (_) {
-      _say(ref.read(translationsProvider).requireValue.pages.zephyrIphoneFile.saveFailure);
+      if (mounted) _say(ref.read(translationsProvider).requireValue.pages.zephyrIphoneFile.saveFailure);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -254,9 +401,27 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
     ),
   );
 
+  Widget _infoBox(String text, {IconData icon = Icons.info_outline}) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: ZColors.bg1,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: ZColors.accent.withValues(alpha: 0.25)),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: ZColors.accent2),
+        const SizedBox(width: 12),
+        Expanded(child: Text(text, style: const TextStyle(color: ZColors.textSecondary))),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final texts = ref.watch(translationsProvider).requireValue.pages.zephyrIphoneFile;
+    final isServer = _mode == _GenerationMode.server;
     return Scaffold(
       appBar: AppBar(title: Text(texts.title)),
       body: Align(
@@ -271,33 +436,66 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
               32,
             ),
             children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: ZColors.bg1,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: ZColors.accent.withValues(alpha: 0.25)),
-                ),
-                child: Text(texts.intro, style: const TextStyle(color: ZColors.textSecondary)),
+              _infoBox(
+                isServer
+                    ? 'Le serveur Zéphyr crée le forfait iPhone du client (quota X-Net, durée différée) et un fichier '
+                          'NPVS v6 verrouillé pour sa clé publique. Donnez ensuite la clé d’activation et le code appareil au client.'
+                    : 'Ce téléphone crée un fichier NPVS verrouillé pour la clé du client, à partir de son JSON de configuration. '
+                          'Aucun forfait n’est créé ni débité ici : créez le forfait du client dans l’espace vendeur, puis partagez le fichier.',
+              ),
+              const SizedBox(height: 16),
+              SegmentedButton<_GenerationMode>(
+                segments: const [
+                  ButtonSegment(value: _GenerationMode.server, label: Text('Via le serveur Zéphyr'), icon: Icon(Icons.cloud_outlined)),
+                  ButtonSegment(value: _GenerationMode.local, label: Text('Sur ce téléphone'), icon: Icon(Icons.phone_android)),
+                ],
+                selected: {_mode},
+                onSelectionChanged: _busy
+                    ? null
+                    : (selection) {
+                        setState(() {
+                          _mode = selection.first;
+                          _discardGenerated();
+                        });
+                      },
               ),
               const SizedBox(height: 16),
               _field(_clientName, texts.clientName),
-              _field(_rewardName, texts.rewardName, hint: texts.rewardNameHint),
-              _field(_creatorMessage, texts.creatorMessage, hint: texts.creatorMessageHint),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: _field(
-                      _quota,
-                      texts.quota,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              if (isServer) ...[
+                _field(_rewardName, texts.rewardName, hint: texts.rewardNameHint),
+                _field(_creatorMessage, texts.creatorMessage, hint: texts.creatorMessageHint),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _field(
+                        _quota,
+                        texts.quota,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      ),
                     ),
+                    const SizedBox(width: 12),
+                    Expanded(child: _field(_duration, texts.duration, keyboardType: TextInputType.number)),
+                  ],
+                ),
+              ] else ...[
+                _field(_creatorMessage, texts.creatorMessage, hint: texts.creatorMessageHint),
+                _field(
+                  _quota,
+                  'Quota affiché dans le fichier (Go, optionnel)',
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _importDocument,
+                  icon: const Icon(Icons.upload_file_outlined),
+                  label: Text(
+                    _documentName == null
+                        ? 'Importer le JSON de configuration du client'
+                        : 'Configuration : $_documentName — changer',
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(child: _field(_duration, texts.duration, keyboardType: TextInputType.number)),
-                ],
-              ),
+                ),
+                const SizedBox(height: 12),
+              ],
               _field(_publicKey, texts.publicKey, hint: texts.publicKeyHint, maxLines: 3),
               if (_hasWhatsApp)
                 Align(
@@ -328,30 +526,48 @@ class _IphoneFilePageState extends ConsumerState<IphoneFilePage> {
                   decoration: BoxDecoration(
                     color: ZColors.bg1,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: ZColors.accent.withValues(alpha: 0.4)),
+                    border: Border.all(color: _generatedIsLocal ? ZColors.warning.withValues(alpha: 0.5) : ZColors.accent.withValues(alpha: 0.4)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.verified_outlined, color: ZColors.accent2),
+                          Icon(
+                            _generatedIsLocal ? Icons.warning_amber_outlined : Icons.verified_outlined,
+                            color: _generatedIsLocal ? ZColors.warning : ZColors.accent2,
+                          ),
                           const SizedBox(width: 8),
-                          Expanded(child: Text(texts.fileReady(name: _generatedName ?? ''))),
+                          Expanded(
+                            child: Text(
+                              _generatedIsLocal
+                                  ? 'Fichier local prêt : ${_generatedName ?? ''}'
+                                  : texts.fileReady(name: _generatedName ?? ''),
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 8),
-                      Text(texts.quotaNote, style: const TextStyle(color: ZColors.textSecondary)),
-                      const SizedBox(height: 12),
-                      Text(texts.activationKey),
-                      SelectableText(
-                        _activationKey ?? '',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                        textScaler: TextScaler.linear(0.85),
+                      Text(
+                        _generatedIsLocal
+                            ? 'Fichier NPVS v5 créé sur ce téléphone, verrouillé pour la clé du client. '
+                                  'Son import dans NPV Tunnel sur iPhone n’a pas encore été confirmé sur un appareil réel : '
+                                  'testez-le avec le client avant de le présenter comme prêt. Créez aussi le forfait Zéphyr du client.'
+                            : texts.quotaNote,
+                        style: const TextStyle(color: ZColors.textSecondary),
                       ),
-                      const SizedBox(height: 8),
-                      Text(texts.deviceCode),
-                      SelectableText(_deviceCode ?? '', textScaler: TextScaler.linear(0.85)),
+                      if (!_generatedIsLocal) ...[
+                        const SizedBox(height: 12),
+                        Text(texts.activationKey),
+                        SelectableText(
+                          _activationKey ?? '',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                          textScaler: const TextScaler.linear(0.85),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(texts.deviceCode),
+                        SelectableText(_deviceCode ?? '', textScaler: const TextScaler.linear(0.85)),
+                      ],
                       const SizedBox(height: 12),
                       Wrap(
                         spacing: 8,
