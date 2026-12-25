@@ -13,6 +13,7 @@ import 'package:hiddify/zephyr/features/settings/legal_pages.dart';
 
 import 'package:hiddify/zephyr/features/account/account_page.dart';
 import 'package:hiddify/zephyr/features/account/devices_page.dart';
+import 'package:hiddify/zephyr/features/account/profiles_page.dart';
 import 'package:hiddify/zephyr/features/support/connection_journal_page.dart';
 import 'package:hiddify/zephyr/features/support/support_page.dart';
 import 'package:hiddify/zephyr/features/support/tools_pages.dart';
@@ -80,6 +81,7 @@ class ZephyrRouter {
     GoRoute(path: '/settings', builder: (context, state) => const SettingsPage()),
     GoRoute(path: '/account', builder: (context, state) => const AccountPage()),
     GoRoute(path: '/account/devices', builder: (context, state) => const DevicesPage()),
+    GoRoute(path: '/account/profiles', builder: (context, state) => const ProfilesPage()),
     GoRoute(path: '/support', builder: (context, state) => const SupportPage()),
     GoRoute(path: '/support/diagnostic', builder: (context, state) => const DiagnosticPage()),
     GoRoute(path: '/support/usage', builder: (context, state) => const UsagePage()),

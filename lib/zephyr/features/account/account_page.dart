@@ -56,6 +56,13 @@ class AccountPage extends ConsumerWidget {
             navTile(Icons.devices_outlined, 'Mes appareils', () => context.push('/account/devices')),
           ],
         ),
+        const SizedBox(height: 20),
+        Section(
+          title: 'Forfaits',
+          children: [
+            navTile(Icons.account_balance_wallet_outlined, 'Mes forfaits', () => context.push('/account/profiles')),
+          ],
+        ),
         const SizedBox(height: 24),
         ZPrimaryButton(
           label: 'Changer de clé',

@@ -98,6 +98,35 @@ class RealLicenseService implements LicenseService {
     }
   }
 
+  @override
+  Future<LicenseSession> selectPlan(String planId) async {
+    final ticket = _ticket;
+    if (ticket == null) {
+      throw const ActivationException(ActivationError.server);
+    }
+    final parsedId = int.tryParse(planId);
+    if (parsedId == null) {
+      throw const ActivationException(ActivationError.invalidKey);
+    }
+    try {
+      final json = await _client.post('/v1/plans/select', bearer: ticket, body: {'planId': parsedId});
+      final session = _sessionFromJson(json);
+      // Le serveur a supprimé l'ancien ticket et en a émis un nouveau :
+      // sans cette rotation, le prochain refresh partirait avec un ticket mort.
+      _ticket = session.ticket;
+      final link = json['connectionProfile'];
+      if (link is String && link.isNotEmpty) await onProfile(link);
+      return session;
+    } on ZephyrApiException catch (e) {
+      // 409 plan_unavailable / quota_exhausted, 404 not_found : le serveur
+      // n'a rien changé (l'ancien forfait reste sélectionné côté X-Net).
+      // On remonte une erreur honnête sans toucher au ticket courant.
+      throw ActivationException(_activationErrorFromApiCode(e.code));
+    } on ZephyrNetworkException {
+      throw const ActivationException(ActivationError.network);
+    }
+  }
+
   /// Interroge /v1/device/status : à utiliser depuis l'écran de bienvenue
   /// (prompt B) pour savoir si un vendeur a déjà créé un forfait pour ce
   /// code appareil, SANS consommer de clé d'activation.

@@ -155,5 +155,13 @@ class MockLicenseService implements LicenseService {
   Future<LicenseSession?> refresh() async => null;
 
   @override
+  Future<LicenseSession> selectPlan(String planId) async {
+    await Future<void>.delayed(latency);
+    // Le mock ne connaît qu'un seul forfait par session : sélectionner un
+    // autre id est une erreur explicite plutôt qu'un succès simulé.
+    throw const ActivationException(ActivationError.invalidKey);
+  }
+
+  @override
   Future<void> signOut() async {}
 }
