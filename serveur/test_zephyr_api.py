@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -20,6 +21,7 @@ os.environ["PANEL_ADMIN_PASSWORD"] = "local-only-test-password"
 os.environ["INBOUND_ID"] = "in-test"
 os.environ["NPV_CREATOR_API_KEY"] = "test-only-not-a-real-credential"
 os.environ["PUBLIC_HOST"] = "vpn.example.test"
+os.environ["ZEPHYR_OWNER"] = "admin"
 spec = importlib.util.spec_from_file_location("zephyr_api_tested", ROOT / "zephyr_api.py")
 api = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(api)
@@ -32,10 +34,12 @@ class FakeXnet:
         self.kicks = []
         self.calls = []
         self.config_link_calls = []
+        self.counter = 0
         self.fail = False
     def create_client(self, username, quota_bytes):
         if self.fail: raise api.XnetUnavailable("offline")
-        cid = f"c{len(self.clients)+1}"
+        self.counter += 1
+        cid = f"c{self.counter}"
         value = {"id": cid, "username": username, "uuid": f"uuid-{cid}", "status": "disabled", "trafficLimitBytes": quota_bytes, "trafficUsedBytes": 0, "activeSessions": 0}
         self.clients[cid] = value
         self.calls.append(("create", cid, value["status"]))
@@ -56,6 +60,7 @@ class FakeXnet:
         c = self.clients[client_id]
         return {"usedBytes": c["trafficUsedBytes"], "activeSessions": c["activeSessions"], "devices": []}
     def kick(self, client_id): self.kicks.append(client_id)
+    def _request(self, method, path, payload=None): return []
 
 
 def auth_headers(token): return {"Authorization": f"Bearer {token}"}
@@ -143,15 +148,14 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(next(p["status"] for p in status["plans"] if p["id"] == sold["plan"]["id"]), "active")
         self.assertEqual(api.handle("/v1/me", "GET", {}, auth_headers(self.ra_token))["username"], "reseller-a")
 
-    def test_iphone_activation_and_panel_document_route(self):
+    def test_iphone_activation_route_and_unbundled_panel_asset(self):
         sold = self.create_plan(self.ra_token, "ZP-IPH246")
         result = api.handle("/v1/iphone", "POST", {"key": sold["activationKey"], "deviceCode": "ZP-IPH246"})
         self.assertEqual(result["deviceCode"], "ZP-IPH246")
         self.assertTrue(result["connectionProfile"].startswith("vless://"))
-        response = api.handle("/", "GET")
-        self.assertEqual(response[0], "html")
-        self.assertIn(b"Espace de gestion", response[1])
-        self.assertNotIn(b"Simul", response[1])
+        with self.assertRaises(api.ApiError) as panel:
+            api.handle("/", "GET")
+        self.assertEqual(panel.exception.code, "panel_unavailable")
 
     def test_creator_seal_uses_server_key_recipient_lock_and_v6_response(self):
         raw_file = b"NPVS\x06sealed-test"
@@ -168,7 +172,7 @@ class ApiTests(unittest.TestCase):
             captured["timeout"] = timeout
             return Response()
 
-        with unittest.mock.patch.object(api.urllib.request, "urlopen", side_effect=fake_urlopen):
+        with mock.patch.object(api.urllib.request, "urlopen", side_effect=fake_urlopen):
             sealed = api._npv_seal("vless://private-profile", "A" * 44, "Client: Test")
         request = captured["request"]
         posted = json.loads(request.data.decode("utf-8"))
@@ -188,7 +192,7 @@ class ApiTests(unittest.TestCase):
             def __exit__(self, *args): return False
             def read(self, _limit): return json.dumps({"configs": [{"file": raw_file, "wireVersion": 5}]}).encode()
 
-        with unittest.mock.patch.object(api.urllib.request, "urlopen", return_value=Response()):
+        with mock.patch.object(api.urllib.request, "urlopen", return_value=Response()):
             with self.assertRaises(api.ApiError) as raised:
                 api._npv_seal("vless://private-profile", "A" * 44, "Client: Test")
         self.assertEqual(raised.exception.code, "creator_invalid_response")
