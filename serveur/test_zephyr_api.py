@@ -156,6 +156,9 @@ class ApiTests(unittest.TestCase):
         panel = api.handle("/", "GET")
         self.assertEqual(panel[0], "html")
         self.assertIn(b"Connexion au panneau", panel[1])
+        self.assertIn(b"Fichier iPhone", panel[1])
+        self.assertIn(b"reseller/iphone-file", panel[1])
+        self.assertIn(b"idempotencyKey", panel[1])
 
     def test_creator_seal_uses_server_key_recipient_lock_and_v6_response(self):
         raw_file = b"NPVS\x06sealed-test"
