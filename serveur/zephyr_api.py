@@ -162,8 +162,6 @@ def _repair_broken_account_refs() -> None:
     table accounts disparue (accounts_old_roles) après la migration des rôles.
     Idempotent : ne fait rien quand toutes les références sont saines."""
     tables = {str(row["name"]) for row in DB.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
-    if "accounts_old_roles" in tables:
-        return
     broken: list[str] = []
     for table in sorted(tables):
         try:
@@ -172,7 +170,12 @@ def _repair_broken_account_refs() -> None:
             continue
         if any(str(fk["table"]) == "accounts_old_roles" for fk in fks):
             broken.append(table)
-    if not broken:
+    # Ancien schéma plans : quota_bytes>0 interdit l'illimité (quota 0).
+    plans_row = DB.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='plans'").fetchone()
+    plans_sql = str(plans_row["sql"]) if plans_row and plans_row["sql"] else ""
+    if "quota_bytes>0" in plans_sql.replace(" ", "") and "plans" not in broken:
+        broken.append("plans")
+    if not broken or "accounts_old_roles" in tables:
         return
     DB.execute("PRAGMA foreign_keys=OFF")
     DB.execute("PRAGMA legacy_alter_table=ON")
@@ -182,6 +185,9 @@ def _repair_broken_account_refs() -> None:
             if not row or not row["sql"]:
                 continue
             create_sql = str(row["sql"]).replace('"accounts_old_roles"', "accounts").replace("accounts_old_roles", "accounts")
+            # L'ancien schéma interdisait quota_bytes=0 (illimité) : on
+            # aligne la contrainte sur le schéma courant lors de la reconstruction.
+            create_sql = create_sql.replace("CHECK(quota_bytes>0)", "CHECK(quota_bytes>=0)")
             tmp = f"_repair_{table}"
             DB.execute(f"DROP TABLE IF EXISTS {tmp}")
             DB.execute(create_sql.replace(f'"{table}"', f'"{tmp}"', 1).replace(f" {table}(", f' "{tmp}"(', 1))
