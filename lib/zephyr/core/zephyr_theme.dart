@@ -44,10 +44,10 @@ class ZGradientBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
+        gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [ZColors.bg0, ZColors.bg1, ZColors.bg2],
+          colors: const [ZColors.bg0, ZColors.bg1, ZColors.bg2],
         ),
       ),
       child: child,
@@ -65,10 +65,10 @@ class ZLightGradientBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
+        gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [ZColors.lightBg0, ZColors.lightBg2],
+          colors: const [ZColors.lightBg0, ZColors.lightBg2],
         ),
       ),
       child: child,
@@ -82,7 +82,6 @@ class ZephyrTheme {
 
   static ThemeData lightTheme({ColorScheme? systemColorScheme}) {
     final scheme = ColorScheme.light(
-      brightness: Brightness.light,
       primary: ZColors.accent,
       secondary: ZColors.accent2,
       surface: ZColors.lightSurface,
@@ -91,7 +90,6 @@ class ZephyrTheme {
       onPrimary: ZColors.lightText,
       onSecondary: ZColors.lightText,
       onSurface: ZColors.lightText,
-      onBackground: ZColors.lightText,
       onError: ZColors.lightText,
     );
     return ThemeData(
@@ -100,23 +98,22 @@ class ZephyrTheme {
       scaffoldBackgroundColor: ZColors.lightBg0,
       fontFamily: 'Plus Jakarta Sans',
       textTheme: const TextTheme(
-        displayLarge: TextStyle(
+        displayLarge: const TextStyle(
           fontFamily: 'Sora',
           fontSize: 32,
           fontWeight: FontWeight.w700,
           color: ZColors.lightText,
         ),
-        titleLarge: TextStyle(fontFamily: 'Sora', fontSize: 20, fontWeight: FontWeight.w600, color: ZColors.lightText),
-        bodyLarge: TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: ZColors.lightText),
-        bodyMedium: TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: ZColors.lightTextSecondary),
-        labelLarge: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: ZColors.lightText),
+        titleLarge: const TextStyle(fontFamily: 'Sora', fontSize: 20, fontWeight: FontWeight.w600, color: ZColors.lightText),
+        bodyLarge: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: ZColors.lightText),
+        bodyMedium: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: ZColors.lightTextSecondary),
+        labelLarge: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: ZColors.lightText),
       ),
     );
   }
 
   static ThemeData darkTheme({ColorScheme? systemColorScheme}) {
     final scheme = ColorScheme.dark(
-      brightness: Brightness.dark,
       primary: ZColors.accent,
       secondary: ZColors.accent2,
       surface: ZColors.bg1,
@@ -125,7 +122,6 @@ class ZephyrTheme {
       onPrimary: ZColors.text,
       onSecondary: ZColors.text,
       onSurface: ZColors.text,
-      onBackground: ZColors.text,
       onError: ZColors.text,
     );
     return ThemeData(
@@ -134,11 +130,11 @@ class ZephyrTheme {
       scaffoldBackgroundColor: ZColors.bg0,
       fontFamily: 'Plus Jakarta Sans',
       textTheme: const TextTheme(
-        displayLarge: TextStyle(fontFamily: 'Sora', fontSize: 32, fontWeight: FontWeight.w700, color: ZColors.text),
-        titleLarge: TextStyle(fontFamily: 'Sora', fontSize: 20, fontWeight: FontWeight.w600, color: ZColors.text),
-        bodyLarge: TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: ZColors.text),
-        bodyMedium: TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: ZColors.textSecondary),
-        labelLarge: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: ZColors.text),
+        displayLarge: const TextStyle(fontFamily: 'Sora', fontSize: 32, fontWeight: FontWeight.w700, color: ZColors.text),
+        titleLarge: const TextStyle(fontFamily: 'Sora', fontSize: 20, fontWeight: FontWeight.w600, color: ZColors.text),
+        bodyLarge: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: ZColors.text),
+        bodyMedium: const TextStyle(fontSize: 15, fontWeight: FontWeight.w400, color: ZColors.textSecondary),
+        labelLarge: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: ZColors.text),
       ),
     );
   }

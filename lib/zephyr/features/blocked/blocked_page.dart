@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/zephyr/core/zephyr_config.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
+import 'package:hiddify/zephyr/core/zephyr_translations.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
 import 'package:hiddify/zephyr/widgets/z_glass_card.dart';
@@ -16,9 +16,7 @@ class BlockedPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final translations = ref.watch(translationsProvider);
-    if (!translations.hasValue) return const Scaffold(body: SizedBox.shrink());
-    final t = translations.requireValue;
+    final t = ref.watch(translationsProvider);
     final sessionState = ref.watch(zephyrSessionStateProvider);
     if (!sessionState.hasValue) return const Scaffold(body: SizedBox.shrink());
     final session = sessionState.requireValue;

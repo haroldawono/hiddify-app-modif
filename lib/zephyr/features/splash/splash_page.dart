@@ -1,6 +1,6 @@
 import 'package:go_router/go_router.dart';
-import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
+import 'package:hiddify/zephyr/core/zephyr_translations.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
 import 'package:hiddify/zephyr/domain/zephyr_session.dart';
 import 'package:hiddify/zephyr/widgets/z_logo_mark.dart';
@@ -39,7 +39,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
 
   @override
   Widget build(BuildContext context) {
-    final t = ref.watch(translationsProvider).requireValue;
+    final t = ref.watch(translationsProvider);
     return Scaffold(
       body: ZGradientBackground(
         child: Center(

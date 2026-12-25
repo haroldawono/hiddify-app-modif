@@ -93,7 +93,15 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
       final service = await ref.read(licenseServiceProvider.future);
       final licenseSession = await service.activate(_keyController.text);
       if (!mounted) return;
-      final status = licenseSession.plans.firstOrNull?.status ?? PlanStatus.active;
+      // Le forfait concerné par CETTE activation est celui dont la clé
+      // correspond à activeKey — pas forcément le premier de la liste
+      // (le serveur trie plans par id décroissant, donc un appareil avec
+      // plusieurs forfaits pourrait avoir un plan plus récent en tête qui
+      // n'est pas celui qu'on vient d'activer).
+      final activatedPlan = licenseSession.plans
+          .where((p) => p.subscriptionKey == licenseSession.activeKey)
+          .firstOrNull;
+      final status = activatedPlan?.status ?? licenseSession.plans.firstOrNull?.status ?? PlanStatus.active;
       if (status != PlanStatus.active) {
         final reason = switch (status) {
           PlanStatus.expired => BlockReason.expired,
@@ -101,6 +109,16 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
           PlanStatus.suspended => BlockReason.suspended,
           PlanStatus.revoked => BlockReason.sessionRevoked,
           PlanStatus.active => BlockReason.sessionRequired,
+          // Transitoire : le forfait existe mais n'est pas (encore) celui
+          // sélectionné pour cette session — redemander une activation est
+          // la réponse la plus sûre tant que ce cas n'a pas été creusé.
+          PlanStatus.available => BlockReason.sessionRequired,
+          PlanStatus.selected => BlockReason.sessionRequired,
+          // Forfait migré depuis le Lot 1, jamais lié à un vrai client
+          // X-Net : le serveur refuse de toute façon de l'activer
+          // (ApiError "legacy_unverified"), ce cas ne devrait donc être
+          // atteint qu'en lisant /v1/device/status, pas après /v1/activate.
+          PlanStatus.legacyUnverified => BlockReason.accessCancelled,
         };
         await ref.read(zephyrSessionRepositoryProvider).setActive(licenseSession: licenseSession);
         await blockAccess(ref, reason);
@@ -153,6 +171,7 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
     final isLoading = _state == _ActivationState.loading;
     final isSuccess = _state == _ActivationState.success;
     final hasError = _state == _ActivationState.error && _activationError != null;
+    final deviceCode = ref.watch(deviceCodeProvider).asData?.value;
 
     return PopScope(
       canPop: false,
@@ -194,6 +213,19 @@ class _ActivationPageState extends ConsumerState<ActivationPage> with TickerProv
                             style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: ZColors.textSecondary),
                           ),
                         ],
+                      ),
+                      if (deviceCode != null) ...[
+                        const SizedBox(height: 20),
+                        TextButton.icon(
+                          onPressed: () => Clipboard.setData(ClipboardData(text: deviceCode)),
+                          style: TextButton.styleFrom(foregroundColor: ZColors.accent2),
+                          icon: const Icon(Icons.copy_rounded, size: 18),
+                          label: Text('Code appareil : $deviceCode'),
+                        ),
+                      ],
+                      TextButton(
+                        onPressed: () => context.push('/seller'),
+                        child: const Text('Espace administrateur / revendeur'),
                       ),
                       const SizedBox(height: 40),
                       Text(

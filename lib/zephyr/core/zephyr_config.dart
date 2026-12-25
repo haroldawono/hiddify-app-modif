@@ -4,4 +4,18 @@ class ZephyrConfig {
 
   /// URL WhatsApp du support. Vide tant qu’aucun contact n’est configuré.
   static const String supportWhatsApp = '';
+
+  /// Base de l'API Zéphyr réelle (zephyr_api.py, lot 2).
+  ///
+  /// À REMPLACER avant la première activation réelle : c'est l'adresse
+  /// publique servie par Caddy devant le service zephyr-api (127.0.0.1:8190
+  /// en interne sur le VPS). Ne JAMAIS mettre une adresse http:// en
+  /// production, ni l'IP brute du VPS : le téléphone doit valider un
+  /// certificat TLS sur un vrai nom de domaine.
+  ///
+  /// Valeur actuelle : 'https://zephyr.spectrezones.top'
+  static const String apiBaseUrl = String.fromEnvironment(
+    'ZEPHYR_API_BASE_URL',
+    defaultValue: 'https://zephyr.spectrezones.top',
+  );
 }

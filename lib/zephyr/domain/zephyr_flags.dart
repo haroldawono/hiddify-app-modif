@@ -9,5 +9,5 @@ class ZephyrFlags {
   static const bool zephyrBranding = true;
 
   /// Use local simulated services until the remote backend is available.
-  static const bool useMockServices = true;
+  static const bool useMockServices = false;
 }

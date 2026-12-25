@@ -1,3 +1,4 @@
+import 'package:hiddify/zephyr/features/seller/seller_page.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
@@ -8,11 +9,11 @@ import 'package:hiddify/zephyr/features/blocked/blocked_page.dart';
 import 'package:hiddify/zephyr/features/about/about_page.dart';
 import 'package:hiddify/zephyr/features/home/home_page.dart';
 import 'package:hiddify/zephyr/features/settings/settings_page.dart';
+
 import 'package:hiddify/zephyr/features/account/account_page.dart';
 import 'package:hiddify/zephyr/features/support/support_page.dart';
 import 'package:hiddify/zephyr/features/support/tools_pages.dart';
 import 'package:hiddify/zephyr/features/sharing/sharing_page.dart';
-import 'package:hiddify/zephyr/features/home/live_home_page.dart';
 import 'package:hiddify/zephyr/features/splash/splash_page.dart';
 import 'package:hiddify/zephyr/features/gallery/zephyr_gallery_page.dart';
 
@@ -31,6 +32,8 @@ class ZephyrRedirect {
     if (location == target) return null;
     // Laisse le splash s'afficher jusqu'au bout : le SplashPage redirige après son animation de 600 ms.
     if (location == '/splash') return null;
+    // L'espace vendeur a sa propre connexion, contrôlée par le serveur.
+    if (location == '/seller') return null;
     if (RegExp(r'^/(account|support|sharing)').hasMatch(location) &&
         (session.status == ZephyrSessionStatus.active || session.status == ZephyrSessionStatus.blocked)) {
       return null;
@@ -69,7 +72,7 @@ class ZephyrRouter {
   static final List<GoRoute> zephyrRoutes = <GoRoute>[
     GoRoute(path: '/splash', builder: (context, state) => const SplashPage()),
     GoRoute(path: '/activation', builder: (context, state) => const ActivationPage()),
-    GoRoute(path: '/home', builder: (context, state) => const LiveHomePage()),
+    GoRoute(path: '/home', builder: (context, state) => const HomePage()),
     GoRoute(path: '/blocked', builder: (context, state) => const BlockedPage()),
     GoRoute(path: '/settings', builder: (context, state) => const SettingsPage()),
     GoRoute(path: '/account', builder: (context, state) => const AccountPage()),
@@ -77,6 +80,7 @@ class ZephyrRouter {
     GoRoute(path: '/support/diagnostic', builder: (context, state) => const DiagnosticPage()),
     GoRoute(path: '/support/usage', builder: (context, state) => const UsagePage()),
     GoRoute(path: '/sharing', builder: (context, state) => const SharingPage()),
+    GoRoute(path: '/seller', builder: (context, state) => const SellerPage()),
     GoRoute(path: '/about', builder: (context, state) => const AboutPage()),
     if (ZephyrFlags.expertMode || kDebugMode)
       GoRoute(path: '/zephyr-gallery', builder: (context, state) => const ZephyrGalleryPage()),

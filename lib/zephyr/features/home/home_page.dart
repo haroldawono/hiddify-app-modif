@@ -6,10 +6,10 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/zephyr/core/connection_controller.dart';
 import 'package:hiddify/zephyr/core/format.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
+import 'package:hiddify/zephyr/core/zephyr_translations.dart';
 import 'package:hiddify/zephyr/data/activation_service_providers.dart';
 import 'package:hiddify/zephyr/data/connection_controller_providers.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
@@ -45,9 +45,7 @@ class HomePage extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final t = ref.watch(translationsProvider);
-    if (!t.hasValue) return const Scaffold(body: SizedBox.shrink());
-    final tr = t.requireValue;
+    final tr = ref.watch(translationsProvider);
 
     final visible = useState(true);
 
@@ -200,13 +198,30 @@ class HomePage extends HookConsumerWidget {
                   ),
                 ),
               ),
-              PopupMenuButton<String>(icon: const Icon(Icons.menu), tooltip: 'Menu', onSelected: (p) => context.push(p), itemBuilder: (_) => const [PopupMenuItem(value: '/account', child: Text('Mon compte')), PopupMenuItem(value: '/sharing', child: Text('Partage de connexion')), PopupMenuItem(value: '/support', child: Text('Service client')), ]),
-              HomeBottomBar(
-                count: disconnectCount,
-                onInfoPressed: () => _showCoupuresInfoSheet(context, tr),
-              ),
             ],
           ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.menu),
+              tooltip: 'Menu',
+              onSelected: (p) => context.push(p),
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: '/account', child: Text('Mon compte')),
+                PopupMenuItem(value: '/sharing', child: Text('Partage de connexion')),
+                PopupMenuItem(value: '/support', child: Text('Service client')),
+              ],
+            ),
+            HomeBottomBar(
+              count: disconnectCount,
+              onInfoPressed: () => _showCoupuresInfoSheet(context, tr),
+            ),
+          ],
         ),
       ),
     );

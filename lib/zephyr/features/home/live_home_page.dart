@@ -1,12 +1,10 @@
+import 'package:hooks_riverpod/legacy.dart';
 import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hiddify/features/connection/model/connection_status.dart';
-import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
-import 'package:hiddify/features/profile/model/profile_entity.dart';
-import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
-import 'package:hiddify/features/stats/notifier/stats_notifier.dart';
 import 'package:hiddify/zephyr/data/mock_account_service.dart';
+import 'package:hiddify/zephyr/data/connection_controller_providers.dart';
+import 'package:hiddify/zephyr/domain/zephyr_flags.dart';
 import 'package:hiddify/zephyr/features/support/support_ui.dart';
 import 'package:hiddify/zephyr/widgets/z_logo_mark.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -24,6 +22,12 @@ String octets(int n) {
 
 const big = TextStyle(fontFamily: 'Sora', fontSize: 18, fontWeight: FontWeight.w700);
 
+/// État de connexion simplifié pour Zéphyr.
+enum _ZConnectionStatus { disconnected, connecting, connected, disconnecting, error }
+
+/// Provider de l'état de connexion Zéphyr.
+final _zephyrConnectionStatusProvider = StateProvider<_ZConnectionStatus>((ref) => _ZConnectionStatus.disconnected);
+
 class LiveHomePage extends ConsumerStatefulWidget {
   const LiveHomePage({super.key});
   @override
@@ -37,20 +41,16 @@ class _LiveHomePageState extends ConsumerState<LiveHomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(connectionNotifierProvider);
-    final status = state.asData?.value;
-    final profile = ref.watch(activeProfileProvider).asData?.value;
-    final connected = status is Connected;
-    final busy = status is Connecting || status is Disconnecting || status is Waiting || status is HotReloading;
-    final failed = state.hasError || status is NoAvailableProxies || (status is Disconnected && status.connectionFailure != null);
+    final connectionStatus = ref.watch(_zephyrConnectionStatusProvider);
+    final connected = connectionStatus == _ZConnectionStatus.connected;
+    final busy = connectionStatus == _ZConnectionStatus.connecting ||
+        connectionStatus == _ZConnectionStatus.disconnecting;
+    final failed = connectionStatus == _ZConnectionStatus.error;
     final color = failed ? const Color(0xFFFF7A7A) : connected ? const Color(0xFF2ECC71) : const Color(0xFF3EA6FF);
-    final label = profile == null
-        ? 'En attente de ton forfait'
-        : failed ? 'Échec. Touche pour réessayer'
+    final label = failed ? 'Échec. Touche pour réessayer'
         : busy ? 'Patiente…'
         : connected ? 'CONNECTÉ' : 'Touche pour te connecter';
     final size = math.min(172.0, MediaQuery.sizeOf(context).width * .46);
-    final info = connected ? ref.watch(statsNotifierProvider).asData?.value : null;
 
     Widget traffic(String title, int rate, int total) => Expanded(
       child: Padding(
@@ -102,7 +102,8 @@ class _LiveHomePageState extends ConsumerState<LiveHomePage> {
           label: connected ? 'Se déconnecter' : 'Se connecter',
           child: InkResponse(
             radius: size / 2,
-            onTap: profile == null ? null : () => ref.read(connectionNotifierProvider.notifier).toggleConnection(),
+            onTap: () => ref.read(_zephyrConnectionStatusProvider.notifier).state =
+                connected ? _ZConnectionStatus.disconnected : _ZConnectionStatus.connected,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 400),
               width: size,
@@ -110,11 +111,11 @@ class _LiveHomePageState extends ConsumerState<LiveHomePage> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: const Color(0xFF10121C),
-                border: Border.all(color: profile == null ? muted : color, width: 3),
+                border: Border.all(color: color, width: 3),
               ),
               child: busy
                   ? Padding(padding: EdgeInsets.all(size * .3), child: CircularProgressIndicator(color: color))
-                  : Icon(Icons.power_settings_new, size: size * .34, color: profile == null ? muted : color),
+                  : Icon(Icons.power_settings_new, size: size * .34, color: color),
             ),
           ),
         ),
@@ -123,50 +124,9 @@ class _LiveHomePageState extends ConsumerState<LiveHomePage> {
       Text(label, textAlign: TextAlign.center, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
       const SizedBox(height: 20),
       Section(children: [Row(children: [
-        traffic('↓ Réception', info?.downlink.toInt() ?? 0, info?.downlinkTotal.toInt() ?? 0),
-        traffic('↑ Envoi', info?.uplink.toInt() ?? 0, info?.uplinkTotal.toInt() ?? 0),
+        traffic('↓ Réception', 0, 0),
+        traffic('↑ Envoi', 0, 0),
       ])]),
-      _Plan(profile),
-    ]);
-  }
-}
-
-/// Forfait lu dans l'abonnement : aucune valeur inventée.
-class _Plan extends StatelessWidget {
-  const _Plan(this.profile);
-  final ProfileEntity? profile;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = profile;
-    final sub = p is RemoteProfileEntity ? p.subInfo : null;
-    if (p == null) {
-      return const Section(children: [ListTile(
-        title: Text('Aucun forfait pour l’instant'),
-        subtitle: Text('Envoie ton code à ton vendeur.', style: TextStyle(color: muted)),
-      )]);
-    }
-    if (sub == null) {
-      return Section(children: [ListTile(title: Text(p.name), subtitle: const Text('Ce lien ne communique pas le forfait.'))]);
-    }
-    final used = sub.upload + sub.download;
-    final limited = sub.total > 0 && sub.total < 1 << 50;
-    final days = sub.expire.difference(DateTime.now()).inDays;
-    final left = sub.expire.isBefore(DateTime.now()) ? 'Expiré' : days > 3650 ? 'Sans limite de durée' : '$days j restants';
-    return Section(children: [
-      Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(children: [
-          Text(limited ? octets(math.max(0, sub.total - used)) : 'Illimité', style: big.copyWith(fontSize: 30)),
-          if (limited) ...[const SizedBox(height: 8), LinearProgressIndicator(
-            value: (used / sub.total).clamp(0, 1).toDouble(),
-            minHeight: 8,
-            color: used >= sub.total * .95 ? const Color(0xFFFF7A7A) : used >= sub.total * .8 ? const Color(0xFFFFC261) : null,
-          )],
-          const SizedBox(height: 12),
-          Text('${p.name} · $left', textAlign: TextAlign.center, style: const TextStyle(color: muted)),
-        ]),
-      ),
     ]);
   }
 }
