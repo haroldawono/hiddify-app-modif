@@ -984,6 +984,9 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
     if route in ("/", "/espace") and method == "GET":
         try: return ("html", Path(__file__).with_name("panel.html").read_bytes())
         except OSError: raise ApiError(503, "panel_unavailable", "Panneau web indisponible.") from None
+    if route == "/revendeur" and method == "GET":
+        try: return ("html", Path(__file__).with_name("reseller.html").read_bytes())
+        except OSError: raise ApiError(503, "panel_unavailable", "Portail revendeur indisponible.") from None
 
     if route == "/v1/reseller/login" and method == "POST":
         username = str(body.get("username", "")).strip()

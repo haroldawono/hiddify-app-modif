@@ -173,6 +173,25 @@ class ApiTests(unittest.TestCase):
         # Le champ de recherche ne doit plus etre fige en inline.
         self.assertNotIn('style="max-width:380px', html)
 
+    def test_reseller_portal_is_served_separately_without_admin_capabilities(self):
+        portal = api.handle("/revendeur", "GET")
+        self.assertEqual(portal[0], "html")
+        self.assertIn(b"Connexion revendeur", portal[1])
+        self.assertIn(b"reseller/iphone-file", portal[1])
+        self.assertIn(b"reseller/customers", portal[1])
+        self.assertIn(b"reseller/action", portal[1])
+        self.assertIn(b"idempotencyKey", portal[1])
+        # Le portail revendeur ne doit exposer aucune route d'administration.
+        self.assertNotIn(b"admin/", portal[1])
+        self.assertNotIn(b"admin/resellers", portal[1])
+        self.assertNotIn(b"admin/audit", portal[1])
+        self.assertNotIn(b"admin/servers", portal[1])
+        self.assertNotIn(b"admin/sessions", portal[1])
+        self.assertNotIn(b"admin/overview", portal[1])
+        self.assertNotIn(b"admin/customers", portal[1])
+        self.assertNotIn(b"admin/stock", portal[1])
+        self.assertNotIn(b"panel/", portal[1])
+
     def test_creator_seal_uses_server_key_recipient_lock_and_v6_response(self):
         raw_file = b"NPVS\x06sealed-test"
         encoded = base64.urlsafe_b64encode(raw_file).decode("ascii").rstrip("=")
