@@ -1026,7 +1026,8 @@ def _create_iphone_file(account: sqlite3.Row, body: dict) -> dict:
     recipient_public_key = str(body.get("recipientPublicKey", "")).strip()
     if not customer_name:
         raise ApiError(400, "bad_request", "Nom du client obligatoire.")
-    if not 0 < gigabytes <= 1000 or not 1 <= days <= 3650:
+    # gigabytes == 0 signifie illimité (même convention que _create_plan).
+    if not 0 <= gigabytes <= 1000 or not 1 <= days <= 3650:
         raise ApiError(400, "bad_request", "Quota autorisé : 0 à 1000 Go; durée autorisée : 1 à 3650 jours.")
     if not re.fullmatch(r"[A-Za-z0-9_-]{44}", recipient_public_key):
         raise ApiError(400, "bad_recipient_key", "La clé publique du client doit être une clé P-256 compressée en base64url.")
