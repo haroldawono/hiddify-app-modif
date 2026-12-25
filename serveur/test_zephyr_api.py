@@ -223,6 +223,8 @@ class ApiTests(unittest.TestCase):
         posted = json.loads(request.data.decode("utf-8"))
         self.assertEqual(request.full_url, "https://api.npvtunnel.com/v1/seal")
         self.assertEqual(request.get_header("Authorization"), "Bearer test-only-not-a-real-credential")
+        # Le User-Agent par défaut de Python est bloqué (Cloudflare 1010) par l'API Creator.
+        self.assertEqual(request.get_header("User-agent"), "ZephyrAPI/2 (+https://zephyr.spectrezones.top)")
         self.assertEqual(posted["audience"], "recipients")
         self.assertEqual(posted["recipientPublicKeys"], ["A" * 44])
         self.assertEqual(posted["lock"]["displayMessage"], "Client: Test")

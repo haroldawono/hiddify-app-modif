@@ -746,7 +746,10 @@ def _npv_seal(config_text: str, recipient_public_key: str, display_message: str)
     request = urllib.request.Request(
         NPV_CREATOR_API_URL,
         data=json.dumps(request_body, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
-        headers={"Authorization": "Bearer " + NPV_CREATOR_API_KEY, "Content-Type": "application/json", "Accept": "application/json"},
+        # User-Agent explicite obligatoire : le défaut Python (Python-urllib/x)
+        # est bloqué par Cloudflare devant l'API Creator (erreur 1010, HTTP 403),
+        # vérifié en réel sur le VPS le 2026-12-25.
+        headers={"Authorization": "Bearer " + NPV_CREATOR_API_KEY, "Content-Type": "application/json", "Accept": "application/json", "User-Agent": "ZephyrAPI/2 (+https://zephyr.spectrezones.top)"},
         method="POST",
     )
     try:
