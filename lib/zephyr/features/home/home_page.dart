@@ -335,7 +335,8 @@ class HomePage extends HookConsumerWidget {
       final service = await ref.read(licenseServiceProvider.future);
       await service.refresh();
     } catch (_) {
-      // Hors ligne d'abord : on garde le dernier état connu.
+      // Une panne réseau conserve le cache; un refus définitif est déjà
+      // persisté comme état bloqué par PersistingLicenseService.
     }
   }
 

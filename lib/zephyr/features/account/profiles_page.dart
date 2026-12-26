@@ -5,6 +5,7 @@ import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/data/activation_service_providers.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
+import 'package:hiddify/zephyr/domain/activation_services.dart';
 import 'package:hiddify/zephyr/features/activation/activation_key_dialog.dart';
 import 'package:hiddify/zephyr/features/support/support_ui.dart';
 import 'package:hiddify/zephyr/widgets/z_glass_card.dart';
@@ -36,8 +37,7 @@ class ProfilesPage extends ConsumerStatefulWidget {
 class _ProfilesPageState extends ConsumerState<ProfilesPage> {
   bool _busy = false;
 
-  bool _isSelectable(PlanStatus status) =>
-      status == PlanStatus.available || status == PlanStatus.selected;
+  bool _isSelectable(PlanStatus status) => status == PlanStatus.available || status == PlanStatus.selected;
 
   String _statusLabel(PlanStatus status) => switch (status) {
     PlanStatus.active => 'Actif',
@@ -55,7 +55,8 @@ class _ProfilesPageState extends ConsumerState<ProfilesPage> {
     PlanStatus.quotaExhausted => 'Les Go de ce forfait sont épuisés.',
     PlanStatus.suspended => 'L’accès au forfait est suspendu.',
     PlanStatus.revoked => 'Le forfait a été révoqué.',
-    PlanStatus.legacyUnverified => 'Ce forfait n’a jamais été lié à un vrai client : demande une nouvelle clé à ton vendeur.',
+    PlanStatus.legacyUnverified =>
+      'Ce forfait n’a jamais été lié à un vrai client : demande une nouvelle clé à ton vendeur.',
     _ => '',
   };
 
@@ -64,10 +65,7 @@ class _ProfilesPageState extends ConsumerState<ProfilesPage> {
     setState(() => _busy = true);
     try {
       final service = await ref.read(licenseServiceProvider.future);
-      final refreshed = await service.refresh();
-      if (refreshed != null) {
-        await ref.read(zephyrSessionRepositoryProvider).setActive(licenseSession: refreshed);
-      }
+      await service.refresh();
       if (mounted) {
         ScaffoldMessenger.of(
           context,
@@ -75,9 +73,9 @@ class _ProfilesPageState extends ConsumerState<ProfilesPage> {
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Impossible de recharger les forfaits. Vérifie ta connexion, puis réessaie.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Impossible de recharger les forfaits. Vérifie ta connexion, puis réessaie.')),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -91,18 +89,19 @@ class _ProfilesPageState extends ConsumerState<ProfilesPage> {
     try {
       if (connected) await ref.read(connectionNotifierProvider.notifier).abortConnection();
       final service = await ref.read(licenseServiceProvider.future);
-      final session = await service.selectPlan(plan.subscriptionKey);
-      await ref.read(zephyrSessionRepositoryProvider).setActive(licenseSession: session);
+      await service.selectPlan(plan.subscriptionKey);
       if (connected) await ref.read(connectionNotifierProvider.notifier).toggleConnection();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Forfait sélectionné : ${plan.planName.isEmpty ? 'ton forfait' : plan.planName}')),
         );
       }
-    } catch (_) {
+    } catch (error) {
       // Le serveur n'a rien changé en cas d'échec : on relance le VPN sur
       // l'ancien profil si on l'avait coupé, et on garde la session locale.
-      if (connected) await ref.read(connectionNotifierProvider.notifier).toggleConnection();
+      if (connected && error is! LicenseSessionInvalidException) {
+        await ref.read(connectionNotifierProvider.notifier).toggleConnection();
+      }
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Impossible de sélectionner ce forfait. Ton forfait actuel est conservé.')),
@@ -142,7 +141,9 @@ class _ProfilesPageState extends ConsumerState<ProfilesPage> {
               children: [
                 SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.5)),
                 SizedBox(width: 14),
-                Expanded(child: Text('Chargement de tes forfaits…', style: TextStyle(color: muted))),
+                Expanded(
+                  child: Text('Chargement de tes forfaits…', style: TextStyle(color: muted)),
+                ),
               ],
             ),
           )

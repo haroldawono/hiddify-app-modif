@@ -1,5 +1,16 @@
 import 'activation_models.dart';
 
+/// Refus serveur définitif d'une session déjà établie.
+/// À distinguer des erreurs réseau, qui ne doivent pas détruire le cache local.
+class LicenseSessionInvalidException implements Exception {
+  const LicenseSessionInvalidException(this.reason);
+
+  final BlockReason reason;
+
+  @override
+  String toString() => 'LicenseSessionInvalidException($reason)';
+}
+
 abstract interface class LicenseService {
   Future<LicenseSession> activate(String licenseKey);
 

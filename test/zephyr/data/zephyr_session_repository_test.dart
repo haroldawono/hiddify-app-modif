@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
+import 'package:hiddify/zephyr/domain/activation_models.dart';
 import 'package:hiddify/zephyr/domain/zephyr_session.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -38,6 +39,61 @@ void main() {
       ]);
       expect(repository.session.reason, ZephyrBlockReason.expired);
       await subscription.cancel();
+    });
+
+    test('restores a complete active session after repository restart', () async {
+      final ticketExpiresAt = DateTime.utc(2032, 5, 4, 3, 2, 1);
+      final expectedLicenseSession = LicenseSession(
+        userId: 'restart-test-user',
+        sessionId: 'restart-test-session',
+        ticket: 'fake-restart-test-ticket',
+        ticketExpiresAt: ticketExpiresAt,
+        activeKey: 'FAKE-ACTIVE-KEY-2032',
+        plans: [
+          PlanSnapshot(
+            subscriptionKey: 'FAKE-ARCHIVED-KEY-2031',
+            planName: 'Forfait test archivé',
+            networkName: 'Réseau test ancien',
+            status: PlanStatus.expired,
+            quotaTotalBytes: 8_000_000_000,
+            quotaUsedBytes: 8_000_000_000,
+            expiresAt: DateTime.utc(2031, 12, 31),
+            speedLimitKbps: 5_000,
+          ),
+          PlanSnapshot(
+            subscriptionKey: 'FAKE-ACTIVE-KEY-2032',
+            planName: 'Forfait test actif',
+            networkName: 'Réseau test actuel',
+            status: PlanStatus.active,
+            quotaTotalBytes: 20_000_000_000,
+            quotaUsedBytes: 3_250_000_000,
+            expiresAt: DateTime.utc(2032, 12, 31, 23, 59, 59),
+            speedLimitKbps: 12_000,
+          ),
+        ],
+      );
+
+      await repository.setActive(licenseSession: expectedLicenseSession);
+      repository.dispose();
+      repository = ZephyrSessionRepository(preferences);
+
+      final restored = await repository.watchSession().first;
+      expect(restored.status, ZephyrSessionStatus.active);
+      expect(restored.userId, expectedLicenseSession.userId);
+      expect(restored.sessionId, expectedLicenseSession.sessionId);
+      expect(restored.ticket, expectedLicenseSession.ticket);
+      expect(restored.ticketExpiresAt, ticketExpiresAt);
+      expect(restored.licenseSession, expectedLicenseSession);
+    });
+
+    test('restores signed-out state after repository restart', () async {
+      await repository.setSignedOut();
+      repository.dispose();
+      repository = ZephyrSessionRepository(preferences);
+
+      final restored = await repository.watchSession().first;
+      expect(restored.status, ZephyrSessionStatus.signedOut);
+      expect(restored.isSignedOut, isTrue);
     });
 
     test('preserves an unreadable saved value and resolves to signed out', () async {

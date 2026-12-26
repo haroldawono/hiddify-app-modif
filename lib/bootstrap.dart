@@ -197,8 +197,8 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
   );
   unawaited(_safeInit("logo", NativeSplash.precacheLogo, timeout: 1000));
   unawaited(
-    _safeInit("zephyr session", () async {
-      await container.read(zephyrSessionRepositoryProvider).setSignedOut();
+    _safeInit("zephyr session restore", () async {
+      await container.read(zephyrSessionStateProvider.future);
     }),
   );
 

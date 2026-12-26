@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -6,6 +7,7 @@ import 'package:hiddify/zephyr/core/zephyr_config.dart';
 import 'package:hiddify/zephyr/core/zephyr_responsive.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/data/activation_service_providers.dart';
+import 'package:hiddify/zephyr/data/seller_session_store.dart';
 import 'package:hiddify/zephyr/data/zephyr_api_client.dart';
 import 'package:hiddify/zephyr/features/seller/iphone_file_page.dart';
 import 'package:hiddify/zephyr/features/seller/panel_page.dart';
@@ -116,6 +118,8 @@ class _SellerPageState extends ConsumerState<SellerPage> {
   String? _token;
   String _username = '';
   bool _boss = false;
+  bool _restoring = true;
+  bool _restoreFailed = false;
   bool _busy = false;
   bool _loaded = false;
   String? _loadError;
@@ -129,6 +133,12 @@ class _SellerPageState extends ConsumerState<SellerPage> {
   ZephyrApiClient get _api => ref.read(zephyrApiClientProvider);
 
   @override
+  void initState() {
+    super.initState();
+    unawaited(_restoreSession());
+  }
+
+  @override
   void dispose() {
     for (final controller in _fields.values) {
       controller.dispose();
@@ -140,6 +150,51 @@ class _SellerPageState extends ConsumerState<SellerPage> {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(sellerFixText(text))));
   }
 
+  Future<void> _restoreSession() async {
+    try {
+      final session = await ref.read(sellerSessionStoreProvider).read();
+      if (!mounted) return;
+      setState(() {
+        _restoring = false;
+        _restoreFailed = false;
+        if (session != null) {
+          _token = session.token;
+          _boss = session.isAdmin;
+          _username = session.accountName;
+        }
+      });
+      if (session != null) await _loadWithState();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _restoring = false;
+        _restoreFailed = true;
+        _loadError = 'Impossible de restaurer votre session. Réessayez ou déconnectez-vous.';
+      });
+    }
+  }
+
+  Future<void> _clearLocalSession() async {
+    try {
+      await ref.read(sellerSessionStoreProvider).clear();
+    } catch (_) {
+      // La réponse d'authentification invalide doit tout de même fermer la session en mémoire.
+    }
+    if (!mounted) return;
+    setState(() {
+      _token = null;
+      _boss = false;
+      _username = '';
+      _loaded = false;
+      _loadError = null;
+      _restoreFailed = false;
+      _stats = {};
+      _clients = [];
+      _resellers = [];
+      _packs = [];
+    });
+  }
+
   /// Exécute une action en gérant busy, 401 (retour connexion) et erreurs typées.
   Future<bool> _run(Future<void> Function() action) async {
     if (_busy) return false;
@@ -148,12 +203,8 @@ class _SellerPageState extends ConsumerState<SellerPage> {
       await action();
       return true;
     } on ZephyrApiException catch (e) {
-      if (e.isAuthError) {
-        setState(() {
-          _token = null;
-          _loaded = false;
-          _loadError = null;
-        });
+      if (e.isAuthError || e.statusCode == 403) {
+        await _clearLocalSession();
         _say('Votre session a expiré. Reconnectez-vous pour continuer.');
       } else {
         _say(e.message);
@@ -182,6 +233,8 @@ class _SellerPageState extends ConsumerState<SellerPage> {
       try {
         final packs = await _api.get('/v1/packs', bearer: _token);
         _packs = ((packs['packs'] as List?) ?? []).cast<Json>();
+      } on ZephyrApiException catch (e) {
+        if (e.statusCode == 401 || e.statusCode == 403) rethrow;
       } catch (_) {
         // La saisie manuelle reste disponible si les packs ne répondent pas.
       }
@@ -225,9 +278,14 @@ class _SellerPageState extends ConsumerState<SellerPage> {
           message: 'Réponse de connexion invalide.',
         );
       }
+      final isAdmin = json['boss'] == true;
+      final accountName = '${json['username'] ?? _v('user')}';
+      await ref
+          .read(sellerSessionStoreProvider)
+          .save(SellerSession(token: token, role: isAdmin ? 'admin' : 'reseller', accountName: accountName));
       _token = token;
-      _boss = json['boss'] == true;
-      _username = '${json['username'] ?? _v('user')}';
+      _boss = isAdmin;
+      _username = accountName;
       _c('password').clear();
     });
     if (!ok || _token == null) return;
@@ -236,17 +294,7 @@ class _SellerPageState extends ConsumerState<SellerPage> {
 
   Future<void> _logout() async {
     final token = _token;
-    setState(() {
-      _token = null;
-      _boss = false;
-      _username = '';
-      _loaded = false;
-      _loadError = null;
-      _stats = {};
-      _clients = [];
-      _resellers = [];
-      _packs = [];
-    });
+    await _clearLocalSession();
     if (token != null && token.isNotEmpty) {
       try {
         await _api.post('/v1/logout', bearer: token, body: {});
@@ -384,17 +432,22 @@ class _SellerPageState extends ConsumerState<SellerPage> {
       _say('Durée invalide : entre 1 et 3650 jours.');
       return;
     }
-    await _post('/v1/reseller/action', {'id': p['id'], 'action': 'renew', 'days': days, 'resetTraffic': false}, 'Forfait renouvelé.');
+    await _post('/v1/reseller/action', {
+      'id': p['id'],
+      'action': 'renew',
+      'days': days,
+      'resetTraffic': false,
+    }, 'Forfait renouvelé.');
   }
 
   Future<void> _changeDevice(Json p) async {
     final answer = await _promptText('Changer d’appareil', 'Nouveau code appareil (ZP-XXXXXX)');
     if (answer == null || answer.isEmpty) return;
-    await _post(
-      '/v1/reseller/action',
-      {'id': p['id'], 'action': 'change-device', 'deviceCode': answer.toUpperCase()},
-      'Appareil changé. Le forfait est conservé.',
-    );
+    await _post('/v1/reseller/action', {
+      'id': p['id'],
+      'action': 'change-device',
+      'deviceCode': answer.toUpperCase(),
+    }, 'Appareil changé. Le forfait est conservé.');
   }
 
   Future<void> _changePack(Json p) async {
@@ -424,11 +477,11 @@ class _SellerPageState extends ConsumerState<SellerPage> {
       ),
     );
     if (chosen == null) return;
-    await _post(
-      '/v1/reseller/action',
-      {'id': p['id'], 'action': 'change-pack', 'packId': chosen['id']},
-      'Pack changé.',
-    );
+    await _post('/v1/reseller/action', {
+      'id': p['id'],
+      'action': 'change-pack',
+      'packId': chosen['id'],
+    }, 'Pack changé.');
   }
 
   Future<void> _renameClient(Json p) async {
@@ -593,7 +646,9 @@ class _SellerPageState extends ConsumerState<SellerPage> {
             child: Icon(Icons.manage_accounts, color: ZColors.accent2),
           ),
           title: Text(_boss ? 'Clients du panel' : 'Mes clients'),
-          subtitle: Text(_boss ? 'Comptes, quotas, créateurs et renouvellements.' : 'Vos clients, leurs quotas et leurs échéances.'),
+          subtitle: Text(
+            _boss ? 'Comptes, quotas, créateurs et renouvellements.' : 'Vos clients, leurs quotas et leurs échéances.',
+          ),
           trailing: const Icon(Icons.chevron_right),
           onTap: _busy ? null : _openPanel,
         ),
@@ -680,10 +735,7 @@ class _SellerPageState extends ConsumerState<SellerPage> {
                   const SizedBox(height: 4),
                   if ('${p['activationKey'] ?? ''}'.isNotEmpty) ...[
                     const Text('Clé d’activation :'),
-                    SelectableText(
-                      '${p['activationKey']}',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
+                    SelectableText('${p['activationKey']}', style: const TextStyle(fontWeight: FontWeight.w700)),
                     TextButton.icon(
                       onPressed: _busy ? null : () => _copyKey('${p['activationKey']}'),
                       icon: const Icon(Icons.copy),
@@ -999,9 +1051,7 @@ class _SellerPageState extends ConsumerState<SellerPage> {
           content: TextField(
             controller: input,
             keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              labelText: add ? 'Quantité à ajouter (Go)' : 'Nouveau stock disponible (Go)',
-            ),
+            decoration: InputDecoration(labelText: add ? 'Quantité à ajouter (Go)' : 'Nouveau stock disponible (Go)'),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(d), child: const Text('Annuler')),
@@ -1025,11 +1075,11 @@ class _SellerPageState extends ConsumerState<SellerPage> {
       if (add) {
         await _post('/v1/admin/stock', {'username': '${r['username']}', 'gigabytes': gb}, 'Stock attribué.');
       } else {
-        await _post(
-          '/v1/admin/resellers/action',
-          {'id': r['id'], 'action': 'set-stock', 'gigabytes': gb},
-          'Stock mis à jour.',
-        );
+        await _post('/v1/admin/resellers/action', {
+          'id': r['id'],
+          'action': 'set-stock',
+          'gigabytes': gb,
+        }, 'Stock mis à jour.');
       }
     } finally {
       input.dispose();
@@ -1097,7 +1147,15 @@ class _SellerPageState extends ConsumerState<SellerPage> {
   );
 
   Widget _loadingOrError() {
-    if (_token == null) return _loginForm();
+    if (_restoring) {
+      return const ZGradientBackground(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Center(child: CircularProgressIndicator()),
+        ),
+      );
+    }
+    if (_token == null && !_restoreFailed) return _loginForm();
     if (_loadError != null) {
       return ZGradientBackground(
         child: Scaffold(
@@ -1111,9 +1169,19 @@ class _SellerPageState extends ConsumerState<SellerPage> {
                 children: [
                   const Icon(Icons.cloud_off_outlined, size: 48, color: ZColors.accent2),
                   const SizedBox(height: 16),
+                  if (_token != null) ...[
+                    Text(
+                      'Connecté en tant que $_username · ${_boss ? 'Administrateur' : 'Revendeur'}',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   Text(_loadError!, textAlign: TextAlign.center),
                   const SizedBox(height: 16),
-                  FilledButton(onPressed: _busy ? null : _loadWithState, child: const Text('Réessayer')),
+                  FilledButton(
+                    onPressed: _busy ? null : (_token == null ? _restoreSession : _loadWithState),
+                    child: const Text('Réessayer'),
+                  ),
                   TextButton(onPressed: _busy ? null : _logout, child: const Text('Se déconnecter')),
                 ],
               ),
@@ -1132,7 +1200,7 @@ class _SellerPageState extends ConsumerState<SellerPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (_token == null || !_loaded) return _loadingOrError();
+    if (_restoring || _token == null || !_loaded) return _loadingOrError();
     final translations = ref.watch(translationsProvider).requireValue;
     final tabs = <(String, Widget Function())>[
       ('Accueil', () => _dashboard(translations)),

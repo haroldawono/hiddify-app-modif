@@ -15,13 +15,17 @@ import 'package:hiddify/zephyr/domain/activation_services.dart';
 ///  - pas de /v1/offers, /v1/payments : aucun achat en libre-service côté
 ///    client, aucune preuve de paiement. Seuls un revendeur ou l'administrateur
 ///    créent un forfait (/v1/reseller/customers POST, réservé à leur rôle).
-///  - pas de persistance du ticket : il vit en mémoire tant que
-///    ZephyrSessionRepository n'est pas branché sur un stockage (prévu P7).
-///    Tant que ce n'est pas fait, fermer l'app = devoir se réactiver.
+///  - le ticket est restauré par le provider depuis la session locale ;
+///    un échec réseau lors du rafraîchissement ne supprime pas cet état.
 class RealLicenseService implements LicenseService {
-  RealLicenseService({required ZephyrApiClient client, required DeviceIdentity deviceIdentity, required this.onProfile})
-    : _client = client,
-      _deviceIdentity = deviceIdentity;
+  RealLicenseService({
+    required ZephyrApiClient client,
+    required DeviceIdentity deviceIdentity,
+    required this.onProfile,
+    String? initialTicket,
+  }) : _client = client,
+       _deviceIdentity = deviceIdentity,
+       _ticket = initialTicket;
 
   final ZephyrApiClient _client;
 
@@ -29,8 +33,8 @@ class RealLicenseService implements LicenseService {
   final Future<void> Function(String link) onProfile;
   final DeviceIdentity _deviceIdentity;
 
-  /// Ticket de session courant, nécessaire à refresh()/signOut(). Null tant
-  /// qu'aucune activation n'a réussi dans ce process.
+  /// Ticket courant, nécessaire à refresh()/signOut(). Restauré depuis la
+  /// session locale au démarrage, puis remplacé à chaque rotation serveur.
   String? _ticket;
 
   @override
@@ -64,11 +68,10 @@ class RealLicenseService implements LicenseService {
       return session;
     } on ZephyrApiException catch (e) {
       if (e.statusCode == 401 || e.statusCode == 403) {
-        // Session révoquée, forfait expiré/suspendu/épuisé côté serveur :
-        // le serveur a déjà désactivé le client X-Net (voir /v1/refresh
-        // côté Python). On efface le ticket local, il n'est plus valide.
+        // Le serveur a répondu : contrairement à une panne réseau, il s'agit
+        // d'un refus définitif et le ticket local ne peut plus être utilisé.
         _ticket = null;
-        return null;
+        throw LicenseSessionInvalidException(_blockReasonFromApiError(e));
       }
       if (e.isVpnUnavailable) {
         // Le serveur répond mais X-Net est injoignable : il renvoie quand
@@ -118,6 +121,10 @@ class RealLicenseService implements LicenseService {
       if (link is String && link.isNotEmpty) await onProfile(link);
       return session;
     } on ZephyrApiException catch (e) {
+      if (e.statusCode == 401 || e.statusCode == 403) {
+        _ticket = null;
+        throw LicenseSessionInvalidException(_blockReasonFromApiError(e));
+      }
       // 409 plan_unavailable / quota_exhausted, 404 not_found : le serveur
       // n'a rien changé (l'ancien forfait reste sélectionné côté X-Net).
       // On remonte une erreur honnête sans toucher au ticket courant.
@@ -153,6 +160,29 @@ class RealLicenseService implements LicenseService {
       activeKey: json['activeKey'] as String? ?? '',
       plans: plansJson.map((e) => planSnapshotFromJson(e as Map<String, dynamic>)).toList(),
     );
+  }
+
+  BlockReason _blockReasonFromApiError(ZephyrApiException error) {
+    switch (error.code) {
+      case 'expired':
+      case 'expired_key':
+        return BlockReason.expired;
+      case 'quotaExhausted':
+      case 'quota_exhausted':
+        return BlockReason.quotaExhausted;
+      case 'suspended':
+      case 'suspended_key':
+        return BlockReason.suspended;
+      case 'device_mismatch':
+        return BlockReason.deviceMismatch;
+      case 'session_required':
+      case 'invalid_ticket':
+        return BlockReason.sessionRequired;
+      case 'revoked':
+      case 'session_revoked':
+      default:
+        return error.statusCode == 401 ? BlockReason.sessionRequired : BlockReason.sessionRevoked;
+    }
   }
 
   /// Correspondance stricte avec les codes d'erreur réellement renvoyés par
