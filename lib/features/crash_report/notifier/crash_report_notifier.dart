@@ -51,7 +51,13 @@ class CrashReportNotifier extends Notifier<CrashReport?> {
     if (_checked) return;
     _checked = true;
     if (!ref.read(Preferences.introCompleted)) return;
-    final workingDir = ref.read(appDirectoriesProvider).requireValue.workingDir;
+    final Directory workingDir;
+    try {
+      workingDir = (await ref.read(appDirectoriesProvider.future)).workingDir;
+    } catch (e, stackTrace) {
+      _log.warning('crash report check skipped because app directories are unavailable', e, stackTrace);
+      return;
+    }
     await _dropStaleCrashes(workingDir);
     final app = appCrashReports(workingDir);
     for (var attempt = 0; attempt < 3; attempt++) {

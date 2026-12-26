@@ -32,6 +32,12 @@ Le vérificateur hérité de Hiddify ne se lance plus au démarrage. L’alerte 
 
 Le contrôle distinct de Zéphyr, `GET /v1/app-version`, reste actif et demeure piloté par l’API Zéphyr. Il peut afficher une mise à jour si les valeurs serveur l’ordonnent. Ce contrôle ne consulte pas les releases Hiddify.
 
+## Démarrage Android
+
+Le premier écran Flutter Zéphyr attend les préférences locales, leur migration, les traductions et l’initialisation locale des dates françaises. Le bootstrap Android affiche donc l’interface dès que ces éléments sont prêts et restaure la session depuis les préférences. Il ne garde plus le splash natif en attendant le fournisseur de répertoires, les informations du paquet ou Sentry : ces initialisations sont lancées sans bloquer `runApp`. La base et le dépôt de profils Hiddify, le core et le réglage du mode d’affichage sont, eux, initialisés après le premier frame dans l’ordre requis. Leurs durées restent consignées. Les mises à jour des profils VPN restent actives; seul le listener du routage par application Hiddify est omis en mode Zéphyr.
+
+Les journaux indiquent maintenant `bootstrap to runApp took […]ms` et `first Flutter frame after […]ms`. Le code révélait une barrière séquentielle avant `runApp`, mais aucun journal d’un appareil lent n’était disponible pour attribuer les 20 secondes à une étape précise. Aucun APK ni appareil Android n’a été utilisé pour mesurer le résultat réel; une validation du temps de démarrage sur appareil reste à faire après le prochain paquet de test.
+
 ## Identifiants et signature
 
 Le nom visible Android est déjà « Zéphyr ». L’identifiant Android reste `app.hiddify.com` et son namespace reste `com.hiddify.hiddify`. Les bundle IDs Apple et l’identité Windows hérités n’ont pas été modifiés. Aucun identifiant cible ni nouvelle identité de signature n’a été fourni; ils ne doivent pas être devinés, car leur remplacement peut empêcher l’installation par-dessus une version existante ou rompre les capacités et certificats des plateformes.

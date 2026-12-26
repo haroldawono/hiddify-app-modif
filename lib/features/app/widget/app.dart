@@ -77,6 +77,7 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
     }, [windowSize]);
     final activeBreakpoint = Breakpoint(context).activeBreakpoint;
 
+    // VPN profile subscription updates remain enabled in Zéphyr.
     ref.listen(foregroundProfilesUpdateNotifierProvider, (_, _) {});
     // a .ovpn or .conf file opened with the app from a file manager, a chat or Explorer
     if (ZephyrFlags.expertMode && (PlatformUtils.isAndroid || PlatformUtils.isWindows)) {
@@ -84,7 +85,7 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
     }
     // detailed logging from Report a problem ends on time, also when the app was closed meanwhile
     ref.listen(traceSessionProvider, (_, _) {});
-    if (PlatformUtils.isAndroid) ref.listen(appBasedRoutingProvider, (_, _) {});
+    if (ZephyrFlags.expertMode && PlatformUtils.isAndroid) ref.listen(appBasedRoutingProvider, (_, _) {});
     if (PlatformUtils.isDesktop) ref.listen(systemTrayNotifierProvider, (_, _) {});
     // a kill switch firewall rule left after a crash goes once the user has turned it off
     if (PlatformUtils.isDesktop) ref.listen(killSwitchFirewallReconcilerProvider, (_, _) {});

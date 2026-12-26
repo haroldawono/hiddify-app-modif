@@ -21,7 +21,6 @@ import 'package:hiddify/core/preferences/preferences_migration.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
 import 'package:hiddify/core/theme/system_color_schemes.dart';
 import 'package:hiddify/core/widget/native_splash.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:hiddify/features/app/widget/app.dart';
 import 'package:hiddify/features/auto_start/notifier/auto_start_notifier.dart';
 import 'package:hiddify/features/chain/model/chain_enum.dart';
@@ -36,11 +35,12 @@ import 'package:hiddify/features/proxy/active/active_proxy_notifier.dart';
 import 'package:hiddify/features/system_tray/notifier/system_tray_notifier.dart';
 import 'package:hiddify/features/window/notifier/window_notifier.dart';
 import 'package:hiddify/hiddifycore/hiddify_core_service_provider.dart';
-import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
 import 'package:hiddify/riverpod_observer.dart';
 import 'package:hiddify/utils/utils.dart';
+import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hooks_riverpod/misc.dart' show ProviderListenable;
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async {
@@ -61,6 +61,15 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
   );
   // asked now, so the platform answers while the rest starts and the wait before runApp is rarely felt (#2862)
   container.listen(systemColorSchemesProvider, (_, _) {});
+
+  // The Zéphyr splash needs only the local preferences (locale and session),
+  // translations, and their migrations. Android paths, package metadata,
+  // analytics, the Hiddify database and display-mode selection are not needed
+  // to paint that first screen; do not keep the native splash over them.
+  if (PlatformUtils.isAndroid) {
+    await _bootstrapAndroidFast(container, env, stopWatch);
+    return;
+  }
 
   await _init("directories", () => _awaitListened(container, appDirectoriesProvider.future));
   // phase 2 — the folders exist, so app.log can be opened
@@ -214,6 +223,123 @@ Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async
   // if that screen never comes
   unawaited(Future<void>.delayed(const Duration(seconds: 5), NativeSplash.remove));
   // SentryFlutter.s(DateTime.now().toUtc());
+}
+
+Future<void> _bootstrapAndroidFast(ProviderContainer container, Environment env, Stopwatch stopWatch) async {
+  // Start plugin work early, but don't make its completion a prerequisite for
+  // runApp. The directory future is awaited only by post-frame storage setup;
+  // appInfoProvider is also used by the asynchronous Zéphyr version check.
+  final directoriesFuture = _safeInit("directories", () => _awaitListened(container, appDirectoriesProvider.future));
+  final appInfoFuture = _safeInit("app info", () => _awaitListened(container, appInfoProvider.future));
+  unawaited(_safeInit("form factor", PlatformUtils.readFormFactor, timeout: 1000));
+
+  await _init("preferences", () => _awaitListened(container, sharedPreferencesProvider.future));
+  logRing.capacity = container.read(Preferences.logBufferSize);
+
+  await _init("preferences migration", () async {
+    try {
+      await PreferencesMigration(sharedPreferences: container.read(sharedPreferencesProvider).requireValue).migrate();
+    } catch (e, stackTrace) {
+      Logger.bootstrap.error("preferences migration failed", e, stackTrace);
+      if (env == Environment.dev) rethrow;
+      Logger.bootstrap.info("clearing preferences");
+      await container.read(sharedPreferencesProvider).requireValue.clear();
+    }
+  });
+
+  // Analytics may involve SDK setup; it is not needed to render the splash.
+  unawaited(
+    _safeInit("analytics", () async {
+      final enableAnalytics = await _awaitListened(container, analyticsControllerProvider.future);
+      if (enableAnalytics) await container.read(analyticsControllerProvider.notifier).enableAnalytics();
+    }),
+  );
+
+  await _init("translations", () => _awaitListened(container, translationsProvider.future));
+
+  unawaited(
+    _safeInit("system colors", () => _awaitListened(container, systemColorSchemesProvider.future), timeout: 1000),
+  );
+  unawaited(_safeInit("logo", NativeSplash.precacheLogo, timeout: 1000));
+  unawaited(_safeInit("zephyr session restore", () => container.read(zephyrSessionStateProvider.future)));
+
+  // Home pages can format local subscription dates on their first build.
+  await initializeDateFormatting('fr');
+
+  Logger.bootstrap.info("bootstrap to runApp took [${stopWatch.elapsedMilliseconds}ms]");
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    Logger.bootstrap.info("first Flutter frame after [${stopWatch.elapsedMilliseconds}ms]");
+    stopWatch.stop();
+
+    // These initializers keep their normal order where there are dependencies,
+    // but run only after the splash has handed off to Flutter.
+    unawaited(
+      _safeInit("post-frame initialization", () async {
+        final directories = await directoriesFuture;
+        if (directories != null) {
+          await _safeInit("logging setup", () async {
+            logAddFile(container.read(logPathResolverProvider).appFile().path);
+            openAppCrashStore(directories.workingDir.path);
+            logFinish(keepFile: true);
+          });
+        } else {
+          Logger.bootstrap.warning("directories unavailable; file logging and Hiddify storage startup skipped");
+        }
+
+        final appInfo = await appInfoFuture;
+        if (appInfo != null) {
+          logMarkRun(appInfo.format());
+          Logger.bootstrap.info(appInfo.format());
+
+          // Preserve the existing dev-channel preference update without making
+          // package_info_plus part of the first-frame path.
+          if (env == Environment.dev && appInfo.release.allowCustomUpdateChecker) {
+            await _safeInit("beta channel preferences", () async {
+              final build = "${appInfo.version}+${appInfo.buildNumber}";
+              if (container.read(Preferences.betaUpdatesJoinedBy) != build) {
+                await container.read(Preferences.betaUpdatesJoinedBy.notifier).update(build);
+                await container.read(Preferences.betaUpdates.notifier).update(true);
+              }
+            });
+          }
+        }
+
+        if (directories == null) return;
+
+        await _safeInit("database", () => _openDatabase(container));
+        await _safeInit("profile repository", () => _awaitListened(container, profileRepositoryProvider.future));
+
+        // Hiddify's profile/core startup still runs, but never holds the Zéphyr
+        // launch screen. The app's VPN connection path remains available.
+        unawaited(
+          _safeInit("active profile", () => _awaitListened(container, activeProfileProvider.future), timeout: 1000),
+        );
+        unawaited(
+          _safeInit(
+            "chain profile extra security",
+            () => _awaitListened(container, chainProfileNotifierProvider(ChainType.extraSecurity).future),
+          ),
+        );
+        unawaited(
+          _safeInit(
+            "chain profile unblocker",
+            () => _awaitListened(container, chainProfileNotifierProvider(ChainType.unblocker).future),
+          ),
+        );
+        unawaited(_safeInit("hiddify-core", () => container.read(hiddifyCoreServiceProvider).init()));
+        container.listen(activeProxyNotifierProvider, (previous, next) {});
+
+        // This is a cosmetic preference and a slow/missing platform response
+        // must not hold startup. Its duration or timeout remains visible in logs.
+        await _safeInit("android display mode", FlutterDisplayMode.setHighRefreshRate, timeout: 1000);
+      }),
+    );
+  });
+
+  runApp(UncontrolledProviderScope(container: container, child: NativeSplash.cover(const App())));
+
+  // The router removes it after the real first frame; this remains a fallback.
+  unawaited(Future<void>.delayed(const Duration(seconds: 5), NativeSplash.remove));
 }
 
 /// Opens the database now, so a database the app cannot read is caught here and
