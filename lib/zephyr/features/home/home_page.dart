@@ -183,7 +183,13 @@ class HomePage extends HookConsumerWidget {
               _buildHeader(context, ref, tr),
               const SizedBox(height: 20),
               Expanded(
-                child: RefreshIndicator(
+                child: Localizations(
+                  locale: const Locale('en'),
+                  delegates: const [
+                    GlobalMaterialLocalizations.delegate,
+                    GlobalWidgetsLocalizations.delegate,
+                  ],
+                  child: RefreshIndicator(
                   onRefresh: () => _refreshPlan(ref),
                   child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
@@ -219,8 +225,9 @@ class HomePage extends HookConsumerWidget {
                         ),
                         const SizedBox(height: 24),
                       ],
-                    ),
-                  ),
+                   ),
+                 ),
+               ),
                 ),
               ),
             ],
