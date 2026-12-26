@@ -672,5 +672,74 @@ class ApiTests(unittest.TestCase):
             self.xnet._request = original
 
 
+class TrialAndTopUpTests(unittest.TestCase):
+    """Test gratuit, ajout de Go et profil, avec le panel simulé."""
+
+    def setUp(self):
+        self.xnet = FakeXnet()
+        api.XNET = self.xnet
+        folder = tempfile.TemporaryDirectory(prefix="zephyr-trial-test-")
+        self.addCleanup(folder.cleanup)
+        api.DB_PATH = str(Path(folder.name) / "test.sqlite3")
+        api.DB = api.db_connect()
+        self.addCleanup(api.DB.close)
+        api.migrate()
+        api._ensure_panel_sessions()
+        for table in ("tickets", "user_events", "audit", "plans", "devices", "panel_sessions", "accounts"):
+            api.DB.execute(f"DELETE FROM {table}")
+        api.DB.execute("INSERT INTO accounts(username,password_hash,role,stock_bytes,active,created_at) VALUES(?,?,?,?,1,?)",
+                       ("vendeur", api.password_hash("secret-test"), "reseller", 3 * api.GIB, api.iso(api.now())))
+        api.DB.commit()
+        token = api.handle("/v1/reseller/login", "POST", {"username": "vendeur", "password": "secret-test"})["token"]
+        self.headers = auth_headers(token)
+
+    def create(self, **body):
+        return api.handle("/v1/reseller/customers", "POST",
+                          {"deviceCode": "ZP-ABC234", "customerName": "Client", **body}, self.headers)
+
+    def action(self, **body):
+        return api.handle("/v1/reseller/action", "POST", body, self.headers)
+
+    def stock(self):
+        return api.DB.execute("SELECT stock_bytes FROM accounts WHERE username='vendeur'").fetchone()[0]
+
+    def test_trial_once_per_phone_even_after_delete(self):
+        self.create(trialMb=250)
+        row = api.DB.execute("SELECT * FROM plans").fetchone()
+        self.assertEqual((row["quota_bytes"], row["duration_days"], row["is_trial"]), (250 * 1024 * 1024, 1, 1))
+        with self.assertRaises(api.ApiError) as again:
+            self.create(trialMb=500)
+        self.assertEqual(again.exception.code, "trial_used")
+        self.action(id=row["id"], action="delete")
+        with self.assertRaises(api.ApiError):
+            self.create(trialMb=250)
+
+    def test_trial_size_is_limited(self):
+        with self.assertRaises(api.ApiError):
+            self.create(trialMb=1000)
+
+    def test_add_quota_debits_stock_and_updates_panel(self):
+        self.create(gigabytes=1, days=10)
+        plan_id = api.DB.execute("SELECT id FROM plans").fetchone()[0]
+        self.action(id=plan_id, action="add-quota", gigabytes=1)
+        self.assertEqual(self.stock(), api.GIB)
+        self.assertEqual(self.xnet.clients["c1"]["trafficLimitBytes"], 2 * api.GIB)
+        with self.assertRaises(api.ApiError) as too_much:
+            self.action(id=plan_id, action="add-quota", gigabytes=5)
+        self.assertEqual(too_much.exception.code, "insufficient_stock")
+
+    def test_add_quota_panel_failure_keeps_stock(self):
+        self.create(gigabytes=1, days=10)
+        plan_id = api.DB.execute("SELECT id FROM plans").fetchone()[0]
+        self.xnet.fail = True
+        with self.assertRaises(api.ApiError):
+            self.action(id=plan_id, action="add-quota", gigabytes=1)
+        self.assertEqual(self.stock(), 2 * api.GIB)
+
+    def test_profile_is_saved(self):
+        api.handle("/v1/reseller/profile", "POST", {"displayName": "Boutique", "whatsapp": "+237 600000000"}, self.headers)
+        self.assertEqual(api.handle("/v1/reseller/profile", "GET", {}, self.headers)["displayName"], "Boutique")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

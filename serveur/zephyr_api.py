@@ -294,9 +294,9 @@ def migrate() -> None:
         DB.execute("INSERT OR IGNORE INTO schema_migrations(version,applied_at) VALUES(5,?)", (iso(now()),))
         # Ajouts non destructifs pour les bases Lot 2 plus anciennes, sans réinitialiser les données.
         for table, additions in {
-            "accounts": {"stock_bytes": "INTEGER NOT NULL DEFAULT 0", "received_bytes": "INTEGER NOT NULL DEFAULT 0", "active": "INTEGER NOT NULL DEFAULT 1", "panel_until": "TEXT", "parent_admin_id": "INTEGER REFERENCES accounts(id)", "panel_id": "TEXT", "panel_status": "TEXT NOT NULL DEFAULT ''"},
+            "accounts": {"stock_bytes": "INTEGER NOT NULL DEFAULT 0", "received_bytes": "INTEGER NOT NULL DEFAULT 0", "active": "INTEGER NOT NULL DEFAULT 1", "panel_until": "TEXT", "parent_admin_id": "INTEGER REFERENCES accounts(id)", "panel_id": "TEXT", "panel_status": "TEXT NOT NULL DEFAULT ''", "display_name": "TEXT NOT NULL DEFAULT ''", "whatsapp": "TEXT NOT NULL DEFAULT ''"},
             "devices": {"customer_name": "TEXT NOT NULL DEFAULT ''", "last_seen": "TEXT"},
-            "plans": {"used_bytes": "INTEGER NOT NULL DEFAULT 0", "duration_days": "INTEGER NOT NULL DEFAULT 30", "starts_at": "TEXT", "expires_at": "TEXT", "status": "TEXT NOT NULL DEFAULT 'legacy_unverified'", "paid": "INTEGER NOT NULL DEFAULT 1", "activation_key_hash": "TEXT", "activation_key_tail": "TEXT NOT NULL DEFAULT ''", "activation_key_enc": "TEXT", "xnet_client_id": "TEXT", "inbound_id": "TEXT", "bound_device_id": "INTEGER", "deleted_at": "TEXT", "migration_note": "TEXT", "platform": "TEXT NOT NULL DEFAULT 'android'", "panel_username": "TEXT NOT NULL DEFAULT ''", "created_by": "TEXT NOT NULL DEFAULT ''"},
+            "plans": {"used_bytes": "INTEGER NOT NULL DEFAULT 0", "duration_days": "INTEGER NOT NULL DEFAULT 30", "starts_at": "TEXT", "expires_at": "TEXT", "status": "TEXT NOT NULL DEFAULT 'legacy_unverified'", "paid": "INTEGER NOT NULL DEFAULT 1", "activation_key_hash": "TEXT", "activation_key_tail": "TEXT NOT NULL DEFAULT ''", "activation_key_enc": "TEXT", "xnet_client_id": "TEXT", "inbound_id": "TEXT", "bound_device_id": "INTEGER", "deleted_at": "TEXT", "migration_note": "TEXT", "platform": "TEXT NOT NULL DEFAULT 'android'", "panel_username": "TEXT NOT NULL DEFAULT ''", "created_by": "TEXT NOT NULL DEFAULT ''", "is_trial": "INTEGER NOT NULL DEFAULT 0"},
         }.items():
             columns = _table_columns(table)
             for column, declaration in additions.items():
@@ -838,7 +838,8 @@ def _public_plan(row: sqlite3.Row, selected: bool = False, used: int | None = No
             "deviceCode": row["device_code"], "quotaBytes": quota, "usedBytes": min(actual_used, quota),
             "remainingBytes": max(0, quota - actual_used), "expiresAt": row["expires_at"],
             "network": row["network"], "createdAt": row["created_at"], "startsAt": row["starts_at"],
-            "platform": row["platform"] if "platform" in row.keys() else "android"}
+            "platform": row["platform"] if "platform" in row.keys() else "android",
+            "isTrial": bool(row["is_trial"]) if "is_trial" in row.keys() else False}
 
 
 def _plans_for_device(device_id: int, selected_id: int, live_usage: bool = False) -> list[dict]:
@@ -905,6 +906,14 @@ def _create_plan(account: sqlite3.Row, body: dict, *, audit_action: str = "creat
     platform = str(body.get("platform", "android")).strip().lower()
     if platform not in ("android", "iphone"):
         raise ApiError(400, "bad_request", "Plateforme invalide.")
+    # Test gratuit : 250 ou 500 Mo pendant 24 h, une seule fois par téléphone.
+    trial = body.get("trialMb") not in (None, "", 0)
+    if trial:
+        if str(body.get("trialMb")) not in ("250", "500"):
+            raise ApiError(400, "bad_request", "Un test gratuit est de 250 ou 500 Mo.")
+        mb = int(body["trialMb"])
+        body = {**body, "packId": "", "gigabytes": mb / 1024, "days": 1}
+        plan_name = f"Test {mb} Mo · 24 h"
     pack = next((p for p in PACKS if p["id"] == str(body.get("packId", ""))), None)
     if pack and not plan_name:
         plan_name = pack["name"]
@@ -935,6 +944,9 @@ def _create_plan(account: sqlite3.Row, body: dict, *, audit_action: str = "creat
         try:
             DB.execute("BEGIN IMMEDIATE")
             existing = DB.execute("SELECT * FROM devices WHERE code=?", (device_code,)).fetchone()
+            # Les forfaits supprimés comptent aussi : supprimer ne redonne pas droit au test.
+            if trial and existing and DB.execute("SELECT 1 FROM plans WHERE device_id=? AND is_trial=1", (existing["id"],)).fetchone():
+                raise ApiError(409, "trial_used", "Ce téléphone a déjà eu son test gratuit.")
             if existing:
                 device_id = int(existing["id"])
                 DB.execute("UPDATE devices SET customer_name=? WHERE id=?", (customer_name, device_id))
@@ -952,6 +964,8 @@ def _create_plan(account: sqlite3.Row, body: dict, *, audit_action: str = "creat
               (account["id"], device_id, customer_name, plan_name, network, quota, days,
                key_hash(key), key.replace("-", "")[-4:], _key_encrypt(key), client_id, INBOUND_ID, platform, xnet_username, account["username"], iso(now())))
             plan_id = int(cur.lastrowid)
+            if trial:
+                DB.execute("UPDATE plans SET is_trial=1 WHERE id=?", (plan_id,))
             if not unlimited and not _is_boss(account):
                 changed = DB.execute("UPDATE accounts SET stock_bytes=stock_bytes-? WHERE id=? AND stock_bytes>=?", (quota, account["id"], quota)).rowcount
                 if changed != 1:
@@ -1545,6 +1559,20 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
                 "customers": DB.execute(f"SELECT COUNT(DISTINCT device_id) n FROM plans WHERE owner_account IN ({placeholders}) AND deleted_at IS NULL", ids).fetchone()["n"],
                 "role": account["role"], "roleLabel": _role_label(account["role"]), "username": account["username"], "boss": False}
 
+    if route == "/v1/reseller/profile" and method in ("GET", "POST"):
+        account = _account_from_token(headers, "reseller")
+        if method == "POST":
+            name = str(body.get("displayName") or "").strip()[:60]
+            phone = str(body.get("whatsapp") or "").strip()[:30]
+            if phone and not re.fullmatch(r"\+?[0-9][0-9 \-]{6,}", phone):
+                raise ApiError(400, "bad_request", "Numéro WhatsApp invalide.")
+            with LOCK:
+                DB.execute("UPDATE accounts SET display_name=?,whatsapp=? WHERE id=?", (name, phone, account["id"]))
+                audit(account["username"], "profile", f"account:{account['id']}")
+                DB.commit()
+        row = DB.execute("SELECT username,display_name,whatsapp FROM accounts WHERE id=?", (account["id"],)).fetchone()
+        return {"username": row["username"], "displayName": row["display_name"], "whatsapp": row["whatsapp"]}
+
     if route == "/v1/reseller/customers" and method == "GET":
         account = _account_from_token(headers, "reseller")
         q = urllib.parse.parse_qs(urllib.parse.urlparse(path).query).get("q", [""])[0]
@@ -1606,6 +1634,8 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
             if reset: DB.execute("UPDATE plans SET used_bytes=0 WHERE id=?", (plan_id,))
             audit(account["username"], action, f"plan:{plan_id}", detail=f"+{days} jours; reset={reset}")
         elif action == "change-device":
+            if plan["is_trial"]:
+                raise ApiError(409, "trial", "Un test gratuit reste lié à son téléphone.")
             new_code = valid_device(body.get("deviceCode") or body.get("newDeviceCode"))
             if not new_code: raise ApiError(400, "bad_request", "Nouveau code appareil invalide.")
             try:
@@ -1649,6 +1679,43 @@ def handle(path: str, method: str, body: dict | None = None, headers: Any = None
             DB.execute("UPDATE plans SET quota_bytes=?,duration_days=?,expires_at=?,plan_name=?,network='Orange' WHERE id=?",
                        (new_quota, days, iso(new_expiry), (pack["name"] if pack else plan["plan_name"]), plan_id))
             audit(account["username"], action, f"plan:{plan_id}", detail=f"quota {old_quota} -> {new_quota}; +{days} jours")
+        elif action == "add-quota":
+            # Ajoute des Go au forfait existant : même clé, même appareil, même échéance.
+            try: added = float(body.get("gigabytes"))
+            except (TypeError, ValueError): raise ApiError(400, "bad_request", "Nombre de Go invalide.") from None
+            if not 0 < added <= 1000: raise ApiError(400, "bad_request", "Indique entre 0 et 1000 Go à ajouter.")
+            if int(plan["quota_bytes"]) == 0: raise ApiError(409, "unlimited", "Ce forfait est déjà illimité.")
+            if plan["is_trial"]: raise ApiError(409, "trial", "Un test gratuit ne se recharge pas : utilise « Changer de pack ».")
+            expiry = parse_time(plan["expires_at"])
+            if plan["status"] in ("expired", "revoked") or (expiry and expiry <= now()):
+                raise ApiError(409, "plan_unavailable", "Forfait expiré : renouvelle-le d’abord.")
+            extra = int(added * GIB)
+            owner_id = int(plan["owner_account"])
+            with LOCK:
+                try:
+                    DB.execute("BEGIN IMMEDIATE")
+                    if not _is_boss(account):
+                        if DB.execute("UPDATE accounts SET stock_bytes=stock_bytes-? WHERE id=? AND stock_bytes>=?", (extra, owner_id, extra)).rowcount != 1:
+                            raise ApiError(409, "insufficient_stock", "Stock de Go insuffisant.")
+                    current = DB.execute("SELECT quota_bytes,status,starts_at FROM plans WHERE id=?", (plan_id,)).fetchone()
+                    new_quota = int(current["quota_bytes"]) + extra
+                    status = current["status"]
+                    changes = {"trafficLimitBytes": new_quota}
+                    if status != "suspended":
+                        if status == "quotaExhausted":
+                            status = "selected" if current["starts_at"] else "available"
+                        if current["starts_at"]:
+                            changes["status"] = "active"
+                    DB.execute("UPDATE plans SET quota_bytes=?,status=? WHERE id=?", (new_quota, status, plan_id))
+                    XNET.update_client(plan["xnet_client_id"], **changes)
+                    audit(account["username"], "add_quota_detail", f"plan:{plan_id}", detail=f"+{added:g} Go")
+                    DB.commit()
+                except ApiError:
+                    DB.rollback(); raise
+                except (sqlite3.Error, XnetUnavailable) as error:
+                    DB.rollback()
+                    if isinstance(error, XnetUnavailable): raise ApiError(503, "vpn_unavailable", str(error)) from None
+                    raise ApiError(500, "server_error", "Ajout de Go impossible.") from None
         elif action == "rename":
             new_name = str(body.get("customerName", "")).strip()[:120]
             if not new_name: raise ApiError(400, "bad_request", "Nom invalide.")
