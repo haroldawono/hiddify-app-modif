@@ -50,8 +50,10 @@ class _SplashPageState extends ConsumerState<SplashPage> {
     _watchTimer = Timer(_sessionTimeout, () {
       if (!mounted || _redirected) return;
       final session = ref.read(zephyrSessionProvider);
-      if (!session.hasValue && session.asError?.error != null) {
+      if (session.hasError && !session.hasValue) {
         setState(() => _sessionError = session.asError!.error);
+      } else if (!session.hasValue) {
+        setState(() => _sessionError = StateError('Session loading timed out'));
       }
     });
   }
