@@ -35,6 +35,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
 
   bool _animationDone = false;
   bool _redirected = false;
+  bool _startupTimedOut = false;
   Object? _sessionError;
   StreamSubscription<dynamic>? _watchSub;
   Timer? _watchTimer;
@@ -47,15 +48,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
   void initState() {
     super.initState();
     unawaited(_checkAppVersion());
-    _watchTimer = Timer(_sessionTimeout, () {
-      if (!mounted || _redirected) return;
-      final session = ref.read(zephyrSessionProvider);
-      if (session.hasError && !session.hasValue) {
-        setState(() => _sessionError = session.asError!.error);
-      } else if (!session.hasValue) {
-        setState(() => _sessionError = StateError('Session loading timed out'));
-      }
-    });
+    _watchTimer = Timer(_sessionTimeout, _onStartupTimeout);
   }
 
   @override
@@ -72,9 +65,12 @@ class _SplashPageState extends ConsumerState<SplashPage> {
     AppVersionInfo info;
     try {
       final prefs = await ref.read(sharedPreferencesProvider.future);
+      if (_startupTimedOut) return;
       final appInfo = await ref.read(appInfoProvider.future);
+      if (_startupTimedOut) return;
       _currentVersionCode = int.tryParse(appInfo.buildNumber) ?? 0;
       info = await AppVersionService(ref.read(zephyrApiClientProvider)).fetch().timeout(const Duration(seconds: 6));
+      if (_startupTimedOut) return;
       final target = info.minVersionCode > 0 ? info.minVersionCode : info.latestVersionCode;
       var refusals = 0;
       if (prefs.getInt(_refusalsVersionKey) == target) {
@@ -98,8 +94,27 @@ class _SplashPageState extends ConsumerState<SplashPage> {
       }
     } catch (_) {
       // Réseau indisponible ou serveur muet : l'application démarre normalement.
-      if (mounted) setState(() => _versionChecked = true);
+      if (mounted && !_startupTimedOut) setState(() => _versionChecked = true);
     }
+  }
+
+  void _onStartupTimeout() {
+    if (!mounted || _redirected) return;
+    _startupTimedOut = true;
+    final session = ref.read(zephyrSessionProvider);
+    if (session.hasValue) {
+      // Le contrôle de version est facultatif et fail-open : il ne doit pas
+      // garder l'utilisateur sur le splash si une dépendance locale bloque.
+      setState(() => _versionChecked = true);
+      _maybeRedirect();
+      return;
+    }
+    setState(() {
+      _versionChecked = true;
+      _sessionError =
+          session.asError?.error ??
+          TimeoutException('Le chargement de la session dépasse le délai prévu.', _sessionTimeout);
+    });
   }
 
   Future<void> _recordRefusal(AppVersionInfo info) async {
@@ -183,7 +198,6 @@ class _SplashPageState extends ConsumerState<SplashPage> {
   String _targetForSession(ZephyrSession session) {
     switch (session.status) {
       case ZephyrSessionStatus.unknown:
-        return '/splash';
       case ZephyrSessionStatus.signedOut:
         return '/activation';
       case ZephyrSessionStatus.active:
@@ -197,7 +211,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
     setState(() => _sessionError = null);
     ref.invalidate(zephyrSessionProvider);
     _watchTimer?.cancel();
-    _watchTimer = Timer(_sessionTimeout, _maybeRedirect);
+    _watchTimer = Timer(_sessionTimeout, _onStartupTimeout);
     _maybeRedirect();
   }
 

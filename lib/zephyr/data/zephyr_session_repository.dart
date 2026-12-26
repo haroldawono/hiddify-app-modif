@@ -35,11 +35,16 @@ class ZephyrSessionRepository {
   Future<void> _loadSession() async {
     try {
       final json = _preferences.getString(_sessionPreferenceKey);
-      if (json == null || json.isEmpty) return;
+      if (json == null || json.isEmpty) {
+        _session = const ZephyrSession(status: ZephyrSessionStatus.signedOut);
+        return;
+      }
       final map = jsonDecode(json) as Map<String, dynamic>;
       _session = _sessionFromJson(map);
     } catch (_) {
-      _session = const ZephyrSession(status: ZephyrSessionStatus.unknown);
+      // Ne pas effacer la valeur illisible : elle pourra être examinée ou
+      // remplacée seulement après une nouvelle activation explicite.
+      _session = const ZephyrSession(status: ZephyrSessionStatus.signedOut);
     }
   }
 

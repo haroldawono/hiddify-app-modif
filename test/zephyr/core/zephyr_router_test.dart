@@ -19,4 +19,10 @@ void main() {
     expect(ZephyrRedirect.redirectForLocation('/home', signedOut), '/activation');
     expect(ZephyrRedirect.redirectForLocation('/home', active), isNull);
   });
+
+  test('does not redirect a resolved unknown session back to the splash forever', () {
+    const unknown = ZephyrSession(status: ZephyrSessionStatus.unknown);
+
+    expect(ZephyrRedirect.redirectForLocation('/home', unknown), '/activation');
+  });
 }
