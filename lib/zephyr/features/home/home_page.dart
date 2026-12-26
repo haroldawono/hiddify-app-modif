@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:hiddify/features/stats/notifier/stats_notifier.dart';
 import 'package:hiddify/zephyr/core/connection_controller.dart';
 import 'package:hiddify/zephyr/core/format.dart';
-import 'package:hiddify/zephyr/core/zephyr_config.dart';
 import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/data/activation_service_providers.dart';
 import 'package:hiddify/zephyr/data/connection_controller_providers.dart';
@@ -18,7 +17,6 @@ import 'package:hiddify/zephyr/widgets/z_logo_mark.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 const _green = Color(0xFF34C77B);
 const _grey = Color(0xFF6B7A99);
@@ -179,7 +177,35 @@ class _HomeTabState extends ConsumerState<_HomeTab> with AutomaticKeepAliveClien
                 ),
               ],
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: ZColors.accentOrange,
+                      side: const BorderSide(color: ZColors.accentOrange),
+                    ),
+                    onPressed: () => context.push('/offers'),
+                    icon: const Icon(Icons.sell_outlined, size: 18),
+                    label: const Text('Tarifs'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: ZColors.accentGold,
+                      side: const BorderSide(color: ZColors.accentGold),
+                    ),
+                    onPressed: _resellerZone,
+                    icon: const Icon(Icons.storefront_outlined, size: 18),
+                    label: const Text('Revendeur'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
             Center(
               child: Semantics(
                 button: true,
@@ -235,20 +261,10 @@ class _HomeTabState extends ConsumerState<_HomeTab> with AutomaticKeepAliveClien
             ),
             const SizedBox(height: 16),
             FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: ZColors.accentOrange),
               onPressed: () => showActivationKeyDialog(context, ref),
               icon: const Icon(Icons.key),
               label: const Text('Ajouter un forfait'),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: () => _offers(context, reseller: false),
-              icon: const Icon(Icons.shopping_bag_outlined),
-              label: const Text('Acheter un forfait'),
-            ),
-            TextButton.icon(
-              onPressed: _resellerZone,
-              icon: const Icon(Icons.storefront_outlined),
-              label: const Text('Revendeur : ma zone ou devenir revendeur'),
             ),
           ],
         ),
@@ -355,6 +371,8 @@ class _HomeTabState extends ConsumerState<_HomeTab> with AutomaticKeepAliveClien
     );
   }
 
+  /// Connecté : droit sur sa zone de revente. Sinon : l'écran Tarifs, qui
+  /// explique devenir revendeur et propose de se connecter.
   Future<void> _resellerZone() async {
     SellerSession? seller;
     try {
@@ -364,91 +382,7 @@ class _HomeTabState extends ConsumerState<_HomeTab> with AutomaticKeepAliveClien
     if (seller != null) {
       unawaited(context.push('/seller'));
     } else {
-      _offers(context, reseller: true);
+      unawaited(context.push('/offers'));
     }
-  }
-
-  Future<void> _contact(String message) async {
-    final uri = Uri.parse('${ZephyrConfig.supportWhatsApp}?text=${Uri.encodeComponent(message)}');
-    var opened = false;
-    try {
-      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (_) {}
-    if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Impossible d’ouvrir WhatsApp.')));
-    }
-  }
-
-  // Mêmes prix que PACKS et RESELLER_PACKS dans serveur/zephyr_api.py.
-  static const _clientPacks = [
-    ('5 Go', '10 jours', 500),
-    ('10 Go', '20 jours', 1000),
-    ('20 Go', '30 jours', 1500),
-    ('25 Go', '30 jours', 2000),
-    ('35 Go', '30 jours', 2500),
-    ('50 Go', '30 jours', 3500),
-    ('55 Go', '30 jours', 4000),
-    ('75 Go', '30 jours', 5000),
-    ('90 Go', '30 jours', 6500),
-    ('Illimité', '1 semaine', 2000),
-    ('Illimité', '2 semaines', 4000),
-    ('Illimité', '1 mois', 7000),
-  ];
-  static const _resellerPacks = [
-    ('150 Go', 'Stock revendeur', 5000),
-    ('250 Go', 'Stock revendeur', 8000),
-    ('350 Go', 'Stock revendeur', 11000),
-    ('500 Go', 'Stock revendeur', 15000),
-    ('750 Go', 'Stock revendeur', 21000),
-    ('1 To', 'Stock revendeur', 28000),
-  ];
-
-  void _offers(BuildContext context, {required bool reseller}) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: ZColors.bg1,
-      builder: (sheet) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(sheet).height * .75),
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            children: [
-              Text(
-                reseller ? 'Devenir revendeur' : 'Choisis ton forfait',
-                style: const TextStyle(fontFamily: 'Sora', fontSize: 20, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 8),
-              for (final (name, detail, price) in reseller ? _resellerPacks : _clientPacks)
-                ListTile(
-                  title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text(detail),
-                  trailing: Text('$price FCFA'),
-                  onTap: () {
-                    Navigator.pop(sheet);
-                    unawaited(
-                      _contact(
-                        reseller
-                            ? 'Bonjour, je veux devenir revendeur Zéphyr : $name à $price FCFA.'
-                            : 'Bonjour, je veux payer le forfait Zéphyr $name ($detail) à $price FCFA.',
-                      ),
-                    );
-                  },
-                ),
-              if (reseller)
-                TextButton(
-                  onPressed: () {
-                    Navigator.pop(sheet);
-                    context.push('/seller');
-                  },
-                  child: const Text('J’ai déjà un compte revendeur'),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }

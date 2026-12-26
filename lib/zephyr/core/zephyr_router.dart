@@ -20,6 +20,7 @@ import 'package:hiddify/zephyr/features/support/tools_pages.dart';
 import 'package:hiddify/zephyr/features/sharing/sharing_page.dart';
 import 'package:hiddify/zephyr/features/splash/splash_page.dart';
 import 'package:hiddify/zephyr/features/gallery/zephyr_gallery_page.dart';
+import 'package:hiddify/zephyr/features/offers/offers_page.dart';
 
 /// Redirection basée sur l'état de session Zéphyr.
 /// - unknown (valeur chargée mais non exploitable) → /activation
@@ -38,6 +39,8 @@ class ZephyrRedirect {
     if (location == '/splash') return null;
     // L'espace vendeur a sa propre connexion, contrôlée par le serveur.
     if (location == '/seller') return null;
+    // Les tarifs sont publics : utiles avant activation comme après.
+    if (location == '/offers') return null;
     if (RegExp('^/(account|support|sharing|about)').hasMatch(location) &&
         (session.status == ZephyrSessionStatus.active || session.status == ZephyrSessionStatus.blocked)) {
       return null;
@@ -86,6 +89,7 @@ class ZephyrRouter {
     GoRoute(path: '/support/usage', builder: (context, state) => const UsagePage()),
     GoRoute(path: '/support/journal', builder: (context, state) => const ConnectionJournalPage()),
     GoRoute(path: '/sharing', builder: (context, state) => const SharingPage()),
+    GoRoute(path: '/offers', builder: (context, state) => const OffersPage()),
     GoRoute(path: '/seller', builder: (context, state) => const SellerPage()),
     GoRoute(path: '/about', builder: (context, state) => const AboutPage()),
     GoRoute(path: '/about/terms', builder: (context, state) => const TermsPage()),

@@ -48,6 +48,8 @@ class AccountPage extends ConsumerWidget {
         const SizedBox(height: 20),
         _ActivePlanCard(session),
         const SizedBox(height: 20),
+        _AllPlansCard(session),
+        const SizedBox(height: 20),
         Section(
           title: 'Appareils',
           children: [
@@ -237,6 +239,41 @@ class _ActivePlanCard extends StatelessWidget {
   }
 }
 
+class _AllPlansCard extends StatelessWidget {
+  const _AllPlansCard(this.session);
+
+  final AsyncValue<ZephyrSessionState> session;
+
+  @override
+  Widget build(BuildContext context) {
+    return session.when(
+      loading: () => const SizedBox.shrink(),
+      error: (error, _) => const SizedBox.shrink(),
+      data: (s) {
+        final plans = s.licenseSession?.plans ?? const <PlanSnapshot>[];
+        if (plans.isEmpty) return const SizedBox.shrink();
+        return Section(
+          title: 'Tous tes forfaits',
+          children: [
+            for (final (index, plan) in plans.indexed) ...[
+              if (index > 0) const Divider(height: 1),
+              ListTile(
+                title: Text(
+                  plan.planName.isEmpty ? 'Forfait' : plan.planName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(_planSubtitle(plan)),
+                trailing: _StatusPill(label: _planStatusLabel(plan.status), ok: plan.status == PlanStatus.active),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
 Widget _planFacts(PlanSnapshot plan) {
   final total = plan.quotaTotalBytes;
   final used = plan.quotaUsedBytes;
@@ -260,6 +297,14 @@ Widget _planFacts(PlanSnapshot plan) {
   );
 }
 
+String _planSubtitle(PlanSnapshot plan) {
+  final total = plan.quotaTotalBytes;
+  if (total == null) return plan.networkName;
+  final restant = _formatGo((total - plan.quotaUsedBytes).clamp(0, total));
+  final fin = plan.expiresAt == null ? 'démarre à l’activation' : 'fin le ${_formatDate(plan.expiresAt!)}';
+  return '$restant restants · $fin';
+}
+
 String _formatGo(int bytes) {
   final go = bytes / 1073741824;
   return '${go.toStringAsFixed(2).replaceAll('.', ',')} Go';
@@ -270,6 +315,27 @@ String _formatDate(DateTime date) {
   final day = local.day.toString().padLeft(2, '0');
   final month = local.month.toString().padLeft(2, '0');
   return '$day/$month/${local.year}';
+}
+
+String _planStatusLabel(PlanStatus status) {
+  switch (status) {
+    case PlanStatus.active:
+      return 'Actif';
+    case PlanStatus.available:
+      return 'Prêt à activer';
+    case PlanStatus.selected:
+      return 'Sélectionné';
+    case PlanStatus.suspended:
+      return 'Suspendu';
+    case PlanStatus.revoked:
+      return 'Révoqué';
+    case PlanStatus.expired:
+      return 'Expiré';
+    case PlanStatus.quotaExhausted:
+      return 'Quota épuisé';
+    case PlanStatus.legacyUnverified:
+      return 'À vérifier';
+  }
 }
 
 class _StatusPill extends StatelessWidget {

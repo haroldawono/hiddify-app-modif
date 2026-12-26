@@ -4,8 +4,8 @@ import 'package:intl/intl.dart';
 /// Moins de 1 Go : en Mo sans décimale (« 640 Mo »).
 /// À partir de 1 Go : une décimale avec virgule (« 2,3 Go »).
 String formatBytes(int bytes) {
-  const go = 1024 * 1024 * 1024;
-  const mo = 1024 * 1024;
+  const go = 1_000_000_000;
+  const mo = 1_000_000;
   if (bytes < go) {
     return '${(bytes / mo).round()} Mo';
   }

@@ -15,6 +15,8 @@ class ZColors {
   // Accents
   static const Color accent = Color(0xFF3E8BFF);
   static const Color accent2 = Color(0xFF5DE0FF);
+  static const Color accentOrange = Color(0xFFFF7A1A);
+  static const Color accentGold = Color(0xFFFFC14D);
 
   // Texte
   static const Color text = Color(0xFFEAF2FF);

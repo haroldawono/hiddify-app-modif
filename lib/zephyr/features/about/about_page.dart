@@ -65,7 +65,7 @@ class AboutPage extends ConsumerWidget {
               const SizedBox(height: 8),
               Text(a.supportMessage, style: const TextStyle(color: muted, fontSize: 14, height: 1.45)),
               const SizedBox(height: 16),
-              ZPrimaryButton(label: a.openSupport, onPressed: () => context.push('/support')),
+              ZPrimaryButton(label: a.openSupport, onPressed: () => context.go('/support')),
             ],
           ),
         ),
