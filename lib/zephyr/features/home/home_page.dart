@@ -16,19 +16,10 @@ import 'package:hiddify/zephyr/data/activation_service_providers.dart';
 import 'package:hiddify/zephyr/data/connection_controller_providers.dart';
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
-import 'package:hiddify/zephyr/features/home/widgets/home_bottom_bar.dart';
-import 'package:hiddify/zephyr/features/home/widgets/home_donnees_card.dart';
-import 'package:hiddify/zephyr/features/home/widgets/home_formule_card.dart';
-import 'package:hiddify/zephyr/features/home/widgets/home_reseau_card.dart';
-import 'package:hiddify/zephyr/features/home/widgets/home_temps_restant_card.dart';
 import 'package:hiddify/zephyr/features/home/widgets/z_connection_button.dart';
+import 'package:hiddify/zephyr/features/home/widgets/home_summary_card.dart';
 import 'package:hiddify/zephyr/features/home/widgets/z_status_chip.dart';
 import 'package:hiddify/zephyr/widgets/z_logo_mark.dart';
-
-/// Tick toutes les secondes pour rafraîchir l'affichage du temps de connexion.
-final _homeTickProvider = StreamProvider<int>((ref) {
-  return Stream.periodic(const Duration(seconds: 1));
-});
 
 /// Plan actif : celui de LicenseSession.plans dont la clé est activeKey.
 final activePlanProvider = Provider<PlanSnapshot?>((ref) {
@@ -70,6 +61,13 @@ class HomePage extends HookConsumerWidget {
       };
     }, const []);
 
+    // Rafraîchit le compteur de connexion et le temps restant chaque seconde.
+    final tick = useState(0);
+    useEffect(() {
+      final timer = Timer.periodic(const Duration(seconds: 1), (_) => tick.value++);
+      return timer.cancel;
+    }, const []);
+
     final sessionState = ref.watch(zephyrSessionStateProvider);
     if (!sessionState.hasValue) return const Scaffold(body: SizedBox.shrink());
     final session = sessionState.requireValue;
@@ -84,12 +82,9 @@ class HomePage extends HookConsumerWidget {
 
     final controller = ref.watch(connectionControllerProvider);
     final statusAsync = ref.watch(connectionStatusProvider);
-    final disconnectsAsync = ref.watch(unintentionalDisconnectsProvider);
     final usageAsync = ref.watch(simulatedUsageProvider);
-    ref.watch(_homeTickProvider); // force rebuild every second
 
     final status = statusAsync.value ?? controller.status;
-    final disconnectCount = disconnectsAsync.value ?? 0;
     final simulatedUsageBytes = usageAsync.value ?? 0;
 
     // Taille bornée par la largeur réelle : plus de débordement sur petit
@@ -149,8 +144,6 @@ class HomePage extends HookConsumerWidget {
 
     final planName = plan?.planName ?? '—';
     final networkName = plan?.networkName ?? '—';
-    final planStatus = plan?.status ?? PlanStatus.active;
-    final isActive = planStatus == PlanStatus.active;
     final quotaTotal = plan?.quotaTotalBytes;
     final quotaUsed = plan?.quotaUsedBytes ?? 0;
     final totalUsed = quotaUsed + simulatedUsageBytes;
@@ -175,86 +168,81 @@ class HomePage extends HookConsumerWidget {
         expiresAt.isAfter(DateTime.now()) &&
         expiresAt.difference(DateTime.now()) < const Duration(days: 3);
 
-    return Scaffold(
-      body: ZGradientBackground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              _buildHeader(context, ref, tr),
-              const SizedBox(height: 20),
-              Expanded(
-                child: Localizations(
-                  locale: const Locale('en'),
-                  delegates: const [
-                    GlobalMaterialLocalizations.delegate,
-                    GlobalWidgetsLocalizations.delegate,
-                  ],
-                  child: RefreshIndicator(
-                  onRefresh: () => _refreshPlan(ref),
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    child: Column(
-                      children: [
-                        ZConnectionButton(
-                          status: status,
-                          size: buttonSize,
-                          onPressed: () => _onConnectTap(controller, status),
-                          connectedDuration: connectionDuration,
-                          text: buttonText,
-                          subtext: buttonSubtext,
-                        ),
-                        const SizedBox(height: 16),
-                        ZStatusChip(
-                          label: _isCoreRunning(status) ? tr.pages.home.tunnelActive : tr.pages.home.tunnelInactive,
-                          active: _isCoreRunning(status),
-                        ),
-                        const SizedBox(height: 24),
-                        _buildCards(
-                          context: context,
-                          tr: tr,
-                          planName: planName,
-                          networkName: networkName,
-                          isActive: isActive,
-                          remainingText: remainingText,
-                          totalText: isUnlimited ? '' : formatBytes(quotaTotal),
-                          progress: progress,
-                          isUnlimited: isUnlimited,
-                          remainingTimeText: remainingTimeText,
-                          expiryText: expiryText,
-                          timeWarning: timeWarning,
-                        ),
-                        const SizedBox(height: 24),
-                      ],
-                   ),
-                 ),
-               ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Localizations(
-              locale: Locale('fr', 'FR'),
-              delegates: [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate],
-              child: PopupMenuButton<String>(
-                icon: const Icon(Icons.menu),
-                tooltip: 'Menu',
-                onSelected: (p) => context.push(p),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: '/account', child: Text('Mon compte')),
-                  PopupMenuItem(value: '/sharing', child: Text('Partage de connexion')),
-                  PopupMenuItem(value: '/support', child: Text('Service client')),
+    // MaterialLocalizations est requis par RefreshIndicator, NavigationBar et les infobulles.
+    return Localizations(
+      locale: const Locale('en'),
+      delegates: const [GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate],
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.15,
+        child: Scaffold(
+          body: ZGradientBackground(
+            child: SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _buildHeader(context, ref, tr)),
+                  Expanded(
+                    child: RefreshIndicator(
+                      onRefresh: () => _refreshPlan(ref),
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                        children: [
+                          Center(
+                            child: ZConnectionButton(
+                              status: status,
+                              size: buttonSize,
+                              onPressed: () => _onConnectTap(controller, status),
+                              text: buttonText,
+                              subtext: buttonSubtext,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Center(
+                            child: ZStatusChip(
+                              label: _isCoreRunning(status)
+                                  ? tr.pages.home.tunnelActive
+                                  : tr.pages.home.tunnelInactive,
+                              active: _isCoreRunning(status),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          HomeSummaryCard(
+                            planName: planName,
+                            networkName: networkName,
+                            remainingText: remainingText,
+                            totalText: isUnlimited
+                                ? ''
+                                : tr.pages.home.donneesSur.replaceAll('{total}', formatBytes(quotaTotal)),
+                            progress: progress,
+                            isUnlimited: isUnlimited,
+                            remainingTimeText: remainingTimeText,
+                            expiryText: expiryText,
+                            timeWarning: timeWarning,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
-            HomeBottomBar(count: disconnectCount, onInfoPressed: () => _showCoupuresInfoSheet(context, tr)),
-          ],
+          ),
+          bottomNavigationBar: NavigationBar(
+            height: 64,
+            backgroundColor: ZColors.bg1,
+            indicatorColor: ZColors.accent.withValues(alpha: 0.18),
+            selectedIndex: 0,
+            onDestinationSelected: (index) {
+              if (index == 1) context.push('/support/journal');
+              if (index == 2) context.push('/settings');
+            },
+            destinations: const [
+              NavigationDestination(icon: Icon(Icons.home_rounded), label: 'Accueil'),
+              NavigationDestination(icon: Icon(Icons.article_outlined), label: 'Journaux'),
+              NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'Paramètres'),
+            ],
+          ),
         ),
       ),
     );
@@ -276,59 +264,12 @@ class HomePage extends HookConsumerWidget {
           ),
         ),
         IconButton(
-          onPressed: () => context.go('/settings'),
+          onPressed: () => context.push('/settings'),
           icon: const Icon(Icons.settings, color: ZColors.textSecondary),
           tooltip: tr.pages.home.settings,
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         ),
       ],
-    );
-  }
-
-  Widget _buildCards({
-    required BuildContext context,
-    required Translations tr,
-    required String planName,
-    required String networkName,
-    required bool isActive,
-    required String remainingText,
-    required String totalText,
-    required double progress,
-    required bool isUnlimited,
-    required String remainingTimeText,
-    required String expiryText,
-    required bool timeWarning,
-  }) {
-    final columns = ZephyrResponsive.gridColumns(context);
-    final chips = <Widget>[
-      HomeFormuleCard(
-        planName: planName,
-        statusLabel: isActive ? tr.pages.home.tunnelActive : tr.pages.home.tunnelInactive,
-        isActive: isActive,
-      ),
-      HomeReseauCard(networkName: networkName, subtitle: 'Connexion stable'),
-      HomeDonneesCard(
-        remainingText: remainingText,
-        totalText: totalText.isEmpty ? '' : tr.pages.home.donneesSur.replaceAll('{total}', totalText),
-        progress: progress,
-        isUnlimited: isUnlimited,
-      ),
-      HomeTempsRestantCard(remainingText: remainingTimeText, expiryText: expiryText, warning: timeWarning),
-    ];
-
-    if (columns == 1) {
-      return Column(
-        children: chips.map((c) => Padding(padding: const EdgeInsets.only(bottom: 12), child: c)).toList(),
-      );
-    }
-    return GridView.count(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: 2,
-      crossAxisSpacing: 12,
-      mainAxisSpacing: 12,
-      childAspectRatio: 1.15,
-      children: chips,
     );
   }
 
@@ -444,39 +385,6 @@ class HomePage extends HookConsumerWidget {
     } catch (_) {
       // Erreur d'activation : ignorée en mode debug.
     }
-  }
-
-  void _showCoupuresInfoSheet(BuildContext context, Translations tr) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: ZColors.bg1,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 20),
-            Text(
-              tr.pages.home.infoCoupuresTitle,
-              style: const TextStyle(
-                fontFamily: 'Sora',
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: ZColors.text,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Text(
-                tr.pages.home.infoCoupuresMessage,
-                style: TextStyle(fontSize: 15, color: ZColors.textSecondary, height: 1.5),
-              ),
-            ),
-            const SizedBox(height: 24),
-          ],
-        ),
-      ),
-    );
   }
 }
 

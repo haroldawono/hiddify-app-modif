@@ -11,15 +11,15 @@ void main() {
   });
   group('formatBytes', () {
     test('moins de 1 Go en Mo sans décimale', () {
-      expect(formatBytes(640_000_000), '640 Mo');
+      expect(formatBytes(640 * 1024 * 1024), '640 Mo');
       expect(formatBytes(0), '0 Mo');
-      expect(formatBytes(999_999_999), '1000 Mo');
+      expect(formatBytes(1024 * 1024 * 1024 - 1), '1024 Mo');
     });
 
     test('à partir de 1 Go avec une décimale et une virgule', () {
-      expect(formatBytes(1_000_000_000), '1,0 Go');
-      expect(formatBytes(2_300_000_000), '2,3 Go');
-      expect(formatBytes(10_000_000_000), '10,0 Go');
+      expect(formatBytes(1024 * 1024 * 1024), '1,0 Go');
+      expect(formatBytes(2355 * 1024 * 1024), '2,3 Go');
+      expect(formatBytes(10 * 1024 * 1024 * 1024), '10,0 Go');
     });
   });
 

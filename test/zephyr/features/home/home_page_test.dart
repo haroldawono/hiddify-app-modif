@@ -14,6 +14,12 @@ void main() {
     await initializeDateFormatting('fr');
   });
   testWidgets('affiche le plan actif, le r\u00e9seau, les donn\u00e9es et le temps restant', (tester) async {
+    // Petit téléphone avec police agrandie : aucun débordement autorisé.
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final repository = ZephyrSessionRepository(prefs);
@@ -30,8 +36,8 @@ void main() {
             planName: 'Pack 30 jours',
             networkName: 'MTN',
             status: PlanStatus.active,
-            quotaTotalBytes: 10_000_000_000,
-            quotaUsedBytes: 2_300_000_000,
+            quotaTotalBytes: 10 * 1024 * 1024 * 1024,
+            quotaUsedBytes: 2355 * 1024 * 1024,
             expiresAt: DateTime(2027, 2, 14),
             speedLimitKbps: null,
           ),
@@ -62,7 +68,10 @@ void main() {
     // L'ancienne attente anglaise « Tap to connect » ne correspondait
     // plus à aucun texte rendu par l'écran.
     expect(find.text('Touche pour te connecter'), findsOneWidget);
-    expect(find.text('Coupures involontaires : 0'), findsOneWidget);
+    expect(find.text('Journaux'), findsOneWidget);
+    expect(find.text('Paramètres'), findsOneWidget);
+    expect(find.textContaining('Coupures involontaires'), findsNothing);
+    expect(tester.takeException(), isNull);
 
     repository.dispose();
   });

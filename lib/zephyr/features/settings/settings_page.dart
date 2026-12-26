@@ -23,19 +23,19 @@ class SettingsPage extends ConsumerWidget {
         ),
         Section(
           title: s.accountTitle,
-          children: [navTile(Icons.person_rounded, s.accountSubtitle, () => context.go('/account'))],
+          children: [navTile(Icons.person_rounded, s.accountSubtitle, () => context.push('/account'))],
         ),
         Section(
           title: s.supportTitle,
-          children: [navTile(Icons.support_agent_rounded, s.supportSubtitle, () => context.go('/support'))],
+          children: [navTile(Icons.support_agent_rounded, s.supportSubtitle, () => context.push('/support'))],
         ),
         Section(
           title: s.sharingTitle,
-          children: [navTile(Icons.wifi_tethering_rounded, s.sharingSubtitle, () => context.go('/sharing'))],
+          children: [navTile(Icons.wifi_tethering_rounded, s.sharingSubtitle, () => context.push('/sharing'))],
         ),
         Section(
           title: s.aboutTitle,
-          children: [navTile(Icons.info_rounded, s.aboutSubtitle, () => context.go('/about'))],
+          children: [navTile(Icons.info_rounded, s.aboutSubtitle, () => context.push('/about'))],
         ),
         Section(
           title: 'Informations légales',

@@ -324,7 +324,7 @@ class _SellerPageState extends ConsumerState<SellerPage> {
     if (mounted && _token != null) await _loadWithState();
   }
 
-  Future<void> _create() async {
+  Future<void> _create({int? trialMb}) async {
     final device = _v('device').toUpperCase();
     final name = _v('name');
     final go = double.tryParse(_v('go').replaceAll(',', '.'));
@@ -333,11 +333,11 @@ class _SellerPageState extends ConsumerState<SellerPage> {
       _say('Code appareil et nom du client sont obligatoires.');
       return;
     }
-    if (go == null || go < 0 || go > 1000) {
+    if (trialMb == null && (go == null || go < 0 || go > 1000)) {
       _say('Quota invalide : entre 0 et 1000 Go (0 = illimité).');
       return;
     }
-    if (days == null || days < 1 || days > 3650) {
+    if (trialMb == null && (days == null || days < 1 || days > 3650)) {
       _say('Durée invalide : entre 1 et 3650 jours.');
       return;
     }
@@ -347,17 +347,19 @@ class _SellerPageState extends ConsumerState<SellerPage> {
       final json = await _api.post(
         '/v1/reseller/customers',
         bearer: _token,
-        body: {
-          'deviceCode': device,
-          'customerName': name,
-          'planName': _v('plan').isEmpty
-              ? 'Pack ${go.toStringAsFixed(go.truncateToDouble() == go ? 0 : 2)} Go · $days jours'
-              : _v('plan'),
-          'gigabytes': go,
-          'days': days,
-          'network': 'Orange',
-          if (packId.isNotEmpty) 'packId': packId,
-        },
+        body: trialMb != null
+            ? {'deviceCode': device, 'customerName': name, 'trialMb': trialMb}
+            : {
+                'deviceCode': device,
+                'customerName': name,
+                'planName': _v('plan').isEmpty
+                    ? 'Pack ${go!.toStringAsFixed(go.truncateToDouble() == go ? 0 : 2)} Go · $days jours'
+                    : _v('plan'),
+                'gigabytes': go,
+                'days': days,
+                'network': 'Orange',
+                if (packId.isNotEmpty) 'packId': packId,
+              },
       );
       key = '${json['activationKey'] ?? ''}'.trim();
     });
@@ -482,6 +484,51 @@ class _SellerPageState extends ConsumerState<SellerPage> {
       'action': 'change-pack',
       'packId': chosen['id'],
     }, 'Pack changé.');
+  }
+
+  Future<void> _addQuota(Json p) async {
+    final answer = await _promptText('Ajouter des Go', 'Nombre de Go à ajouter');
+    if (answer == null || answer.isEmpty) return;
+    final go = double.tryParse(answer.replaceAll(',', '.'));
+    if (go == null || go <= 0 || go > 1000) {
+      _say('Indiquez un nombre de Go entre 0 et 1000.');
+      return;
+    }
+    await _post('/v1/reseller/action', {'id': p['id'], 'action': 'add-quota', 'gigabytes': go}, 'Go ajoutés au forfait.');
+  }
+
+  Future<void> _editProfile() async {
+    Json? current;
+    final loaded = await _run(() async {
+      current = await _api.get('/v1/reseller/profile', bearer: _token);
+    });
+    if (!loaded || current == null || !mounted) return;
+    _c('profileName').text = '${current!['displayName'] ?? ''}';
+    _c('profileWhatsApp').text = '${current!['whatsapp'] ?? ''}';
+    final save = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Mon profil'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _field('profileName', 'Nom affiché'),
+              _field('profileWhatsApp', 'WhatsApp', type: TextInputType.phone, hint: '+237 6XX XXX XXX'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Enregistrer')),
+        ],
+      ),
+    );
+    if (save != true) return;
+    await _post('/v1/reseller/profile', {
+      'displayName': _v('profileName'),
+      'whatsapp': _v('profileWhatsApp'),
+    }, 'Profil enregistré.');
   }
 
   Future<void> _renameClient(Json p) async {
@@ -631,6 +678,18 @@ class _SellerPageState extends ConsumerState<SellerPage> {
         child: ListTile(
           leading: const CircleAvatar(
             backgroundColor: ZColors.bg2,
+            child: Icon(Icons.badge_outlined, color: ZColors.accent2),
+          ),
+          title: const Text('Mon profil'),
+          subtitle: const Text('Nom affiché et numéro WhatsApp.'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: _busy ? null : _editProfile,
+        ),
+      ),
+      sellerPanel(
+        child: ListTile(
+          leading: const CircleAvatar(
+            backgroundColor: ZColors.bg2,
             child: Icon(Icons.phone_iphone, color: ZColors.accent2),
           ),
           title: Text(translations.pages.zephyrIphoneFile.title),
@@ -761,8 +820,10 @@ class _SellerPageState extends ConsumerState<SellerPage> {
                           _c('name').text = sellerFixText(p['customerName']);
                           _newPlan();
                         },
-                  child: const Text('Recharger ce client'),
+                  child: const Text('Nouveau forfait'),
                 ),
+                if (((p['quotaBytes'] as num?) ?? 0) > 0 && p['isTrial'] != true && p['status'] != 'expired')
+                  FilledButton.tonal(onPressed: _busy ? null : () => _addQuota(p), child: const Text('Ajouter des Go')),
                 TextButton(
                   onPressed: _busy ? null : () => _openIphoneFile(clientName: sellerFixText(p['customerName'])),
                   child: Text(translations.pages.zephyrIphoneFile.title),
@@ -863,6 +924,30 @@ class _SellerPageState extends ConsumerState<SellerPage> {
                       _create();
                     },
               child: const Text('Créer le forfait'),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Test gratuit 24 h, une seule fois par téléphone (code appareil et nom suffisent).',
+              style: TextStyle(color: ZColors.textSecondary, fontSize: 13),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                for (final mb in const [250, 500]) ...[
+                  if (mb == 500) const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _busy
+                          ? null
+                          : () {
+                              Navigator.pop(s);
+                              _create(trialMb: mb);
+                            },
+                      child: Text('Test $mb Mo'),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ],
         ),

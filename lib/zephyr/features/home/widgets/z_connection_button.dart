@@ -12,7 +12,6 @@ class ZConnectionButton extends StatefulWidget {
   const ZConnectionButton({
     required this.status,
     required this.onPressed,
-    required this.connectedDuration,
     required this.text,
     required this.subtext,
     this.size = 220.0,
@@ -21,7 +20,6 @@ class ZConnectionButton extends StatefulWidget {
 
   final ConnectionStatus status;
   final VoidCallback onPressed;
-  final Duration? connectedDuration;
   final String text;
   final String subtext;
   final double size;
@@ -142,10 +140,6 @@ class _ZConnectionButtonState extends State<ZConnectionButton> with SingleTicker
   }
 
   Widget _connectedCircle() {
-    final d = widget.connectedDuration;
-    final durationText = d != null
-        ? '${d.inHours.toString().padLeft(2, '0')}:${d.inMinutes.remainder(60).toString().padLeft(2, '0')}:${d.inSeconds.remainder(60).toString().padLeft(2, '0')}'
-        : '00:00:00';
     return Semantics(
       button: true,
       label: widget.text,
@@ -184,23 +178,6 @@ class _ZConnectionButtonState extends State<ZConnectionButton> with SingleTicker
                 },
               ),
               ZLogoMark(size: widget.size * 0.41),
-              Positioned.fill(
-                child: Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: Text(
-                      durationText,
-                      style: const TextStyle(
-                        fontFamily: 'Sora',
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: ZColors.text,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
             ],
           ),
         ),
