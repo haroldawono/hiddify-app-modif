@@ -37,20 +37,14 @@ class ConnectionJournalPage extends ConsumerWidget {
       title: 'Journal de connexion',
       children: [
         if (entries.isEmpty)
-          ZGlassCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Aucun événement pour le moment.',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ZColors.text),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Le journal se remplit dès que vous vous connectez ou qu’un forfait change d’état.',
-                  style: TextStyle(color: ZColors.textSecondary),
-                ),
-              ],
+          SizedBox(
+            height: MediaQuery.sizeOf(context).height * .55,
+            child: const Center(
+              child: Text(
+                'Aucun journal disponible.\nConnecte-toi.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: ZColors.textSecondary, fontSize: 15),
+              ),
             ),
           )
         else ...[

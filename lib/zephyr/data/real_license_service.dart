@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:hiddify/zephyr/data/zephyr_api_client.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
 import 'package:hiddify/zephyr/domain/activation_services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// LicenseService réel, branché sur les routes exactes de zephyr_api.py (lot 2) :
 ///   POST /v1/activate   { key, deviceCode }      -> session complète (+ connectionProfile)
@@ -150,6 +153,10 @@ class RealLicenseService implements LicenseService {
 
   LicenseSession _sessionFromJson(Map<String, dynamic> json) {
     final plansJson = (json['plans'] as List?) ?? const [];
+    final name = json['customerName'];
+    if (name is String) {
+      unawaited(SharedPreferences.getInstance().then((p) => p.setString('zephyr_customer_name', name)));
+    }
     return LicenseSession(
       userId: json['userId'] as String? ?? '',
       sessionId: json['sessionId'] as String? ?? '',

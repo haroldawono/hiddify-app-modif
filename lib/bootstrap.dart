@@ -336,6 +336,10 @@ Future<void> _bootstrapAndroidFast(ProviderContainer container, Environment env,
     );
   });
 
+  // Les dossiers doivent exister avant le premier écran : sinon requireValue
+  // lève AsyncValueIsLoadingException (message rouge au démarrage).
+  await directoriesFuture;
+
   runApp(UncontrolledProviderScope(container: container, child: NativeSplash.cover(const App())));
 
   // The router removes it after the real first frame; this remains a fallback.

@@ -1,12 +1,13 @@
-import 'package:hiddify/features/connection/model/connection_failure.dart';
-import 'package:hiddify/features/connection/model/connection_status.dart' as vpn;
-import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:hiddify/zephyr/data/zephyr_session_repository.dart';
 import 'package:hiddify/zephyr/domain/activation_models.dart';
 import 'package:hiddify/zephyr/domain/connection_journal.dart';
 import 'package:hiddify/zephyr/domain/zephyr_session.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hooks_riverpod/legacy.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Historique structuré des événements de connexion et de forfait.
 ///
@@ -15,84 +16,41 @@ import 'package:hooks_riverpod/legacy.dart';
 /// et la session de `zephyrSessionProvider` (StreamProvider de session).
 /// Journal conservé en mémoire (200 dernières entrées) : aucun envoi réseau.
 class ConnectionJournalNotifier extends StateNotifier<List<ConnectionJournalEntry>> {
-  ConnectionJournalNotifier() : super(const []);
+  ConnectionJournalNotifier() : super(const []) {
+    unawaited(_load());
+  }
 
-  DateTime? _disconnectedAt;
-  bool _userDisconnecting = false;
+  static const _key = 'zephyr_journal_v1';
   PlanStatus? _lastPlanStatus;
+
+  Future<void> _load() async {
+    try {
+      final raw = (await SharedPreferences.getInstance()).getString(_key);
+      if (raw == null || !mounted) return;
+      final old = [
+        for (final m in (jsonDecode(raw) as List).cast<Map<String, dynamic>>())
+          ConnectionJournalEntry(
+            at: DateTime.parse(m['at'] as String),
+            kind: ConnectionJournalEvent.values.byName(m['kind'] as String),
+            title: m['title'] as String,
+            detail: m['detail'] as String,
+          ),
+      ];
+      state = [...state, ...old].take(200).toList();
+    } catch (_) {}
+  }
 
   void _add(ConnectionJournalEntry entry) {
     state = [entry, ...state].take(200).toList();
+    final data = [
+      for (final e in state) {'at': e.at.toIso8601String(), 'kind': e.kind.name, 'title': e.title, 'detail': e.detail},
+    ];
+    unawaited(SharedPreferences.getInstance().then((p) => p.setString(_key, jsonEncode(data))));
   }
 
-  /// Appelé à chaque changement d'état de connexion.
-  void onStatusChanged(AsyncValue<vpn.ConnectionStatus>? previous, AsyncValue<vpn.ConnectionStatus> next) {
-    final value = next.value;
-    if (value == null) return;
-
-    switch (value) {
-      case vpn.Connecting():
-        _add(
-          ConnectionJournalEntry(
-            at: DateTime.now(),
-            kind: ConnectionJournalEvent.connectDemande,
-            title: 'Connexion demandée',
-            detail: 'Tentative d’établissement du tunnel VPN.',
-          ),
-        );
-      case vpn.Connected():
-        final reconnectDelay = _disconnectedAt != null ? DateTime.now().difference(_disconnectedAt!) : null;
-        _disconnectedAt = null;
-        _userDisconnecting = false;
-        _add(
-          ConnectionJournalEntry(
-            at: DateTime.now(),
-            kind: ConnectionJournalEvent.connecte,
-            title: 'Connecté',
-            detail: 'Tunnel VPN établi.',
-            duration: reconnectDelay,
-          ),
-        );
-      case vpn.Disconnecting():
-        _userDisconnecting = true;
-        _add(
-          ConnectionJournalEntry(
-            at: DateTime.now(),
-            kind: ConnectionJournalEvent.deconnecte,
-            title: 'Déconnexion',
-            detail: 'Arrêt du tunnel demandé par l’utilisateur.',
-          ),
-        );
-      case vpn.Disconnected(:final connectionFailure):
-        _disconnectedAt = DateTime.now();
-        final cause = connectionFailure != null ? _causeText(connectionFailure) : 'Aucune cause détaillée.';
-        if (connectionFailure != null) {
-          _add(
-            ConnectionJournalEntry(
-              at: DateTime.now(),
-              kind: ConnectionJournalEvent.erreur,
-              title: 'Connexion interrompue',
-              detail: 'Le tunnel est tombé. Cause : $cause',
-              cause: cause,
-              planStatus: _lastPlanStatus != null ? _planStatusLabel(_lastPlanStatus!) : null,
-            ),
-          );
-        } else if (!_userDisconnecting) {
-          _add(
-            ConnectionJournalEntry(
-              at: DateTime.now(),
-              kind: ConnectionJournalEvent.deconnecte,
-              title: 'Déconnecté',
-              detail: 'Tunnel arrêté.',
-              planStatus: _lastPlanStatus != null ? _planStatusLabel(_lastPlanStatus!) : null,
-            ),
-          );
-        }
-        _userDisconnecting = false;
-      case vpn.Waiting() || vpn.NoAvailableProxies() || vpn.HotReloading():
-        break;
-    }
-  }
+  /// Événement de connexion, sans serveur ni identifiant.
+  void log(ConnectionJournalEvent kind, String title, String detail) =>
+      _add(ConnectionJournalEntry(at: DateTime.now(), kind: kind, title: title, detail: detail));
 
   /// Appelé à chaque changement de session (forfait).
   void onSessionChanged(AsyncValue<ZephyrSession>? previous, AsyncValue<ZephyrSession> next) {
@@ -124,14 +82,6 @@ class ConnectionJournalNotifier extends StateNotifier<List<ConnectionJournalEntr
     }
   }
 
-  String _causeText(ConnectionFailure failure) {
-    if (failure is MissingVpnPermission) return 'Autorisation VPN manquante.';
-    if (failure is ServiceLost) return 'Service VPN interrompu.';
-    if (failure is InvalidConfig) return 'Configuration invalide.';
-    if (failure is UnexpectedConnectionFailure) return 'Erreur technique inattendue.';
-    return 'Cause indéterminée.';
-  }
-
   String _planStatusLabel(PlanStatus status) => switch (status) {
     PlanStatus.active => 'actif',
     PlanStatus.available => 'disponible',
@@ -154,7 +104,6 @@ class ConnectionJournalNotifier extends StateNotifier<List<ConnectionJournalEntr
 
 final connectionJournalProvider = StateNotifierProvider<ConnectionJournalNotifier, List<ConnectionJournalEntry>>((ref) {
   final notifier = ConnectionJournalNotifier();
-  ref.listen(connectionNotifierProvider, notifier.onStatusChanged);
   ref.listen(zephyrSessionProvider, notifier.onSessionChanged);
   return notifier;
 });
