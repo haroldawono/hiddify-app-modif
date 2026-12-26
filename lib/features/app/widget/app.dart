@@ -4,7 +4,6 @@ import 'package:accessibility_tools/accessibility_tools.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:hiddify/core/app_info/app_info_provider.dart';
 import 'package:hiddify/core/localization/fallback_localizations.dart';
 import 'package:hiddify/core/localization/locale_preferences.dart';
 import 'package:hiddify/core/localization/translations.dart';
@@ -16,7 +15,6 @@ import 'package:hiddify/core/router/go_router/helper/active_breakpoint_notifier.
 import 'package:hiddify/core/utils/low_battery.dart';
 import 'package:hiddify/core/widget/ambient_motion.dart';
 import 'package:hiddify/features/app_based_routing/overview/app_based_routing_notifier.dart';
-import 'package:hiddify/features/app_update/notifier/app_update_notifier.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/features/connection/widget/connection_wrapper.dart';
 import 'package:hiddify/features/crash_report/notifier/crash_report_notifier.dart';
@@ -35,7 +33,6 @@ import 'package:hiddify/zephyr/core/zephyr_theme.dart';
 import 'package:hiddify/zephyr/domain/zephyr_flags.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:upgrader/upgrader.dart';
 
 bool _debugAccessibility = false;
 bool isOnPauseCalled = false;
@@ -68,8 +65,6 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
     setupStateListener(ref);
     final router = ref.watch(goRouterNotiferProvider);
     final locale = ref.watch(localePreferencesProvider);
-    // read by bootstrap before the first frame, so the app does not start in the default blue (#2862)
-    final upgrader = ref.watch(upgraderProvider);
     // A window moved to a display of its own (DeX, an external monitor) or back changes what
     // the device is without a restart, so the form factor read at startup goes stale: ask again
     // whenever the window changes. A changed answer rebuilds this widget and, through
@@ -100,18 +95,6 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         ref.read(crashReportNotifierProvider.notifier).checkOnStart();
       });
-      // outside a store, a new release is offered once a day, a while after the start
-      final updateCheck = Timer(const Duration(seconds: 20), () async {
-        final release = await ref.read(appUpdateNotifierProvider.notifier).checkOnStart();
-        if (release == null) return;
-        await ref
-            .read(dialogNotifierProvider.notifier)
-            .showNewVersion(
-              currentVersion: ref.read(appInfoProvider).requireValue.presentVersion,
-              newVersion: release,
-              canIgnore: true,
-            );
-      });
       // the Telegram channel is offered a few days after the first use, then once a month,
       // some minutes into a run so it does not meet the update or crash report dialogs
       final telegramOffer = Timer(_telegramOfferDelay, () async {
@@ -129,7 +112,6 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
         await ref.read(dialogNotifierProvider.notifier).showTelegramChannel();
       });
       return () {
-        updateCheck.cancel();
         telegramOffer.cancel();
       };
     }, const []);
@@ -200,19 +182,15 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
                   // would warn for the languages Flutter lacks, such as Turkmen. Remove the bridge
                   // once those packages move to material_ui.
                   // ignore: deprecated_member_use
-                  final page = MaterialUiCompatibilityBridge(delegates: appLocalizationsDelegates, child: child ?? const SizedBox());
+                  final page = MaterialUiCompatibilityBridge(
+                    delegates: appLocalizationsDelegates,
+                    child: child ?? const SizedBox(),
+                  );
                   final content = SnackBarHost(
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        if (upgrader == null)
-                          page
-                        else
-                          UpgradeAlert(
-                            upgrader: upgrader,
-                            navigatorKey: router.routerDelegate.navigatorKey,
-                            child: page,
-                          ),
+                        page,
                         // a manual "update all" sent to the background, above every page and
                         // under the SnackBars, which show where it sits
                         const ProfilesUpdatePill(),
@@ -244,68 +222,6 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
       ),
     );
   }
-
-  // @override
-  // Widget build1(BuildContext context, WidgetRef ref) {
-  //   setupStateListener(ref);
-  //   // setupQuickSettings(ref);
-  //   final router = ref.watch(routerProvider);
-  //   final locale = ref.watch(localePreferencesProvider);
-  //   final themeMode = ref.watch(themePreferencesProvider);
-  //   final theme = AppTheme(themeMode, locale.preferredFontFamily);
-  //   final upgrader = ref.watch(upgraderProvider);
-
-  //   ref.listen(foregroundProfilesUpdateNotifierProvider, (_, __) {});
-
-  //   return WindowWrapper(
-  //     TrayWrapper(
-  //       ShortcutWrapper(
-  //         ConnectionWrapper(
-  //           PlatformProvider(
-  //               settings: PlatformSettingsData(
-  //                 iosUsesMaterialWidgets: true,
-  //               ),
-  //               builder: (context) => DynamicColorBuilder(
-  //                     builder: (ColorScheme? lightColorScheme, ColorScheme? darkColorScheme) {
-  //                       return PlatformApp.router(
-  //                         routerConfig: router,
-  //                         locale: locale.flutterLocale,
-  //                         supportedLocales: AppLocaleUtils.supportedLocales,
-  //                         localizationsDelegates: appLocalizationsDelegates,
-  //                         debugShowCheckedModeBanner: false,
-  //                         material: (context, platform) => MaterialAppRouterData(
-  //                           theme: theme.lightTheme(lightColorScheme),
-  //                           darkTheme: theme.darkTheme(darkColorScheme),
-  //                           themeMode: themeMode.flutterThemeMode,
-  //                         ),
-  //                         cupertino: (context, platform) {
-  //                           final sysDark = MediaQuery.of(context).platformBrightness == Brightness.dark;
-
-  //                           return CupertinoAppRouterData(theme: theme.cupertinoThemeData(sysDark, lightColorScheme, darkColorScheme));
-  //                         },
-  //                         title: Constants.appName,
-  //                         builder: (context, child) {
-  //                           child = UpgradeAlert(
-  //                             upgrader: upgrader,
-  //                             navigatorKey: router.routerDelegate.navigatorKey,
-  //                             child: child ?? const SizedBox(),
-  //                           );
-  //                           if (kDebugMode && _debugAccessibility) {
-  //                             return AccessibilityTools(
-  //                               checkFontOverflows: true,
-  //                               child: child,
-  //                             );
-  //                           }
-  //                           return child;
-  //                         },
-  //                       );
-  //                     },
-  //                   )),
-  //         ),
-  //       ),
-  //     ),
-  //   );
-  // }
 
   void setupStateListener(WidgetRef ref) {
     useEffect(() {

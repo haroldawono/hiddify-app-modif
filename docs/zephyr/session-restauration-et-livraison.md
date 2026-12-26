@@ -26,6 +26,16 @@ Le portail vendeur conserve le jeton, le rôle et le nom de compte dans `Flutter
 
 Ces tests ne constituent pas une validation d’appel réel au panneau X-Net. Aucun déploiement VPS ni appel X-Net réel n’a été effectué dans cette livraison.
 
+## Mises à jour de l’application
+
+Le vérificateur hérité de Hiddify ne se lance plus au démarrage. L’alerte de mise à jour Play Store/App Store a également été retirée de l’enveloppe de l’application. L’écran « À propos » ne présente plus le contrôle manuel ni les options de vérification bêta/automatique. Les mises à jour des profils VPN restent actives.
+
+Le contrôle distinct de Zéphyr, `GET /v1/app-version`, reste actif et demeure piloté par l’API Zéphyr. Il peut afficher une mise à jour si les valeurs serveur l’ordonnent. Ce contrôle ne consulte pas les releases Hiddify.
+
+## Identifiants et signature
+
+Le nom visible Android est déjà « Zéphyr ». L’identifiant Android reste `app.hiddify.com` et son namespace reste `com.hiddify.hiddify`. Les bundle IDs Apple et l’identité Windows hérités n’ont pas été modifiés. Aucun identifiant cible ni nouvelle identité de signature n’a été fourni; ils ne doivent pas être devinés, car leur remplacement peut empêcher l’installation par-dessus une version existante ou rompre les capacités et certificats des plateformes.
+
 ## Générer le paquet Android
 
 Le sandbox courant ne contient pas le SDK Android. Le paquet doit être produit par GitHub Actions sur le commit de `dev`.
@@ -54,6 +64,8 @@ gh run download <ID_DU_RUN> \
 ```
 
 L’artefact Actions `android-apk` est conservé un jour. Téléchargez-le dès que le run réussit. Il contient les APK produits par la matrice Android; le nom de chaque APK indique son ABI.
+
+Le run `51905346301`, lancé sur `c4d8bc12` avant le retrait de l’updater, a été annulé. Il ne contient pas d’APK à livrer. Un nouveau run final devra partir du commit qui inclura les identifiants et la signature choisis.
 
 ## Branches comparées
 
